@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+.env*.local
+temporary screenshots/
+*.png
+.DS_Store
+.vercel

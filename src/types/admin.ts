@@ -1,7 +1,7 @@
 import type { ChatRole, OrderSummary } from './chat';
 import type { ReviewStatus, RiskLevel } from './fraud';
 
-export type PaymentProvider = 'stripe' | 'paypal';
+export type PaymentProvider = 'stripe' | 'paypal' | 'paysafe';
 
 export interface ShippingAddress {
   line1: string;

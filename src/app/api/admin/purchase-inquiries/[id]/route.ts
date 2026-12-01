@@ -90,7 +90,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       cancel_url: `${origin}/checkout/cancel`,
     });
 
-    stashPendingCheckout(stripeSession.id, {
+    await stashPendingCheckout(stripeSession.id, {
       email: inquiry.email,
       name: inquiry.name,
       items: validation.items,

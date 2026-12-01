@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getCustomerSession } from '@/lib/customer/getSession';
 import { findCustomerAccountByEmail } from '@/lib/customer/store';
 import { getBusinessSettings } from '@/lib/admin/settings';
+import { isPaysafeConfigured } from '@/lib/paysafe/client';
 import { spacing, cn } from '@/design';
 import CheckoutClient from './CheckoutClient';
 
@@ -17,9 +18,10 @@ export default async function CheckoutPage() {
   const paypalEnabled = Boolean(
     process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET && process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID
   );
+  const paysafeEnabled = isPaysafeConfigured();
   // A visitor should always have a working way to submit their cart. When no
   // provider is configured, automatically use the review/request workflow.
-  const inquiryOnlyMode = settings.inquiryOnlyMode || (!stripeEnabled && !paypalEnabled);
+  const inquiryOnlyMode = settings.inquiryOnlyMode || (!stripeEnabled && !paypalEnabled && !paysafeEnabled);
 
   return (
     <section className={cn(spacing.containerPadding, 'mx-auto my-12 max-w-6xl tablet:my-16')}>
@@ -34,6 +36,7 @@ export default async function CheckoutPage() {
           inquiryOnlyMode={inquiryOnlyMode}
           stripeEnabled={stripeEnabled}
           paypalEnabled={paypalEnabled}
+          paysafeEnabled={paysafeEnabled}
           supportEmail={settings.supportEmail}
           supportPhone={settings.supportPhone}
           businessHours={settings.businessHours}

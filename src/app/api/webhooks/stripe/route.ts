@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
 
   // Stripe delivers webhooks at-least-once — this makes redelivery a no-op
   // instead of double-fulfilling an order.
-  if (hasProcessedEvent(event.id)) {
+  if (await hasProcessedEvent(event.id)) {
     return NextResponse.json({ received: true });
   }
 
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     // Hosted-redirect flow — only the purchase-inquiry approval email link
     // uses this today (see src/app/api/admin/purchase-inquiries/[id]/route.ts).
     const session = event.data.object as Stripe.Checkout.Session;
-    const pending = getPendingCheckout(session.id);
+    const pending = await getPendingCheckout(session.id);
 
     if (!pending) {
       console.warn(`[stripe webhook] No pending checkout found for session ${session.id} — ignoring.`);
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
       const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
       const riskSignals = paymentIntentId ? await getStripeRiskSignals(stripe, paymentIntentId) : undefined;
       await fulfillPendingCheckout(pending, paymentIntentId ?? session.id, riskSignals);
-      deletePendingCheckout(session.id);
+      await deletePendingCheckout(session.id);
     }
   }
 
@@ -83,14 +83,14 @@ export async function POST(request: NextRequest) {
     // Embedded Stripe Elements flow — the cart checkout page
     // (src/app/api/checkout/session/route.ts) creates the PaymentIntent.
     const paymentIntent = event.data.object as Stripe.PaymentIntent;
-    const pending = getPendingCheckout(paymentIntent.id);
+    const pending = await getPendingCheckout(paymentIntent.id);
 
     if (!pending) {
       console.warn(`[stripe webhook] No pending checkout found for payment intent ${paymentIntent.id} — ignoring.`);
     } else {
       const riskSignals = await getStripeRiskSignals(stripe, paymentIntent.id);
       await fulfillPendingCheckout(pending, paymentIntent.id, riskSignals);
-      deletePendingCheckout(paymentIntent.id);
+      await deletePendingCheckout(paymentIntent.id);
     }
   }
 
@@ -114,6 +114,6 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  markEventProcessed(event.id);
+  await markEventProcessed(event.id);
   return NextResponse.json({ received: true });
 }

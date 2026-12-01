@@ -20,12 +20,12 @@ const isDev = process.env.NODE_ENV !== "production";
 // this is "broken -> working," not a regression on anything live.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://js.stripe.com https://www.paypal.com https://www.paypalobjects.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://js.stripe.com https://www.paypal.com https://www.paypalobjects.com https://hosted.paysafe.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self' data:",
-  `frame-src https://js.stripe.com https://hooks.stripe.com https://www.paypal.com`,
-  `connect-src 'self' https://api.stripe.com https://m.stripe.com https://www.paypal.com${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
+  `frame-src https://js.stripe.com https://hooks.stripe.com https://www.paypal.com https://hosted.paysafe.com https://hosted.test.paysafe.com`,
+  `connect-src 'self' https://api.stripe.com https://m.stripe.com https://www.paypal.com https://hosted.paysafe.com https://api.paysafe.com https://api.test.paysafe.com${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
   "form-action 'self'",
   "object-src 'none'",
   "base-uri 'self'",

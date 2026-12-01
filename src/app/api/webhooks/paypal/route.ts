@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
 
   // PayPal delivers webhooks at-least-once — makes redelivery a no-op
   // instead of double-fulfilling an order, same ledger Stripe's webhook uses.
-  if (hasProcessedEvent(`paypal:event:${event.id}`)) {
+  if (await hasProcessedEvent(`paypal:event:${event.id}`)) {
     return NextResponse.json({ received: true });
   }
 
@@ -69,14 +69,14 @@ export async function POST(request: NextRequest) {
     const captureId = event.resource?.id;
 
     if (orderId && captureId) {
-      const pending = getPendingCheckout(orderId);
+      const pending = await getPendingCheckout(orderId);
       if (pending) {
         const idempotencyKey = `paypal:capture:${captureId}`;
-        if (!hasProcessedEvent(idempotencyKey)) {
+        if (!(await hasProcessedEvent(idempotencyKey))) {
           await fulfillPendingCheckout(pending, captureId);
-          markEventProcessed(idempotencyKey);
+          await markEventProcessed(idempotencyKey);
         }
-        deletePendingCheckout(orderId);
+        await deletePendingCheckout(orderId);
       } else {
         console.warn(`[paypal webhook] No pending checkout found for order ${orderId} — likely already fulfilled by the capture route.`);
       }
@@ -133,6 +133,6 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  markEventProcessed(`paypal:event:${event.id}`);
+  await markEventProcessed(`paypal:event:${event.id}`);
   return NextResponse.json({ received: true });
 }

@@ -1,0 +1,93 @@
+{
+  "collapse-filter": false,
+  "search": "",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": true,
+  "showOrphans": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "path:\"00-Map\"",
+      "color": {
+        "a": 1,
+        "rgb": 16777215
+      }
+    },
+    {
+      "query": "path:\"01-Company\"",
+      "color": {
+        "a": 1,
+        "rgb": 3139570
+      }
+    },
+    {
+      "query": "path:\"02-Brand\"",
+      "color": {
+        "a": 1,
+        "rgb": 31743
+      }
+    },
+    {
+      "query": "path:\"03-Products\"",
+      "color": {
+        "a": 1,
+        "rgb": 4054167
+      }
+    },
+    {
+      "query": "path:\"04-Services\"",
+      "color": {
+        "a": 1,
+        "rgb": 15903035
+      }
+    },
+    {
+      "query": "path:\"05-Policies\"",
+      "color": {
+        "a": 1,
+        "rgb": 16739179
+      }
+    },
+    {
+      "query": "path:\"06-Support\"",
+      "color": {
+        "a": 1,
+        "rgb": 11893759
+      }
+    },
+    {
+      "query": "path:\"07-Assistant\"",
+      "color": {
+        "a": 1,
+        "rgb": 16735457
+      }
+    },
+    {
+      "query": "path:\"08-Growth\"",
+      "color": {
+        "a": 1,
+        "rgb": 11068989
+      }
+    },
+    {
+      "query": "path:\"99-Meta\"",
+      "color": {
+        "a": 1,
+        "rgb": 12962771
+      }
+    }
+  ],
+  "collapse-display": false,
+  "showArrows": true,
+  "textFadeMultiplier": -0.8,
+  "nodeSizeMultiplier": 1.3,
+  "lineSizeMultiplier": 1.1,
+  "collapse-forces": false,
+  "centerStrength": 0.42,
+  "repelStrength": 11,
+  "linkStrength": 0.65,
+  "linkDistance": 210,
+  "scale": 0.75,
+  "close": false
+}

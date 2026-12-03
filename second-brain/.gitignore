@@ -1,0 +1,6 @@
+# Per-user Obsidian state — layout, open tabs, recent files. Not shared.
+.obsidian/workspace
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.trash/

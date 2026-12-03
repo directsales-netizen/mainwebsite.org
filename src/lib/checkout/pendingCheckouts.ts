@@ -1,4 +1,5 @@
 import { globalSingleton } from '@/lib/globalStore';
+import { redis, isRedisConfigured } from '@/lib/redis';
 
 export interface PendingCheckoutItem {
   productId: string;
@@ -43,17 +44,42 @@ export interface PendingCheckout {
  * Bridges "Stripe Checkout Session created" to "webhook confirms payment" —
  * no order exists until the webhook fires, so a browser tab closed before
  * payment never creates a phantom order.
+ *
+ * Redis-backed when configured (durable across Vercel's serverless
+ * instances — see src/lib/checkout/processedEvents.ts's header comment for
+ * the full rationale, which applies identically here: a webhook landing on
+ * a different instance than the one that stashed this entry must still be
+ * able to find it, or a paid order silently never gets created). Falls
+ * back to the original in-memory globalSingleton otherwise.
  */
 const PENDING = globalSingleton('pendingCheckouts', (): Map<string, PendingCheckout> => new Map());
 
-export function stashPendingCheckout(stripeSessionId: string, checkout: PendingCheckout): void {
-  PENDING.set(stripeSessionId, checkout);
+// Generous enough to cover PayPal's rarer PENDING-at-capture-time settlement
+// (e.g. eCheck funding) without leaking entries forever; an abandoned
+// checkout (tab closed, payment never completed) simply expires unused.
+const TTL_SECONDS = 14 * 24 * 60 * 60;
+
+function pendingKey(id: string): string {
+  return `pendingcheckout:${id}`;
 }
 
-export function getPendingCheckout(stripeSessionId: string): PendingCheckout | null {
-  return PENDING.get(stripeSessionId) ?? null;
+export async function stashPendingCheckout(id: string, checkout: PendingCheckout): Promise<void> {
+  if (isRedisConfigured()) {
+    await redis.set(pendingKey(id), checkout, { ex: TTL_SECONDS });
+    return;
+  }
+  PENDING.set(id, checkout);
 }
 
-export function deletePendingCheckout(stripeSessionId: string): void {
-  PENDING.delete(stripeSessionId);
+export async function getPendingCheckout(id: string): Promise<PendingCheckout | null> {
+  if (isRedisConfigured()) return (await redis.get<PendingCheckout>(pendingKey(id))) ?? null;
+  return PENDING.get(id) ?? null;
+}
+
+export async function deletePendingCheckout(id: string): Promise<void> {
+  if (isRedisConfigured()) {
+    await redis.del(pendingKey(id));
+    return;
+  }
+  PENDING.delete(id);
 }

@@ -1,5 +1,5 @@
 import type { PendingCheckout } from '@/lib/checkout/pendingCheckouts';
-import { createOrder } from '@/lib/chat/orders';
+import { createOrder, findOrderByProviderReference } from '@/lib/chat/orders';
 import { updateProductStock, getProductById } from '@/lib/api';
 import { awardPointsByEmail } from '@/lib/admin/rewards';
 import { recordCustomerOrder } from '@/lib/admin/customers';
@@ -77,6 +77,19 @@ export async function runFulfillmentSideEffects(order: FulfillableOrder): Promis
  * level: `extreme` withholds them until an admin approves.
  */
 export async function fulfillPendingCheckout(pending: PendingCheckout, providerReference: string, stripeRisk?: StripeRiskSignals): Promise<void> {
+  // Defense-in-depth beneath the webhook-event idempotency ledger
+  // (src/lib/checkout/processedEvents.ts): if an order already exists for
+  // this exact payment reference, two near-simultaneous deliveries of the
+  // same event (or a webhook and the PayPal capture route both reaching
+  // this call for the same capture) must still produce exactly one order,
+  // not two — the event ledger closes the common "redelivered later" case,
+  // this closes the race the ledger's read-then-write can't.
+  const existingOrder = await findOrderByProviderReference(providerReference);
+  if (existingOrder) {
+    console.warn(`[fulfillPendingCheckout] Order already exists for provider reference ${providerReference} (order ${existingOrder.id}) — skipping duplicate fulfillment.`);
+    return;
+  }
+
   const clientIp = pending.clientIp ?? 'unknown';
   const fingerprint = fingerprintCheckout(pending.email, pending.subtotal, pending.items.map((item) => item.productId));
 

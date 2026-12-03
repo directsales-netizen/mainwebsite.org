@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing PayPal order id.' }, { status: 400 });
   }
 
-  const pending = getPendingCheckout(orderId);
+  const pending = await getPendingCheckout(orderId);
   if (!pending) {
     return NextResponse.json({ error: 'This order was not found or has already been processed.' }, { status: 404 });
   }
@@ -52,11 +52,11 @@ export async function POST(request: NextRequest) {
       // Same idempotency ledger the webhook uses (src/lib/checkout/processedEvents.ts)
       // — if the webhook for this same capture already fulfilled it, skip.
       const idempotencyKey = `paypal:capture:${capture.captureId}`;
-      if (!hasProcessedEvent(idempotencyKey)) {
+      if (!(await hasProcessedEvent(idempotencyKey))) {
         await fulfillPendingCheckout(pending, capture.captureId);
-        markEventProcessed(idempotencyKey);
+        await markEventProcessed(idempotencyKey);
       }
-      deletePendingCheckout(orderId);
+      await deletePendingCheckout(orderId);
       return NextResponse.json({ status: 'COMPLETED' });
     }
 

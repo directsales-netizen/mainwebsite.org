@@ -166,6 +166,8 @@ export default function OrdersClient({ initialOrders, disputes }: { initialOrder
           ))}
         </select>
 
+        {/* CSV file response, not an app page — a plain navigation is what starts the download. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/api/admin/orders/export"
           className={cn(buttonVariants.ghost, accessibility.focusRing, 'ml-auto px-3 py-2 text-caption')}

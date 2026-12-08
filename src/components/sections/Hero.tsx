@@ -14,6 +14,7 @@ import type { SiteContentSettings } from '@/types/admin';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useMousePosition } from '@/hooks/useMousePosition';
 import { useMagnetic } from '@/hooks/useMagnetic';
+import { useScrollParallax } from '@/hooks/useScrollParallax';
 import { HeroReveal, HeroRevealItem } from '@/components/animations/HeroReveal';
 import HoverTilt from '@/components/animations/HoverTilt';
 import FloatingElement from '@/components/animations/FloatingElement';
@@ -23,6 +24,9 @@ import TechNoirCubeVisual from './TechNoirCubeVisual';
 // shouldn't block the server-rendered headline/CTA, which are what matters
 // for LCP — the shader is purely decorative and paints in behind them).
 const HeroShaderBackground = dynamic(() => import('./HeroShaderBackground'), { ssr: false });
+
+// Dimmed white sparks: idle drift, spiral away from a moving pointer. Client-only canvas.
+const HeroParticles = dynamic(() => import('./HeroParticles'), { ssr: false });
 
 type EditableHeroField = Extract<keyof SiteContentSettings, 'heroHeadline' | 'heroSubheadline' | 'heroCtaLabel' | 'promoBannerText'>;
 
@@ -55,6 +59,8 @@ export default function Hero({
   const sectionRef = useRef<HTMLElement>(null);
   const mouse = useMousePosition(sectionRef);
   const magneticCtaRef = useMagnetic<HTMLAnchorElement>();
+  // Scroll parallax on the backdrop / orbs / content layers (data-parallax). Off under reduced motion.
+  useScrollParallax(sectionRef, !prefersReducedMotion);
 
   async function saveField(field: EditableHeroField, value: string) {
     const response = await adminFetch('/api/admin/content', {
@@ -68,11 +74,19 @@ export default function Hero({
 
   return (
     <section ref={sectionRef} className="relative min-h-[calc(100svh-5rem)] overflow-hidden">
-      <div className="absolute inset-0 opacity-40">
+      {/* Backdrop layer: lags the scroll (data-parallax +0.3). Extended upward so the shift never exposes a gap;
+          under reduced motion it keeps the original static inset-0 box. */}
+      <div
+        data-parallax="0.3"
+        className={cn('absolute inset-x-0 bottom-0 opacity-40', prefersReducedMotion ? 'top-0' : '-top-[32%] will-change-transform')}
+      >
         <HeroShaderBackground reducedMotion={Boolean(prefersReducedMotion)} />
       </div>
       {/* Scrim over the shader so headline/subheadline text keeps WCAG AA contrast regardless of what the gradient is doing underneath. */}
       <div className="absolute inset-0 bg-gradient-to-b from-bg-primary/30 via-bg-primary/20 to-bg-primary/90" />
+
+      {/* Dimmed white sparks — idle drift, and a moving pointer spirals them away. Not mounted under reduced motion. */}
+      {!prefersReducedMotion && <HeroParticles />}
 
       {/* Mouse-responsive lighting — a soft aqua glow that follows the cursor within the hero. */}
       {!prefersReducedMotion && (
@@ -87,7 +101,7 @@ export default function Hero({
 
       {/* Ambient floating glow orbs — atmosphere only, never more than two. */}
       {!prefersReducedMotion && (
-        <>
+        <div data-parallax="0.15" aria-hidden="true" className="pointer-events-none absolute inset-0 will-change-transform">
           <FloatingElement
             distance={16}
             duration={3}
@@ -99,7 +113,7 @@ export default function Hero({
             delay={0.6}
             className="pointer-events-none absolute right-0 top-1/3 h-56 w-56 rounded-full bg-secondary-primary/10 blur-3xl desktop:right-10"
           />
-        </>
+        </div>
       )}
 
       {promoBannerEnabled && promoBannerText && (
@@ -111,7 +125,7 @@ export default function Hero({
           />
         </div>
       )}
-      <div className={cn(spacing.containerPadding, 'relative mx-auto grid min-h-[calc(100svh-5rem)] max-w-[1440px] grid-cols-1 items-center gap-12 py-20 tablet:py-24 desktop:grid-cols-[1.1fr_0.9fr] desktop:py-24')}>
+      <div data-parallax="-0.12" className={cn(spacing.containerPadding, 'relative mx-auto grid min-h-[calc(100svh-5rem)] max-w-[1440px] grid-cols-1 items-center gap-12 py-20 tablet:py-24 desktop:grid-cols-[1.1fr_0.9fr] desktop:py-24')}>
         <HeroReveal>
           <HeroRevealItem className={cn(flex.center, 'w-fit gap-2 rounded-full border border-accent-primary/20 bg-bg-secondary/55 px-4 py-1.5 backdrop-blur-md')}>
             <ShieldCheck size={16} className="text-accent-primary" aria-hidden="true" />

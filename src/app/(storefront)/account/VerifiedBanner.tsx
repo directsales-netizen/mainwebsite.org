@@ -8,8 +8,11 @@ export default function VerifiedBanner() {
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get('verified');
-    if (value === '1') setState('verified');
-    else if (value === '0') setState('failed');
+    const next = value === '1' ? 'verified' : value === '0' ? 'failed' : null;
+    if (!next) return;
+    // Deferred so the URL is read after paint without a synchronous setState in the effect.
+    const id = window.setTimeout(() => setState(next), 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   if (!state) return null;

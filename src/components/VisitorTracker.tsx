@@ -44,8 +44,17 @@ export default function VisitorTracker() {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setConsent(readConsent());
-    setHydrated(true);
+    let cancelled = false;
+    // Deferred so stored consent is read after paint without a synchronous setState in the effect.
+    const id = window.setTimeout(() => {
+      if (cancelled) return;
+      setConsent(readConsent());
+      setHydrated(true);
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(id);
+    };
   }, []);
 
   useEffect(() => {

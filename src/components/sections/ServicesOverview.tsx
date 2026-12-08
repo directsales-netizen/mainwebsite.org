@@ -97,7 +97,6 @@ export default function ServicesOverview() {
           <Fade key={title} variant="up" className={cn('min-h-[230px] tablet:min-h-[240px] desktop:min-h-0', layout)} transition={{ delay: index * 0.06 }}>
             <Link
               href={href}
-              aria-label={`${title}: ${description}`}
               className={cn(
                 'group relative isolate block h-full overflow-hidden rounded-md border border-neutral-titanium/30 bg-bg-secondary',
                 accessibility.focusRing

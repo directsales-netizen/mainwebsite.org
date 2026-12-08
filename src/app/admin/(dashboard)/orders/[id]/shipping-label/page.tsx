@@ -44,7 +44,7 @@ export default async function ShippingLabelPage({ params }: { params: Promise<{ 
               <p className="font-mono text-2xl font-bold tracking-widest">{order.trackingNumber}</p>
             </>
           ) : (
-            <p className="mt-2 text-xs text-neutral-600">No tracking number on record yet — add one from the order detail page's Ship action.</p>
+            <p className="mt-2 text-xs text-neutral-600">No tracking number on record yet — add one from the order detail page&apos;s Ship action.</p>
           )}
         </div>
       </div>

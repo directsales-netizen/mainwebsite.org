@@ -68,7 +68,7 @@ export default function SecurityClient({
       <div className={cn(cardVariants.base, 'max-w-2xl')}>
         <h2 className="text-h6 font-heading font-semibold text-neutral-white">Password Policy</h2>
         <p className="mt-1 text-body-sm font-body text-neutral-silver">
-          Applies the next time a password is set — currently that's only when an invited admin accepts their invite.
+          Applies the next time a password is set — currently that&apos;s only when an invited admin accepts their invite.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-4 tablet:grid-cols-2">
           <TextField
@@ -143,7 +143,7 @@ export default function SecurityClient({
         <p className="mt-1 text-body-sm font-body text-neutral-silver">
           One IP or IPv4 CIDR (e.g. <code>203.0.113.0/24</code>) per line. Your current detected IP is{' '}
           <strong className="text-neutral-white">{currentIp ?? 'undetectable in this environment'}</strong>. Saving an allow
-          list that doesn't include it, or a block list that does, is rejected — this app has no database, so the only
+          list that doesn&apos;t include it, or a block list that does, is rejected — this app has no database, so the only
           recovery from a bad list is a full Redeploy Site, which resets everything back to defaults.
         </p>
         <div className="mt-4 flex flex-col gap-4">
@@ -156,7 +156,7 @@ export default function SecurityClient({
         <h2 className="text-h6 font-heading font-semibold text-neutral-white">Security Alerts</h2>
         <p className="mt-1 text-body-sm font-body text-neutral-silver">
           Email notifications for security-relevant events. Sent via the configured email provider — no-ops silently if
-          it isn't set up yet.
+          it isn&apos;t set up yet.
         </p>
         <div className="mt-4 flex flex-col gap-3">
           <ToggleField

@@ -1,16 +1,30 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { accessibility, buttonVariants, cn } from '@/design';
 
 const CONSENT_KEY = 'ptn_analytics_consent';
 type ConsentChoice = 'accepted' | 'declined';
 
+const CONSENT_EVENT = 'ptn-consent-change';
+
 function readConsent(): ConsentChoice | null {
-  if (typeof window === 'undefined') return null;
   const value = localStorage.getItem(CONSENT_KEY);
   return value === 'accepted' || value === 'declined' ? value : null;
+}
+
+function subscribeConsent(callback: () => void): () => void {
+  window.addEventListener(CONSENT_EVENT, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(CONSENT_EVENT, callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+function subscribeHydrated(): () => void {
+  return () => {};
 }
 
 function sendBeacon(path: string) {
@@ -40,13 +54,10 @@ function sendBeacon(path: string) {
  */
 export default function VisitorTracker() {
   const pathname = usePathname();
-  const [consent, setConsent] = useState<ConsentChoice | null>(null);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    setConsent(readConsent());
-    setHydrated(true);
-  }, []);
+  // Server snapshot stays "not hydrated" so the banner is not in the server HTML,
+  // matching the previous effect. The client snapshot then reads localStorage.
+  const consent = useSyncExternalStore(subscribeConsent, readConsent, (): ConsentChoice | null => null);
+  const hydrated = useSyncExternalStore(subscribeHydrated, () => true, () => false);
 
   useEffect(() => {
     if (!hydrated || consent !== 'accepted' || !pathname || pathname.startsWith('/admin')) return;
@@ -57,7 +68,7 @@ export default function VisitorTracker() {
 
   function choose(choice: ConsentChoice) {
     localStorage.setItem(CONSENT_KEY, choice);
-    setConsent(choice);
+    window.dispatchEvent(new Event(CONSENT_EVENT));
   }
 
   return (

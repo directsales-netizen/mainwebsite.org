@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useRevealFallback } from './useRevealFallback';
 import { gsap } from 'gsap';
 import { registerGsap, scrollTriggerDefaults } from '@/lib/animationConfig';
 import { useReducedMotion } from './useReducedMotion';
@@ -46,6 +47,16 @@ export function useScrollReveal<T extends HTMLElement>(build: TimelineBuilder) {
       ctx?.revert();
     };
   }, [reduced]);
+
+  // QA fix (D-06): if the GSAP reveal never runs, make sure visible content is not left hidden.
+  const force = useRevealFallback(ref);
+  useEffect(() => {
+    const el = ref.current;
+    if (force && el) {
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+    }
+  }, [force]);
 
   return ref;
 }

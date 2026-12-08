@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import type { AdminOrderSummary, PaymentProvider, PaymentStatus } from '@/types/admin';
 import type { DisputeRecord } from '@/types/fraud';
 import type { OrderSummary } from '@/types/chat';
-import { accessibility, buttonVariants, cardVariants, cn, inputVariants, spacing } from '@/design';
+import { accessibility, buttonVariants, cardVariants, cn, inputVariants } from '@/design';
 import DataTable, { type Column } from '@/components/admin/DataTable';
 import StatusBadge from '@/components/admin/StatusBadge';
 import RefundModal, { orderTotalCents } from '@/components/admin/RefundModal';
@@ -166,6 +166,8 @@ export default function OrdersClient({ initialOrders, disputes }: { initialOrder
           ))}
         </select>
 
+        {/* CSV download endpoint, not an App Router page — Link would client-navigate instead of downloading. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/api/admin/orders/export"
           className={cn(buttonVariants.ghost, accessibility.focusRing, 'ml-auto px-3 py-2 text-caption')}

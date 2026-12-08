@@ -26,7 +26,7 @@ export default async function ContactPage() {
           <Mail size={22} className="mt-1 shrink-0 text-accent-primary" aria-hidden="true" />
           <div>
             <p className="text-body-sm font-body text-neutral-silver">Email</p>
-            <a href={`mailto:${settings.supportEmail}`} className="text-body-md font-body font-semibold text-neutral-white hover:text-accent-primary hover:underline">
+            <a href={`mailto:${settings.supportEmail}`} className="inline-flex min-h-6 items-center break-all py-1 text-body-md font-body font-semibold text-neutral-white hover:text-accent-primary hover:underline">
               {settings.supportEmail}
             </a>
           </div>
@@ -36,7 +36,7 @@ export default async function ContactPage() {
           <Phone size={22} className="mt-1 shrink-0 text-accent-primary" aria-hidden="true" />
           <div>
             <p className="text-body-sm font-body text-neutral-silver">Phone</p>
-            <a href={`tel:${settings.supportPhone}`} className="text-body-md font-body font-semibold text-neutral-white hover:text-accent-primary hover:underline">
+            <a href={`tel:${settings.supportPhone}`} className="inline-flex min-h-6 items-center py-1 text-body-md font-body font-semibold text-neutral-white hover:text-accent-primary hover:underline">
               {settings.supportPhone}
             </a>
           </div>

@@ -26,6 +26,7 @@ export default function AnimatedStoryboardBackdrop({ placement = 'section' }: { 
 
       <div className={cn('absolute inset-0', isStorefront ? 'bg-bg-primary/68' : 'bg-bg-primary/62')} />
       {isStorefront && <div className="absolute inset-x-0 top-0 h-[24%] bg-bg-primary/80" />}
+      <div className="absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-b from-transparent via-bg-primary/95 to-bg-primary" />
       <div className="absolute inset-0 bg-secondary-primary/[0.08]" />
       {isStorefront && <CursorSparkParticles />}
     </div>

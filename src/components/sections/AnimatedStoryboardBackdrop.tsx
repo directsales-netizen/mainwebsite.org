@@ -4,6 +4,7 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { useMousePosition } from '@/hooks/useMousePosition';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { cn } from '@/design';
+import CursorSparkParticles from '@/components/animations/CursorSparkParticles';
 
 const BRAND_BACKGROUND = '/images/premium-technoir-logo-bg.webp';
 
@@ -40,6 +41,7 @@ export default function AnimatedStoryboardBackdrop({ placement = 'section' }: { 
       <div className={cn('absolute inset-0', isStorefront ? 'bg-bg-primary/68' : 'bg-bg-primary/62')} />
       {isStorefront && <div className="absolute inset-x-0 top-0 h-[24%] bg-bg-primary/80" />}
       <div className="absolute inset-0 bg-secondary-primary/[0.08]" />
+      {isStorefront && <CursorSparkParticles />}
 
       {!reducedMotion && (
         <motion.div

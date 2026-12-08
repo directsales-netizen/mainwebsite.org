@@ -61,12 +61,12 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
         const dy = baseY - pointer.y;
         const distance = Math.hypot(dx, dy);
         const influence = !reduced && pointer.inside ? Math.max(0, 1 - distance / 200) : 0;
-        const push = influence * influence * 85;
-        // A deterministic direction also lets a node directly beneath the cursor escape.
-        const directionX = distance < 1 ? Math.cos(particle.phase) : dx / distance;
-        const directionY = distance < 1 ? Math.sin(particle.phase) : dy / distance;
-        particle.offsetX += (directionX * push - particle.offsetX) * 0.12;
-        particle.offsetY += (directionY * push - particle.offsetY) * 0.12;
+        const pullDistance = influence * Math.min(distance, 90);
+        // Nearby sparks ease toward the pointer without overshooting it.
+        const directionX = distance < 1 ? 0 : -dx / distance;
+        const directionY = distance < 1 ? 0 : -dy / distance;
+        particle.offsetX += (directionX * pullDistance - particle.offsetX) * 0.12;
+        particle.offsetY += (directionY * pullDistance - particle.offsetY) * 0.12;
         const drift = reduced ? 0 : Math.sin(seconds * 0.2 + particle.phase) * 5 * particle.depth;
         const x = baseX + particle.offsetX + drift;
         const floatY = reduced ? 0 : Math.cos(seconds * 0.16 + particle.phase) * 9 * particle.depth;

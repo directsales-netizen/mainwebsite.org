@@ -48,7 +48,7 @@ export default function FraudClient({ initialQueue, initialBlocklists, initialDi
   const columns: Column<AdminOrderSummary>[] = [
     { key: 'id', header: 'Order', sortValue: (o) => o.id, render: (o) => <span className="font-medium text-neutral-white">{o.id}</span> },
     { key: 'email', header: 'Customer', render: (o) => o.email },
-    { key: 'provider', header: 'Payment', render: (o) => (o.paymentProvider === 'stripe' ? 'Stripe' : o.paymentProvider === 'paypal' ? 'PayPal' : '—') },
+    { key: 'provider', header: 'Payment', render: (o) => (o.paymentProvider === 'stripe' ? 'Stripe' : o.paymentProvider === 'paypal' ? 'PayPal' : o.paymentProvider === 'paysafe' ? 'Paysafe' : '—') },
     { key: 'total', header: 'Amount', sortValue: (o) => orderTotal(o), render: (o) => `$${orderTotal(o).toFixed(2)}` },
     {
       key: 'risk',

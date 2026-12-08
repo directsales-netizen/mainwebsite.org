@@ -30,6 +30,19 @@ export async function issueRefund(order: AdminOrderSummary, requestedAmountCents
     return { ok: false, status: 400, error: `Refund amount must be between $0.01 and $${(remainingCents / 100).toFixed(2)}.` };
   }
 
+  if (order.paymentProvider === 'paysafe') {
+    // Not automated: Paysafe's refund endpoint is documented
+    // (POST /paymenthub/v1/settlements/{id}/refunds) but its request body is
+    // not in the public docs read for this integration, so refunds are issued
+    // in the Paysafe Business Portal. The REFUND_COMPLETED webhook logs them
+    // to the activity feed.
+    return {
+      ok: false,
+      status: 501,
+      error: `Refund this order in the Paysafe Business Portal (payment ${order.providerReference}), then record it here.`,
+    };
+  }
+
   try {
     if (order.paymentProvider === 'stripe') {
       const { stripe, response } = requireStripeConfigured();

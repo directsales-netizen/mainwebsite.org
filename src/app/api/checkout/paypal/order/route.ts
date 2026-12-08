@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   try {
     const order = await createPayPalOrder({ amount: subtotal, shippingAddress });
 
-    stashPendingCheckout(order.id, {
+    await stashPendingCheckout(order.id, {
       email,
       name,
       items: verifiedItems,

@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     metadata: { customerEmail: email },
   });
 
-  stashPendingCheckout(paymentIntent.id, {
+  await stashPendingCheckout(paymentIntent.id, {
     email,
     name,
     items: verifiedItems,

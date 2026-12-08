@@ -12,6 +12,7 @@ import ShippingSection from './sections/ShippingSection';
 import BillingSection from './sections/BillingSection';
 import PaymentSection, { type BillingDetails } from './sections/PaymentSection';
 import PayPalSection from './sections/PayPalSection';
+import PaysafeSection from './sections/PaysafeSection';
 import ReviewSubmitSection from './sections/ReviewSubmitSection';
 import OrderNotesSection from './sections/OrderNotesSection';
 import { emptyAddress, formatAddress, isAddressComplete, type CheckoutAddress } from './checkoutTypes';
@@ -24,6 +25,7 @@ interface Props {
   ordersPaused: boolean;
   inquiryOnlyMode: boolean;
   stripeEnabled: boolean;
+  paysafeEnabled: boolean;
   paypalEnabled: boolean;
   supportEmail: string;
   supportPhone?: string;
@@ -46,6 +48,7 @@ export default function CheckoutClient({
   ordersPaused,
   inquiryOnlyMode,
   stripeEnabled,
+  paysafeEnabled,
   paypalEnabled,
   supportEmail,
   supportPhone,
@@ -272,6 +275,18 @@ export default function CheckoutClient({
             </>
           ) : (
             <div className="flex flex-col gap-5">
+              {paysafeEnabled && (
+                <PaysafeSection
+                  items={items.map((item) => ({ productId: item.productId, quantity: item.quantity }))}
+                  shippingAddress={address}
+                  billingAddress={billingSameAsShipping ? address : billingAddress}
+                  notes={notes}
+                  phone={phone}
+                  guestEmail={isAuthenticated ? undefined : guestEmail}
+                  guestName={isAuthenticated ? undefined : guestName}
+                  totalLabel={currency(subtotal)}
+                />
+              )}
               {stripeEnabled && (
                 <PaymentSection
                   clientSecret={clientSecret}
@@ -309,7 +324,7 @@ export default function CheckoutClient({
           stripeEnabled={stripeEnabled}
           paypalEnabled={paypalEnabled}
         />
-        <CheckoutFooterTrustBar inquiryOnlyMode={inquiryOnlyMode} stripeEnabled={stripeEnabled} paypalEnabled={paypalEnabled} />
+        <CheckoutFooterTrustBar inquiryOnlyMode={inquiryOnlyMode} stripeEnabled={stripeEnabled} paypalEnabled={paypalEnabled} paysafeEnabled={paysafeEnabled} />
       </div>
     </div>
   );

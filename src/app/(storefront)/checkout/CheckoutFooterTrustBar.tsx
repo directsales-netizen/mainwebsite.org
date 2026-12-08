@@ -5,10 +5,11 @@ interface Props {
   inquiryOnlyMode: boolean;
   stripeEnabled: boolean;
   paypalEnabled: boolean;
+  paysafeEnabled?: boolean;
 }
 
-export default function CheckoutFooterTrustBar({ inquiryOnlyMode, stripeEnabled, paypalEnabled }: Props) {
-  const providerLabel = [stripeEnabled ? 'Stripe' : null, paypalEnabled ? 'PayPal' : null].filter(Boolean).join(' and ');
+export default function CheckoutFooterTrustBar({ inquiryOnlyMode, stripeEnabled, paypalEnabled, paysafeEnabled = false }: Props) {
+  const providerLabel = [paysafeEnabled ? 'Paysafe' : null, stripeEnabled ? 'Stripe' : null, paypalEnabled ? 'PayPal' : null].filter(Boolean).join(' and ');
   return (
     <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-neutral-titanium/10 pt-6 text-caption font-body text-neutral-silver">
       <span className="flex items-center gap-1.5">

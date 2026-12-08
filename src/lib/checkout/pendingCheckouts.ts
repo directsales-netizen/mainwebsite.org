@@ -1,4 +1,6 @@
 import { globalSingleton } from '@/lib/globalStore';
+import { redis, isRedisConfigured } from '@/lib/redis';
+import type { PaymentProvider } from '@/types/admin';
 
 export interface PendingCheckoutItem {
   productId: string;
@@ -33,27 +35,60 @@ export interface PendingCheckout {
    * the real, final reference explicitly (see fulfillPendingCheckout in
    * src/app/api/webhooks/stripe/route.ts) rather than trusting a stashed one.
    */
-  paymentProvider: 'stripe' | 'paypal';
+  paymentProvider: PaymentProvider;
   /** Captured once at checkout-creation time — carried through to the order record for the fraud review queue. */
   clientIp?: string;
   phone?: string;
 }
 
 /**
- * Bridges "Stripe Checkout Session created" to "webhook confirms payment" —
- * no order exists until the webhook fires, so a browser tab closed before
- * payment never creates a phantom order.
+ * Bridges "payment started" (Stripe PaymentIntent/Checkout Session, PayPal
+ * Order, Paysafe merchantRefNum) to "payment verified" — no order exists
+ * until the provider confirms payment, so a tab closed before payment never
+ * creates a phantom order.
+ *
+ * Stored in Redis when configured: the confirming request (webhook, capture,
+ * Paysafe payment call) can land on a different serverless instance than the
+ * one that started checkout, and an in-memory map there would be empty —
+ * meaning a customer could be charged with no order recorded. The in-memory
+ * fallback is for local development only (single process).
  */
 const PENDING = globalSingleton('pendingCheckouts', (): Map<string, PendingCheckout> => new Map());
 
-export function stashPendingCheckout(stripeSessionId: string, checkout: PendingCheckout): void {
-  PENDING.set(stripeSessionId, checkout);
+/** Long enough for slow/held payments to settle via webhook; short enough not to accumulate. */
+const PENDING_TTL_SECONDS = 3 * 24 * 60 * 60;
+
+function pendingKey(providerId: string): string {
+  return `checkout:pending:${providerId}`;
 }
 
-export function getPendingCheckout(stripeSessionId: string): PendingCheckout | null {
-  return PENDING.get(stripeSessionId) ?? null;
+export async function stashPendingCheckout(providerId: string, checkout: PendingCheckout): Promise<void> {
+  if (isRedisConfigured()) {
+    await redis.set(pendingKey(providerId), checkout, { ex: PENDING_TTL_SECONDS });
+    return;
+  }
+  warnInMemory();
+  PENDING.set(providerId, checkout);
 }
 
-export function deletePendingCheckout(stripeSessionId: string): void {
-  PENDING.delete(stripeSessionId);
+export async function getPendingCheckout(providerId: string): Promise<PendingCheckout | null> {
+  if (isRedisConfigured()) {
+    return (await redis.get<PendingCheckout>(pendingKey(providerId))) ?? null;
+  }
+  return PENDING.get(providerId) ?? null;
+}
+
+export async function deletePendingCheckout(providerId: string): Promise<void> {
+  if (isRedisConfigured()) {
+    await redis.del(pendingKey(providerId));
+    return;
+  }
+  PENDING.delete(providerId);
+}
+
+let warned = false;
+function warnInMemory(): void {
+  if (warned) return;
+  warned = true;
+  console.warn('[checkout] Redis is not configured — pending checkouts are kept in memory only. Fine for local development; NOT safe for a deployed site. See src/lib/redis.ts.');
 }

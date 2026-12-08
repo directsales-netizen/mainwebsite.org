@@ -1,0 +1,30 @@
+// PROPOSED (FRG-20261208-001) - PRODUCTION config. DRAFT. NOT APPLIED. INTERNAL.
+// Replaces the bundle behind Worker `premium-technoir-storefront-preview` (live version 74884b91 = #6).
+// NO secret values belong in this file. Secrets (if ever needed) are entered by Daniela herself.
+//
+// VAR NAMES: the live Worker v#6 and the code in Architect's mw_candidate (src/lib/site/siteMode.ts) read
+//   STOREFRONT_PUBLIC_BROWSE_ONLY, STOREFRONT_PREVIEW_ORDERS_PAUSED, STOREFRONT_SHOW_PRICES.
+// The request text used the short names BROWSE_ONLY / ORDERS_PAUSED / SHOW_PRICES. Nothing in the source reads the short
+// names (grep, 0 hits), so setting only those would leave the site UNGATED. The STOREFRONT_ names are used below.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "premium-technoir-storefront-preview",
+  "main": ".open-next/worker.js",
+  // 2026-11-25: newest date the local workerd (wrangler 4.165.0) accepted in Architect's and Forge's earlier tests.
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "images": { "binding": "IMAGES" },
+  "observability": { "enabled": true },
+  "vars": {
+    "STOREFRONT_PUBLIC_BROWSE_ONLY": "1",
+    "STOREFRONT_PREVIEW_ORDERS_PAUSED": "1",
+    // "0" = every product shows "Price on request". Read by static pages at BUILD time (see plan section 5), so also
+    // export STOREFRONT_SHOW_PRICES=0 in the shell that runs the build. Default with the var absent is also OFF.
+    "STOREFRONT_SHOW_PRICES": "0",
+    // Present on live v#6; purpose UNVERIFIED (appears in no source file). Keep only if Architect confirms.
+    "CLOUDFLARE_STATIC_IMAGES": "1"
+  }
+  // Deliberately omitted: routes, workers_dev, preview_urls (custom domains already exist on this Worker; do not let
+  // wrangler change them).
+}

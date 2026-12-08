@@ -8,8 +8,25 @@ import { getRequestIp } from '@/lib/admin/visitorIntel';
 import { CUSTOMER_SESSION_COOKIE, verifyCustomerSessionToken } from '@/lib/customer/session';
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*', '/account/:path*', '/api/customer/:path*'],
+  matcher: [
+    '/admin/:path*', '/api/admin/:path*', '/account/:path*', '/api/customer/:path*',
+    // WEB-20261208-002 gated variant: closed paths (see LAUNCH_CLOSED_PREFIXES)
+    '/((?:admin|api/admin|account|api/customer|checkout|api/checkout|login|register|cart|api/auth).*)',
+  ],
 };
+
+// WEB-20261208-002 gated variant: these paths return 404 for everyone.
+// Prefix match on '/admin', '/api/admin', '/account', '/api/customer', '/checkout', '/api/checkout';
+// exact-or-subpath match on '/login', '/register', '/cart', '/api/auth'.
+const LAUNCH_CLOSED_PREFIXES = ['/admin', '/api/admin', '/account', '/api/customer', '/checkout', '/api/checkout'];
+const LAUNCH_CLOSED_EXACT = ['/login', '/register', '/cart', '/api/auth'];
+
+function isLaunchClosed(pathname: string): boolean {
+  return (
+    LAUNCH_CLOSED_PREFIXES.some((p) => pathname.startsWith(p)) ||
+    LAUNCH_CLOSED_EXACT.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  );
+}
 
 const PUBLIC_PATHS = ['/admin/login', '/api/admin/auth/login', '/admin/accept-invite', '/api/admin/invite/accept'];
 const PUBLIC_CUSTOMER_PATHS = [
@@ -102,6 +119,14 @@ async function tryRefreshAdminSession(request: NextRequest): Promise<NextRespons
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (isLaunchClosed(pathname)) {
+    return new NextResponse('Not Found', { status: 404, headers: { 'cache-control': 'no-store' } });
+  }
+  // Paths caught only by the broad matcher above (e.g. /cartography) pass through untouched.
+  if (!['/admin', '/api/admin', '/account', '/api/customer'].some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return NextResponse.next();
+  }
 
   if (pathname.startsWith('/account') || pathname.startsWith('/api/customer')) {
     if (isPublicCustomerPath(pathname)) return NextResponse.next();

@@ -41,6 +41,7 @@ export default function RefurbishmentPinSection({ steps }: { steps: Refurbishmen
                     key={s.title}
                     role="tab"
                     aria-selected={i === activeStep}
+                    aria-label={`Step ${i + 1}: ${s.title}`}
                     className={cn(
                       'h-1.5 rounded-full transition-all duration-500',
                       i === activeStep ? 'w-8 bg-accent-primary' : 'w-4 bg-neutral-titanium/40'

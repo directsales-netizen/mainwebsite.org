@@ -26,6 +26,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable} h-full`}>
       <body className="flex min-h-full flex-col">
+        {/* QA fix (D-06): without JavaScript the entrance/scroll reveals never run, so the
+            server-rendered inline "opacity:0" they leave behind would hide content. */}
+        <noscript>
+          <style>{`[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}`}</style>
+        </noscript>
         {children}
         <VisitorTracker />
         <Analytics />

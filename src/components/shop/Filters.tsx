@@ -275,8 +275,8 @@ function FilterPill({
   onSelect: () => void;
 }) {
   return (
-    <label className="cursor-pointer">
-      <input type="radio" name={name} checked={checked} onChange={onSelect} className="peer sr-only" />
+    <label className="relative inline-flex cursor-pointer">
+      <input type="radio" name={name} checked={checked} onChange={onSelect} className="peer absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0" />
       <span
         className={cn(
           buttonVariants.secondary,

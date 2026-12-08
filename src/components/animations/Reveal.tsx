@@ -17,6 +17,8 @@ interface RevealProps extends Omit<HTMLMotionProps<'div'>, 'variants' | 'initial
 
 export default function Reveal({ type = 'blur', duration, once = true, children, className, ...props }: RevealProps) {
   const reduced = useReducedMotion();
+  // QA fix (D-06): reduced motion -> plain, fully visible content.
+  if (reduced) return <div className={className}>{children as React.ReactNode}</div>;
 
   if (type === 'text' && typeof children === 'string') {
     const words = children.split(' ');

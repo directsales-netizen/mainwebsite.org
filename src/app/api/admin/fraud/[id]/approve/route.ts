@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireSuperAdminSessionWithOtp } from '@/lib/admin/getSession';
 import { logActivity } from '@/lib/admin/activityLog';
-import { getHeldOrder, setReviewStatus } from '@/lib/chat/orders';
+import { getHeldOrder, markSideEffectsApplied, setReviewStatus } from '@/lib/chat/orders';
 import { runFulfillmentSideEffects } from '@/lib/checkout/fulfillPendingCheckout';
 
 export const runtime = 'nodejs';
@@ -18,13 +18,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: 'No held order found with that id.' }, { status: 404 });
   }
 
-  await runFulfillmentSideEffects({
-    id: order.id,
-    email: order.email,
-    name: order.name ?? order.email,
-    items: order.items.map((item) => ({ title: item.title, price: item.price, quantity: item.quantity ?? 1, productId: item.productId ?? '' })),
-    sourceInquiryId: order.sourceInquiryId,
-  });
+  if (!order.sideEffectsApplied) {
+    await runFulfillmentSideEffects({
+      id: order.id,
+      email: order.email,
+      name: order.name ?? order.email,
+      items: order.items.map((item) => ({ title: item.title, price: item.price, quantity: item.quantity ?? 1, productId: item.productId ?? '' })),
+      sourceInquiryId: order.sourceInquiryId,
+    });
+    await markSideEffectsApplied(order.id);
+  }
 
   const updated = await setReviewStatus(id, 'cleared');
 

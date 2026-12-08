@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { accessibility, buttonVariants, cn, inputVariants, spacing } from '@/design';
+import { safeInternalPath } from '@/lib/security/safeRedirect';
 import Logo from '@/components/Logo';
 import { ToggleField } from '@/components/admin/FormFields';
 
@@ -35,7 +36,7 @@ function LoginForm() {
         return;
       }
 
-      const destination = searchParams.get('from') ?? '/admin';
+      const destination = safeInternalPath(searchParams.get('from'), '/admin');
       router.push(destination);
       router.refresh();
     } catch {

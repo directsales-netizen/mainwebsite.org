@@ -3,6 +3,7 @@ import { getCustomerSession } from '@/lib/customer/getSession';
 import { findCustomerAccountByEmail } from '@/lib/customer/store';
 import { getBusinessSettings } from '@/lib/admin/settings';
 import { isPaysafeConfigured } from '@/lib/paysafe/client';
+import { isRedisConfigured } from '@/lib/redis';
 import { spacing, cn } from '@/design';
 import CheckoutClient from './CheckoutClient';
 
@@ -20,8 +21,9 @@ export default async function CheckoutPage() {
   );
   const paysafeEnabled = isPaysafeConfigured();
   // A visitor should always have a working way to submit their cart. When no
-  // provider is configured, automatically use the review/request workflow.
-  const inquiryOnlyMode = settings.inquiryOnlyMode || (!stripeEnabled && !paypalEnabled && !paysafeEnabled);
+  // provider is configured — or orders cannot be stored durably — use the
+  // review/request workflow instead of charging a card.
+  const inquiryOnlyMode = settings.inquiryOnlyMode || !isRedisConfigured() || (!stripeEnabled && !paypalEnabled && !paysafeEnabled);
 
   return (
     <section className={cn(spacing.containerPadding, 'mx-auto my-12 max-w-6xl tablet:my-16')}>

@@ -71,12 +71,20 @@ export default function PayPalSection({ items, shippingAddress, notes, phone, gu
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ orderId: data.orderID }),
             });
-            const result = (await response.json().catch(() => null)) as { status?: string; error?: string } | null;
+            const result = (await response.json().catch(() => null)) as { status?: string; captureId?: string; error?: string } | null;
             if (!response.ok || !result?.status) {
               setError(result?.error ?? 'Something went wrong completing your PayPal payment.');
               return;
             }
-            router.push('/checkout/success');
+            if (result.status === 'COMPLETED' && result.captureId) {
+              router.push(`/checkout/success?provider=paypal&ref=${encodeURIComponent(result.captureId)}`);
+              return;
+            }
+            if (result.status === 'PENDING') {
+              router.push('/checkout/success?status=pending');
+              return;
+            }
+            setError('Something went wrong completing your PayPal payment.');
           }}
           onError={(err) => {
             console.error('[paypal] Buttons error:', err);

@@ -67,7 +67,9 @@ export async function POST(request: NextRequest) {
     case 'paid': {
       try {
         const result = await confirmPaysafePayment(merchantRefNum, outcome.paymentId, expected.amount, 'payment-call');
-        if (result === 'fulfilled' || result === 'already_fulfilled') return NextResponse.json({ status: 'COMPLETED' });
+        if (result === 'fulfilled' || result === 'already_fulfilled') {
+          return NextResponse.json({ status: 'COMPLETED', reference: outcome.paymentId });
+        }
         // Paid but couldn't be matched to this cart — logged for review; don't tell the customer it failed.
         return NextResponse.json({ status: 'PENDING' });
       } catch (error) {

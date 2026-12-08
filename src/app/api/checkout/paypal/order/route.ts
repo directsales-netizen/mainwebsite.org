@@ -26,18 +26,23 @@ export async function POST(request: NextRequest) {
   try {
     const order = await createPayPalOrder({ amount: subtotal, shippingAddress });
 
-    await stashPendingCheckout(order.id, {
-      email,
-      name,
-      items: verifiedItems,
-      shippingAddress,
-      subtotal,
-      notes,
-      createdAt: new Date().toISOString(),
-      paymentProvider: 'paypal',
-      clientIp,
-      phone,
-    });
+    try {
+      await stashPendingCheckout(order.id, {
+        email,
+        name,
+        items: verifiedItems,
+        shippingAddress,
+        subtotal,
+        notes,
+        createdAt: new Date().toISOString(),
+        paymentProvider: 'paypal',
+        clientIp,
+        phone,
+      });
+    } catch (stashError) {
+      console.error('[paypal] Failed to store the pending checkout:', stashError);
+      return NextResponse.json({ error: 'Direct checkout is unavailable until order storage is configured.' }, { status: 503 });
+    }
 
     return NextResponse.json({ orderId: order.id });
   } catch (error) {

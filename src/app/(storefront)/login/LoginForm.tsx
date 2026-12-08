@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { buttonVariants, cn, inputVariants, spacing } from '@/design';
+import { safeInternalPath } from '@/lib/security/safeRedirect';
 
 export default function LoginForm() {
   const router = useRouter();
@@ -31,7 +32,7 @@ export default function LoginForm() {
     }
 
     const from = new URLSearchParams(window.location.search).get('from');
-    router.push(from ?? '/account');
+    router.push(safeInternalPath(from, '/account'));
     router.refresh();
   }
 

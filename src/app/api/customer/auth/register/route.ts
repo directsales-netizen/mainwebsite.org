@@ -6,6 +6,7 @@ import { sendVerificationEmail } from '@/lib/email/resend';
 import { addCustomerRecord } from '@/lib/admin/customers';
 import { findOrCreateLoyaltyMember } from '@/lib/admin/rewards';
 import { createRateLimiter } from '@/lib/security/rateLimit';
+import { DurableStoreUnavailable } from '@/lib/durable/errors';
 
 const registerLimiter = createRateLimiter(5, 10 * 60 * 1000);
 
@@ -30,7 +31,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
   }
 
-  const result = await registerCustomer(email, password, name);
+  let result;
+  try {
+    result = await registerCustomer(email, password, name);
+  } catch (error) {
+    if (error instanceof DurableStoreUnavailable) {
+      return NextResponse.json({ error: 'Account storage is not configured.' }, { status: 503 });
+    }
+    throw error;
+  }
   if (!result.ok) {
     return NextResponse.json({ error: 'An account with that email already exists.' }, { status: 409 });
   }

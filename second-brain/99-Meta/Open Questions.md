@@ -7,7 +7,7 @@ tags:
 source:
   - "repo:docs/VOLUME_1_COMPANY_FOUNDATION.md"
   - "repo:knowledge-base/support/"
-updated: 2026-12-03
+updated: 2026-12-09
 ---
 
 # Open Questions
@@ -59,7 +59,13 @@ The route tree contradicts the phase ordering directly. `src/app/` already conta
 
 Affects: [[Growth Phases]] · [[Web Presence]]
 
-## 6. Deliberate gaps (not problems)
+## 6. Infrastructure now reported to include Cloudflare, unconfirmed scope
+
+The site is now reported to be behind Cloudflare, but not independently verified from this vault, and whether that means DNS, CDN/proxy, or both wasn't confirmed. Everything in [[Web Presence]] about the route tree and the www→root redirect was read from `next.config.ts`/`src/app/` and is still accurate as *application* behavior, but anything assumed to run through Vercel alone at the network layer — domain-ownership verification for Stripe Apple Pay or Google Merchant Center, TLS/HSTS headers, DNS-based checks — should be re-confirmed against the current setup before being relied on.
+
+Affects: [[Privacy & Security]] · [[Web Presence]]
+
+## 7. Deliberate gaps (not problems)
 
 - **Contact details** — email, phone, hours, address live in admin Business Settings, not in any file, by design. See [[Customer Support]].
 - **Inventory, specs, prices** — live catalog only. See [[Never-Guess Rule]].

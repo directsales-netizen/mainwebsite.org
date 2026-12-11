@@ -48,18 +48,26 @@ export async function POST(request: NextRequest) {
     metadata: { customerEmail: email },
   });
 
-  await stashPendingCheckout(paymentIntent.id, {
-    email,
-    name,
-    items: verifiedItems,
-    shippingAddress,
-    subtotal,
-    notes,
-    createdAt: new Date().toISOString(),
-    paymentProvider: 'stripe',
-    clientIp,
-    phone,
-  });
+  try {
+    await stashPendingCheckout(paymentIntent.id, {
+      email,
+      name,
+      items: verifiedItems,
+      shippingAddress,
+      subtotal,
+      notes,
+      createdAt: new Date().toISOString(),
+      paymentProvider: 'stripe',
+      clientIp,
+      phone,
+    });
+  } catch (error) {
+    console.error('[checkout] Failed to store the pending checkout; cancelling the PaymentIntent:', error);
+    await stripe.paymentIntents.cancel(paymentIntent.id).catch((cancelError) => {
+      console.error('[checkout] Failed to cancel PaymentIntent after a storage error:', cancelError);
+    });
+    return NextResponse.json({ error: 'Direct checkout is unavailable until order storage is configured.' }, { status: 503 });
+  }
 
   return NextResponse.json({ clientSecret: paymentIntent.client_secret, paymentIntentId: paymentIntent.id });
 }

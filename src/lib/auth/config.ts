@@ -3,6 +3,7 @@ import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Apple from 'next-auth/providers/apple';
 import MicrosoftEntraID from 'next-auth/providers/microsoft-entra-id';
+import { isGoogleEmailVerified } from '@/lib/auth/googleEmail';
 
 /**
  * "Continue with Google/Apple/Microsoft" on /login and /register. Auth.js is
@@ -51,6 +52,20 @@ export const { handlers, auth } = NextAuth({
   providers,
   session: { strategy: 'jwt' },
   trustHost: true,
+  callbacks: {
+    async signIn({ account, profile }) {
+      if (account?.provider === 'google') return isGoogleEmailVerified(profile);
+      return true;
+    },
+    async jwt({ token, account, profile }) {
+      if (account?.provider === 'google') token.googleEmailVerified = isGoogleEmailVerified(profile);
+      return token;
+    },
+    async session({ session, token }) {
+      session.googleEmailVerified = token.googleEmailVerified === true;
+      return session;
+    },
+  },
   // Reuses the same secret the password-based customer session codec signs
   // with (src/lib/customer/session.ts) rather than requiring a second secret
   // just for the OAuth handshake — set AUTH_SECRET separately if you'd

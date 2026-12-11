@@ -1,4 +1,5 @@
 import { paypalFetch } from './client';
+import { paypalValueToMinor } from '@/lib/checkout/paidAmount';
 
 interface ShippingAddressInput {
   line1: string;
@@ -65,12 +66,16 @@ export async function createPayPalOrder(input: CreatePayPalOrderInput): Promise<
 
 interface PayPalCaptureResponse {
   status?: string;
-  purchase_units?: { payments?: { captures?: { id: string; status: string }[] } }[];
+  purchase_units?: {
+    payments?: { captures?: { id: string; status: string; amount?: { currency_code?: string; value?: string } }[] };
+  }[];
 }
 
 export interface PayPalCaptureResult {
   status: string;
   captureId: string | null;
+  amountMinor?: number;
+  currency?: string;
 }
 
 /**
@@ -83,5 +88,10 @@ export interface PayPalCaptureResult {
 export async function capturePayPalOrder(orderId: string): Promise<PayPalCaptureResult> {
   const data = await paypalFetch<PayPalCaptureResponse>(`/v2/checkout/orders/${orderId}/capture`, { method: 'POST' });
   const capture = data.purchase_units?.[0]?.payments?.captures?.[0];
-  return { status: capture?.status ?? data.status ?? 'UNKNOWN', captureId: capture?.id ?? null };
+  return {
+    status: capture?.status ?? data.status ?? 'UNKNOWN',
+    captureId: capture?.id ?? null,
+    amountMinor: paypalValueToMinor(capture?.amount?.value),
+    currency: capture?.amount?.currency_code,
+  };
 }

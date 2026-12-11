@@ -1,7 +1,11 @@
 import type { BusinessSettings } from '@/types/admin';
 import { globalBox } from '@/lib/globalStore';
+import { redis, isRedisConfigured } from '@/lib/redis';
+import { DurableStoreUnavailable, memoryFallbackAllowed } from '@/lib/durable/errors';
 
-const settingsBox = globalBox('businessSettings', (): BusinessSettings => ({
+const SETTINGS_KEY = 'settings:business';
+
+const DEFAULT_SETTINGS: BusinessSettings = {
   businessName: 'Premium TechNoir',
   supportEmail: 'directsales@premiumtechnoir.org',
   supportPhone: '(786) 984-2420',
@@ -13,13 +17,31 @@ const settingsBox = globalBox('businessSettings', (): BusinessSettings => ({
   requireAccountForCheckout: false,
   ordersPaused: false,
   inquiryOnlyMode: true,
-}));
+};
+
+const settingsBox = globalBox('businessSettings', (): BusinessSettings => ({ ...DEFAULT_SETTINGS }));
+
+function withDefaults(patch: Partial<BusinessSettings> | null | undefined): BusinessSettings {
+  return { ...DEFAULT_SETTINGS, ...patch };
+}
 
 export async function getBusinessSettings(): Promise<BusinessSettings> {
-  return settingsBox.current;
+  if (isRedisConfigured()) {
+    const stored = await redis.get<Partial<BusinessSettings>>(SETTINGS_KEY);
+    return withDefaults(stored);
+  }
+  return { ...settingsBox.current };
 }
 
 export async function updateBusinessSettings(patch: Partial<BusinessSettings>): Promise<BusinessSettings> {
-  settingsBox.current = { ...settingsBox.current, ...patch };
-  return settingsBox.current;
+  const next = withDefaults({ ...(await getBusinessSettings()), ...patch });
+  if (isRedisConfigured()) {
+    await redis.set(SETTINGS_KEY, next);
+    return next;
+  }
+  if (!memoryFallbackAllowed()) {
+    throw new DurableStoreUnavailable('Business settings');
+  }
+  settingsBox.current = next;
+  return next;
 }

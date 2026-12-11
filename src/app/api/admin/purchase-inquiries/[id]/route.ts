@@ -6,6 +6,7 @@ import { validateCartItems } from '@/lib/checkout/validateCartItems';
 import { requireStripeConfigured } from '@/lib/stripe/client';
 import { findCustomerAccountByEmail, setStripeCustomerId } from '@/lib/customer/store';
 import { stashPendingCheckout } from '@/lib/checkout/pendingCheckouts';
+import { isRedisConfigured } from '@/lib/redis';
 import { sendInquiryApprovedEmail, sendInquiryRejectedEmail } from '@/lib/email/resend';
 
 export const runtime = 'nodejs';
@@ -62,6 +63,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: validation.error }, { status: 409 });
     }
 
+    if (!isRedisConfigured()) {
+      return NextResponse.json({ error: 'Order storage is not configured.' }, { status: 503 });
+    }
+
     const { stripe, response: stripeResponse } = requireStripeConfigured();
     if (!stripe) return stripeResponse;
 
@@ -90,16 +95,24 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       cancel_url: `${origin}/checkout/cancel`,
     });
 
-    await stashPendingCheckout(stripeSession.id, {
-      email: inquiry.email,
-      name: inquiry.name,
-      items: validation.items,
-      shippingAddress: inquiry.shippingAddress,
-      subtotal: validation.subtotal,
-      createdAt: new Date().toISOString(),
-      sourceInquiryId: id,
-      paymentProvider: 'stripe',
-    });
+    try {
+      await stashPendingCheckout(stripeSession.id, {
+        email: inquiry.email,
+        name: inquiry.name,
+        items: validation.items,
+        shippingAddress: inquiry.shippingAddress,
+        subtotal: validation.subtotal,
+        createdAt: new Date().toISOString(),
+        sourceInquiryId: id,
+        paymentProvider: 'stripe',
+      });
+    } catch (error) {
+      console.error('[purchase-inquiry] Failed to store the pending checkout; expiring the Checkout Session:', error);
+      await stripe.checkout.sessions.expire(stripeSession.id).catch((expireError) => {
+        console.error('[purchase-inquiry] Failed to expire Checkout Session after a storage error:', expireError);
+      });
+      return NextResponse.json({ error: 'Order storage is not configured.' }, { status: 503 });
+    }
 
     const updated = await updatePurchaseInquiry(id, {
       status: 'approved',

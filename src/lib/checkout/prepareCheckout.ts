@@ -5,6 +5,7 @@ import { findCustomerAccountByEmail } from '@/lib/customer/store';
 import { validateCartItems, type ValidatedCartItem } from '@/lib/checkout/validateCartItems';
 import { createRateLimiter } from '@/lib/security/rateLimit';
 import { isSameOriginRequest } from '@/lib/security/sameOrigin';
+import { isRedisConfigured } from '@/lib/redis';
 import { isIpBlocked } from '@/lib/fraud/blocklists';
 import { recordAttempt } from '@/lib/fraud/velocity';
 import { fingerprintCheckout, recordCheckoutFingerprint } from '@/lib/fraud/duplicateDetection';
@@ -82,6 +83,14 @@ export async function prepareDirectCheckout(request: NextRequest, body: Checkout
   }
 
   const settings = await getBusinessSettings();
+  // No PaymentIntent, PayPal order, or Paysafe charge until an order can be
+  // written somewhere that survives this process.
+  if (!isRedisConfigured()) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Direct checkout is unavailable until order storage is configured.' }, { status: 503 }),
+    };
+  }
   if (settings.ordersPaused) {
     return {
       ok: false,

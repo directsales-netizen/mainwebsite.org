@@ -115,7 +115,7 @@ export default function ContactRequestForm() {
         />
       </div>
 
-      {error && <p className="text-body-sm font-body text-error">{error}</p>}
+      {error && <p role="alert" className="text-body-sm font-body text-error">{error}</p>}
 
       <button type="submit" disabled={isSubmitting} className={cn(buttonVariants.primary, spacing.buttonPadding, 'text-body-md')}>
         {isSubmitting ? 'Sending…' : 'Send Request'}

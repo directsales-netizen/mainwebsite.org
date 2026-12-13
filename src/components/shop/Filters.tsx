@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { PRODUCT_CATEGORIES, type ProductGrade } from '@/types/product';
 import { accessibility, buttonVariants, cn, inputVariants } from '@/design';
+import useFocusTrap from '@/hooks/useFocusTrap';
 
 const GRADES: ProductGrade[] = ['A', 'B', 'C', 'D'];
 
@@ -37,6 +38,8 @@ export default function Filters({
   });
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const firstFieldRef = useRef<HTMLInputElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(drawerRef, isDrawerOpen);
 
   useEffect(() => {
     if (!isDrawerOpen) return;
@@ -98,6 +101,7 @@ export default function Filters({
 
       {isDrawerOpen && (
         <div
+          ref={drawerRef}
           id="shop-filter-drawer"
           className="fixed inset-0 z-modal tablet:hidden"
           role="dialog"

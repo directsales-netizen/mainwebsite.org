@@ -48,3 +48,6 @@ next-env.d.ts
 # local tool settings, never commit
 .claude/settings.json
 .claude/settings.local.json
+
+# Local Netlify folder
+.netlify

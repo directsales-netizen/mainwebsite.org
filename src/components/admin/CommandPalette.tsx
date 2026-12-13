@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { accessibility, cn } from '@/design';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import useFocusTrap from '@/hooks/useFocusTrap';
 import { visibleNavItems } from '@/lib/admin/navItems';
 import type { SessionRole } from '@/lib/admin/session';
 
@@ -44,6 +45,8 @@ function PaletteContent({ onClose, adminRole }: { onClose: () => void; adminRole
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const paletteRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(paletteRef, true);
 
   const items = useMemo(() => visibleNavItems(adminRole), [adminRole]);
   const results = useMemo(() => {
@@ -99,7 +102,7 @@ function PaletteContent({ onClose, adminRole }: { onClose: () => void; adminRole
     : { hidden: { opacity: 0, y: -8, scale: 0.98 }, visible: { opacity: 1, y: 0, scale: 1 } };
 
   return (
-    <div className="fixed inset-0 z-modal" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div ref={paletteRef} className="fixed inset-0 z-modal" role="dialog" aria-modal="true" aria-label="Command palette">
       <motion.button
         type="button"
         aria-label="Close command palette"

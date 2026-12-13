@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { accessibility, cn } from '@/design';
+import useFocusTrap from '@/hooks/useFocusTrap';
 
 interface DrawerProps {
   isOpen: boolean;
@@ -14,6 +15,8 @@ interface DrawerProps {
 
 export default function Drawer({ isOpen, onClose, title, children, footer }: DrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(overlayRef, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -36,7 +39,7 @@ export default function Drawer({ isOpen, onClose, title, children, footer }: Dra
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-modal" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={overlayRef} className="fixed inset-0 z-modal" role="dialog" aria-modal="true" aria-label={title}>
       <button
         type="button"
         aria-label="Close panel"

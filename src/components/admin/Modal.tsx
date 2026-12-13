@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { accessibility, cn } from '@/design';
+import useFocusTrap from '@/hooks/useFocusTrap';
 
 interface ModalProps {
   isOpen: boolean;
@@ -21,6 +22,8 @@ const SIZE_CLASSES: Record<NonNullable<ModalProps['size']>, string> = {
 
 export default function Modal({ isOpen, onClose, title, children, footer, size = 'md' }: ModalProps) {
   const firstFieldRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -43,7 +46,7 @@ export default function Modal({ isOpen, onClose, title, children, footer, size =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-modal" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={dialogRef} className="fixed inset-0 z-modal" role="dialog" aria-modal="true" aria-label={title}>
       <button
         type="button"
         aria-label="Close dialog"

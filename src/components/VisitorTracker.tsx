@@ -75,7 +75,7 @@ export default function VisitorTracker() {
     <div
       role="region"
       aria-label="Cookie and analytics notice"
-      className="fixed inset-x-0 bottom-0 z-modal border-t border-neutral-titanium/20 bg-bg-secondary/95 px-4 py-4 backdrop-blur-sm tablet:px-6"
+      className="fixed inset-x-0 bottom-0 z-sticky border-t border-neutral-titanium/20 bg-bg-secondary/95 px-4 py-4 backdrop-blur-sm tablet:px-6"
     >
       <div className="mx-auto flex max-w-4xl flex-col items-start gap-3 tablet:flex-row tablet:items-center tablet:justify-between">
         <p className="text-body-sm font-body text-neutral-light-gray">

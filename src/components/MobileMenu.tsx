@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Headphones, Home, PackageSearch, Search, UserPlus, Wrench, X } from 'lucide-react';
 import type { NavLink } from '@/types/navigation';
 import { accessibility, cn } from '@/design';
+import useFocusTrap from '@/hooks/useFocusTrap';
 
 interface MobileMenuProps {
   links: NavLink[];
@@ -21,6 +22,8 @@ const MOBILE_NAV_ICON_MAP: Record<string, typeof Home> = {
 
 export default function MobileMenu({ links, activeHref, isOpen, onClose }: MobileMenuProps) {
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -46,7 +49,7 @@ export default function MobileMenu({ links, activeHref, isOpen, onClose }: Mobil
   }
 
   return (
-    <div className="fixed inset-0 z-modal tablet:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+    <div ref={dialogRef} className="fixed inset-0 z-modal tablet:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
       <button
         type="button"
         aria-label="Close menu"

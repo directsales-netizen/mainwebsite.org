@@ -1,7 +1,5 @@
 import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/next';
-import VisitorTracker from '@/components/VisitorTracker';
 import './globals.css';
 
 const spaceGrotesk = Space_Grotesk({
@@ -32,8 +30,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <style>{`[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}`}</style>
         </noscript>
         {children}
-        <VisitorTracker />
-        <Analytics />
       </body>
     </html>
   );

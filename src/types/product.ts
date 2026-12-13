@@ -6,7 +6,8 @@ export type ProductCategory =
   | 'iPads'
   | 'iPhones'
   | 'Windows PCs'
-  | 'Accessories';
+  | 'Accessories'
+  | 'Hats';
 
 export const PRODUCT_CATEGORIES: ProductCategory[] = [
   'MacBooks',
@@ -15,6 +16,7 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
   'iPhones',
   'Windows PCs',
   'Accessories',
+  'Hats',
 ];
 
 export const PRODUCT_GRADE_LABELS: Record<ProductGrade, string> = {

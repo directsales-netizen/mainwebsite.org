@@ -60,6 +60,50 @@ const ALL_PRODUCTS: ProductRecord[] = [
 
   // Real on-hand inventory (see src/lib/realInventory.ts)
   ...REAL_INVENTORY,
+
+  // Premium Tech Noir launch collection — three limited headwear pieces.
+  // `grade` is required by the shared Product type but has no meaning for
+  // new (non-refurbished) goods; set to 'A' purely to satisfy the type and
+  // never read — the hats storefront UI (HatProductCard, the shop/[slug]
+  // detail page's hat branch) never renders a grade badge. Materials/fit/
+  // sizing/care copy lives separately in src/lib/hatDetails.ts, keyed by
+  // slug, rather than being bolted onto the shared Product shape.
+  {
+    id: 'hat-obsidian-signal',
+    slug: 'the-obsidian-signal',
+    title: 'The Obsidian Signal',
+    category: 'Hats',
+    grade: 'A',
+    price: 285,
+    imageAlt: 'The Obsidian Signal — matte black statement cap with a brushed-chrome emblem',
+    imageColor: 'from-neutral-titanium/40 to-bg-tertiary',
+    dateAdded: '2026-12-13',
+    popularity: 100,
+  },
+  {
+    id: 'hat-chrome-frequency',
+    slug: 'the-chrome-frequency',
+    title: 'The Chrome Frequency',
+    category: 'Hats',
+    grade: 'A',
+    price: 310,
+    imageAlt: 'The Chrome Frequency — graphite statement cap with a polished chrome strip',
+    imageColor: 'from-accent-primary/20 to-bg-tertiary',
+    dateAdded: '2026-12-13',
+    popularity: 99,
+  },
+  {
+    id: 'hat-nocturne-series',
+    slug: 'the-nocturne-series',
+    title: 'The Nocturne Series',
+    category: 'Hats',
+    grade: 'A',
+    price: 325,
+    imageAlt: 'The Nocturne Series — deep graphite-blue statement cap with a tonal emblem',
+    imageColor: 'from-secondary-primary/25 to-bg-tertiary',
+    dateAdded: '2026-12-13',
+    popularity: 98,
+  },
 ];
 
 const DEFAULT_LOW_STOCK_THRESHOLD = 5;
@@ -154,6 +198,26 @@ export async function getFeaturedProducts(): Promise<PublicProduct[]> {
     .slice(0, 6)
     .map((record) => withStock(record, stocks))
     .map(toPublicProduct);
+}
+
+/** The Premium Tech Noir launch collection — the three hats, in catalog order. */
+export async function getHatsCollection(): Promise<PublicProduct[]> {
+  const stocks = await loadStockMap();
+  return ALL_PRODUCTS.filter((record) => record.category === 'Hats')
+    .map((record) => withStock(record, stocks))
+    .map(toPublicProduct);
+}
+
+/**
+ * Slug-based lookup for the public product detail page (the storefront
+ * links/navigates by slug, not id) — returns the public shape directly
+ * since this is never used for admin/authoritative pricing (that's
+ * getProductById, used by checkout's server-side validation).
+ */
+export async function getPublicProductBySlug(slug: string): Promise<PublicProduct | null> {
+  const record = allRecords().find((p) => p.slug === slug);
+  if (!record) return null;
+  return toPublicProduct(withStock(record, await loadStockMap()));
 }
 
 export async function getTestimonials(): Promise<Testimonial[]> {

@@ -34,6 +34,7 @@ interface HeroProps {
   headline?: string;
   subheadline?: string;
   ctaLabel?: string;
+  ctaHref?: string;
   promoBannerEnabled?: boolean;
   promoBannerText?: string;
 }
@@ -50,6 +51,7 @@ export default function Hero({
   headline = DEFAULT_HEADLINE,
   subheadline = DEFAULT_SUBHEADLINE,
   ctaLabel = DEFAULT_CTA_LABEL,
+  ctaHref = '/shop',
   promoBannerEnabled,
   promoBannerText,
 }: HeroProps) {
@@ -160,32 +162,32 @@ export default function Hero({
             ) : (
               <Link
                 ref={magneticCtaRef}
-                href="/shop"
+                href={ctaHref}
                 className={cn(buttonVariants.primary, 'inline-flex items-center justify-center rounded-full px-8 py-4 text-body-md will-change-transform')}
               >
                 {ctaLabel}
               </Link>
             )}
             <Link
-              href="/sustainability"
+              href="#collection"
               className={cn(buttonVariants.ghost, 'inline-flex items-center justify-center rounded-full px-8 py-4 text-body-md')}
             >
-              How Refurbishment Works
+              The Brand Story
             </Link>
           </HeroRevealItem>
 
           <HeroRevealItem className="mt-14 grid max-w-xl grid-cols-3 gap-6">
             <div>
-              <p className="text-h4 font-heading font-bold text-neutral-white"><span className="text-accent-primary">30</span>d</p>
-              <p className="mt-1 text-label-xs font-body uppercase tracking-[0.14em] text-neutral-titanium">Warranty</p>
+              <p className="text-h4 font-heading font-bold text-neutral-white"><span className="text-accent-primary">3</span></p>
+              <p className="mt-1 text-label-xs font-body uppercase tracking-[0.14em] text-neutral-titanium">Pieces</p>
             </div>
             <div>
-              <p className="text-h4 font-heading font-bold text-neutral-white"><span className="text-accent-primary">100</span>%</p>
-              <p className="mt-1 text-label-xs font-body uppercase tracking-[0.14em] text-neutral-titanium">Tested</p>
+              <p className="text-h4 font-heading font-bold text-neutral-white"><span className="text-accent-primary">1</span>/ea</p>
+              <p className="mt-1 text-label-xs font-body uppercase tracking-[0.14em] text-neutral-titanium">Limited run</p>
             </div>
             <div>
-              <p className="text-h4 font-heading font-bold text-neutral-white"><span className="text-accent-primary">A-D</span></p>
-              <p className="mt-1 text-label-xs font-body uppercase tracking-[0.14em] text-neutral-titanium">Grading</p>
+              <p className="text-h4 font-heading font-bold text-neutral-white">&infin;</p>
+              <p className="mt-1 text-label-xs font-body uppercase tracking-[0.14em] text-neutral-titanium">Never reissued</p>
             </div>
           </HeroRevealItem>
         </HeroReveal>

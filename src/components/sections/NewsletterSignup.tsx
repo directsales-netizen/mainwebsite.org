@@ -8,7 +8,15 @@ import GlassCard from '@/components/animations/GlassCard';
 
 type Status = 'idle' | 'success' | 'error';
 
-export default function NewsletterSignup() {
+interface NewsletterSignupProps {
+  headline?: string;
+  subheadline?: string;
+}
+
+export default function NewsletterSignup({
+  headline = 'Stay in the Loop',
+  subheadline = 'Get early access to new inventory, sustainability updates, and member-only offers. No spam, ever.',
+}: NewsletterSignupProps) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<Status>('idle');
 
@@ -28,10 +36,8 @@ export default function NewsletterSignup() {
     <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-[1440px]')}>
       <Fade variant="scale" className="mx-auto max-w-xl">
       <GlassCard className="p-8 text-center tablet:p-12">
-        <h2 className="text-h3 font-heading font-bold text-neutral-white">Stay in the Loop</h2>
-        <p className="mt-3 text-body-md font-body text-neutral-light-gray">
-          Get early access to new inventory, sustainability updates, and member-only offers. No spam, ever.
-        </p>
+        <h2 className="text-h3 font-heading font-bold text-neutral-white">{headline}</h2>
+        <p className="mt-3 text-body-md font-body text-neutral-light-gray">{subheadline}</p>
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3 tablet:flex-row" noValidate>
           <label htmlFor="newsletter-email" className="sr-only">Email address</label>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import { SITE_URL } from '@/lib/site';
 
@@ -34,6 +35,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <style>{`[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}`}</style>
         </noscript>
         {children}
+        {/* VisitorTracker (first-party analytics + consent) lives in the storefront layout so it never
+            runs on /admin. Vercel Web Analytics only works when hosted on Vercel; on Cloudflare its
+            script 404s, so it renders only there (same guard as git-github.com-your-org-your-repo). */}
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   );

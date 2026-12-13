@@ -8,16 +8,18 @@ import { useEffect, useRef } from 'react';
  *
  * Derived from the cursor-following particles in main-repo 2d1a4c7
  * (src/components/sections/HeroParticles.tsx, "Add cursor-following light particles to hero"),
- * reworked for PXL-20261208-001 and then made motion-activated and cursor-repellent:
+ * reworked for PXL-20261208-001, made motion-activated, and (website consolidation) switched
+ * from repel back to attraction so the white glow pulls toward the cursor:
  *  - one colour constant (SPARK_COLOR, white) feeds every draw (glow sprite + cursor halo);
  *  - brightness is SPARK_OPACITY (0.78) so the field stays the dimmed white look;
  *  - the glow is a PRE-RENDERED radial-gradient sprite drawn with drawImage (no per-particle
  *    shadowBlur), additive blending ('lighter') so sparks read bright on the dark hero;
  *  - core radius ~1.9–3.6px, cap 150, sizes are devicePixelRatio-aware;
- *  - a moving pointer pushes nearby sparks away along a spiral (radial push + tangential
- *    swirl) whose strength scales with pointer speed. A still pointer does nothing.
- *    When the pointer stops or leaves, the extra velocity eases back into the drift;
- *  - the same spiral runs for mouse, pen, and a dragging finger. Listeners are passive
+ *  - nearby sparks are pulled toward the pointer (radial pull + a light tangential swirl):
+ *    gently while the pointer rests over the hero, harder the faster it moves. A small core
+ *    around the cursor fades the pull so sparks gather around it instead of piling onto it.
+ *    When the pointer leaves, the extra velocity eases back into the drift;
+ *  - the same pull runs for mouse, pen, and a dragging finger. Listeners are passive
  *    and never call preventDefault, so a touch drag still scrolls the page;
  *  - time-based motion (dt-normalised, capped) so speed does not depend on the display refresh rate;
  *  - scroll parallax by depth, drawn with wrap-around so the layer never shows gaps;
@@ -33,7 +35,7 @@ interface Particle {
   /** Gentle drift, never rewritten by the pointer. */
   driftVx: number;
   driftVy: number;
-  /** Extra velocity from the spiral repel. Eases back to 0. */
+  /** Extra velocity from the cursor pull. Eases back to 0. */
   kickX: number;
   kickY: number;
   r: number;
@@ -48,12 +50,16 @@ export const SPARK_COLOR = '255, 255, 255';
 // Spark brightness (opacity multiplier) for the glow sprite AND the cursor halo: 1 = original brightness.
 // Set to 0.78 on Dec 8, 2026 after Daniela asked to "dim the white a little" (~20% dimmer). Colour stays white.
 export const SPARK_OPACITY = 0.78;
-/** Distance (px) within which a moving pointer pushes sparks away. Force is zero at the edge. */
-export const REPEL_RADIUS = 280;
-/** Tangential swirl as a fraction of the outward push. 1 = the swirl equals the radial push. */
-export const SWIRL_STRENGTH = 1.2;
+/** Distance (px) within which the pointer pulls sparks toward it. Force is zero at the edge. */
+export const ATTRACT_RADIUS = 280;
+/** Tangential swirl as a fraction of the inward pull. Kept low so the motion reads as a pull, not an orbit. */
+export const SWIRL_STRENGTH = 0.35;
+/** Pull applied while the pointer rests over the hero, as a fraction of a full-speed shove. */
+const IDLE_PULL = 0.18;
+/** px around the pointer where the pull fades out, so sparks gather around the cursor rather than onto it. */
+const CORE_RADIUS = 36;
 /**
- * How fast repel velocity eases back toward the drift, per 60fps frame (0–1).
+ * How fast pull velocity eases back toward the drift, per 60fps frame (0–1).
  * Applied as `1 - (1 - RETURN_EASING) ^ dt` so it stays smooth at any refresh rate.
  * Low enough that sparks coast back instead of snapping.
  */
@@ -64,7 +70,7 @@ const AREA_PER_PARTICLE = 9000; // px² per particle, keeps density even
 // Kick (px) added at falloff 1 when the pointer travels TRAVEL_FOR_FULL px since the last frame.
 // Tied to distance travelled, not to "was the pointer down", so a still pointer adds nothing
 // and a fast swipe — a lot of travel in one frame — shoves harder than a slow drift.
-const REPEL_GAIN = 14;
+const PULL_GAIN = 14;
 const TRAVEL_FOR_FULL = 56;
 const SHOVE_CAP = 2.2;
 const TRAVEL_DEADZONE = 1.25; // px since last frame; below this the pointer counts as still
@@ -316,19 +322,21 @@ export default function HeroParticles() {
         const wobbleX = Math.sin(t / 2400 + p.phase) * 0.06 * p.depth;
         const wobbleY = Math.cos(t / 2800 + p.phase) * 0.06 * p.depth;
 
-        // Visual Y includes scroll parallax, so the spiral matches what is on screen.
+        // Visual Y includes scroll parallax, so the pull matches what is on screen.
         const visualY = wrap(p.y - scrollOffset * SCROLL_PARALLAX * p.depth, height);
-        if (shove > 0) {
-          const dx = p.x - pointer.x;
-          const dy = visualY - pointer.y;
+        const drive = pointer.active ? IDLE_PULL + shove : 0;
+        if (drive > 0) {
+          const dx = pointer.x - p.x;
+          const dy = pointer.y - visualY;
           const dist = Math.hypot(dx, dy);
-          if (dist < REPEL_RADIUS && dist > 0.5) {
-            const near = 1 - dist / REPEL_RADIUS;
+          if (dist < ATTRACT_RADIUS && dist > 0.5) {
+            const near = 1 - dist / ATTRACT_RADIUS;
             // Smoothstep falloff: full near the pointer, zero at the radius, no hard ring.
             const falloff = near * near * (3 - 2 * near);
-            const push = falloff * shove * REPEL_GAIN * p.depth;
+            const core = Math.min(1, dist / CORE_RADIUS);
+            const push = falloff * core * drive * PULL_GAIN * p.depth;
             const inv = 1 / dist;
-            // Unit force: swirl changes the angle (tangent / radial), not the overall gain.
+            // Unit force toward the pointer: swirl changes the angle (tangent / radial), not the overall gain.
             const ax = dx * inv;
             const ay = dy * inv;
             const swirl = SWIRL_STRENGTH * (0.84 + 0.16 * Math.sin(p.phase));
@@ -342,7 +350,7 @@ export default function HeroParticles() {
           }
         }
 
-        // Ease the repel velocity away. Drift itself is untouched, so sparks settle
+        // Ease the pull velocity away. Drift itself is untouched, so sparks settle
         // back into it with no snap once the pointer stops or leaves.
         p.kickX += (0 - p.kickX) * ease;
         p.kickY += (0 - p.kickY) * ease;
@@ -375,13 +383,13 @@ export default function HeroParticles() {
         const twinkle = 0.8 + 0.2 * Math.sin(t / 900 + p.phase);
         // Influence was computed against the pre-move position; recompute lightly for the boost.
         let influence = 0;
-        if (shove > 0) {
+        if (pointer.active) {
           const dx = p.x - pointer.x;
           const dy = drawY - pointer.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < REPEL_RADIUS) influence = 1 - dist / REPEL_RADIUS;
+          if (dist < ATTRACT_RADIUS) influence = 1 - dist / ATTRACT_RADIUS;
         }
-        const boost = influence * Math.min(shove, 1);
+        const boost = influence * Math.min(IDLE_PULL + shove, 1);
         const a = Math.min(1, p.alpha * twinkle + boost * 0.35);
         const glowR = p.r * GLOW_RADIUS_FACTOR * (1 + boost * 0.5);
         ctx.globalAlpha = a;

@@ -44,3 +44,7 @@ next-env.d.ts
 .open-next
 .wrangler
 .dev.vars*
+
+# local tool settings, never commit
+.claude/settings.json
+.claude/settings.local.json

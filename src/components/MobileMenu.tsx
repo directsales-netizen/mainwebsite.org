@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Headphones, Home, PackageSearch, Search, UserPlus, Wrench, X } from 'lucide-react';
+import { Headphones, Home, LayoutGrid, PackageSearch, Search, UserPlus, Wrench, X } from 'lucide-react';
 import type { NavLink } from '@/types/navigation';
 import { accessibility, cn } from '@/design';
 import useFocusTrap from '@/hooks/useFocusTrap';
@@ -16,6 +16,8 @@ interface MobileMenuProps {
 
 const MOBILE_NAV_ICON_MAP: Record<string, typeof Home> = {
   Shop: PackageSearch,
+  Services: LayoutGrid,
+  Repairs: Wrench,
   About: Home,
   Support: Headphones,
 };

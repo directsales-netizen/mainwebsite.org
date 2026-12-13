@@ -10,6 +10,15 @@ interface Particle {
   offsetX: number; offsetY: number;
 }
 
+/** px around the pointer within which sparks are attracted. */
+const PULL_RADIUS = 240;
+/** Max share of the spark→pointer gap a spark closes, so it never reaches or passes the cursor. */
+const PULL_GAP_FRACTION = 0.6;
+/** px cap on how far any spark is pulled from its resting position. */
+const PULL_MAX = 110;
+/** Per-frame easing toward the target offset (both pulling in and settling back). */
+const PULL_EASE = 0.12;
+
 /** Decorative only: a bounded canvas loop, no React renders per frame or pointer event. */
 export default function CursorSparkParticles({ scrollContainer }: { scrollContainer?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -22,10 +31,9 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
     if (!canvas || !ctx) return;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const camera = { y: 0 };
-    // Motion-activated spiral repel, same idea as the hero sparks: a still pointer
-    // does nothing, a fast move pushes nearby sparks away (radial + tangential),
-    // and the offset eases back to the drift when the pointer stops or leaves.
-    const pointer = { x: -1000, y: -1000, inside: false, travel: 0, lastT: 0 };
+    // Cursor attraction: sparks within PULL_RADIUS ease toward the pointer (never
+    // past it), and ease back to their drift when the pointer leaves the page.
+    const pointer = { x: -1000, y: -1000, inside: false, lastT: 0 };
     const white = '#ffffff';
     let width = 1;
     let height = 1;
@@ -56,38 +64,26 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
       if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
       const seconds = reduced ? 0 : time / 1000;
-      const travel = pointer.inside ? Math.min(pointer.travel, 320) : 0;
-      pointer.travel = 0;
-      // ~56px of travel in one frame is a full shove; faster swipes cap at 2.2x.
-      const shove = travel > 1.25 ? Math.min(travel / 56, 2.2) : 0;
       const nodes: { x: number; y: number; influence: number }[] = [];
       for (const particle of particles) {
         const baseX = particle.x * width;
         const baseY = ((particle.y * height - camera.y * particle.depth + height) % height);
-        const dx = baseX - pointer.x;
-        const dy = baseY - pointer.y;
+        const dx = pointer.x - baseX;
+        const dy = pointer.y - baseY;
         const distance = Math.hypot(dx, dy);
-        const near = !reduced && pointer.inside && shove > 0 ? Math.max(0, 1 - distance / 260) : 0;
+        const near = !reduced && pointer.inside ? Math.max(0, 1 - distance / PULL_RADIUS) : 0;
         const falloff = near * near * (3 - 2 * near);
         let targetX = 0;
         let targetY = 0;
         if (falloff > 0 && distance > 1) {
-          const ax = dx / distance;
-          const ay = dy / distance;
-          const swirl = 1.2 * (0.84 + 0.16 * Math.sin(particle.phase));
-          let fx = ax - ay * swirl;
-          let fy = ay + ax * swirl;
-          const mag = Math.hypot(fx, fy) || 1;
-          const push = Math.min(falloff * shove * 78, 130);
-          fx /= mag;
-          fy /= mag;
-          targetX = fx * push;
-          targetY = fy * push;
+          // Pull toward the pointer, capped at a fraction of the gap so sparks gather
+          // around the cursor instead of collapsing onto it or overshooting it.
+          const pull = falloff * Math.min(distance * PULL_GAP_FRACTION, PULL_MAX);
+          targetX = (dx / distance) * pull;
+          targetY = (dy / distance) * pull;
         }
-        // Attack is quicker than the return so a swipe reads immediately and then coasts back.
-        const follow = shove > 0 ? 0.5 : 0.12;
-        particle.offsetX += (targetX - particle.offsetX) * follow;
-        particle.offsetY += (targetY - particle.offsetY) * follow;
+        particle.offsetX += (targetX - particle.offsetX) * PULL_EASE;
+        particle.offsetY += (targetY - particle.offsetY) * PULL_EASE;
         const influence = near;
         const drift = reduced ? 0 : Math.sin(seconds * 0.2 + particle.phase) * 5 * particle.depth;
         const x = baseX + particle.offsetX + drift;
@@ -151,12 +147,6 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
     }
     function pointerMove(event: PointerEvent) {
       // Mouse, pen, and a dragging finger. Never preventDefault — the page must still scroll.
-      if (pointer.inside) {
-        const dist = Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
-        if (dist >= 0.75) pointer.travel += dist;
-      } else {
-        pointer.travel = 0;
-      }
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       pointer.inside = true;
@@ -164,7 +154,6 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
     }
     function pointerLeave() {
       pointer.inside = false;
-      pointer.travel = 0;
     }
     function onPointerUp(event: PointerEvent) {
       // A lifted finger releases. A mouse button does not mean the pointer left.

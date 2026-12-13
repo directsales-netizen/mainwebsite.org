@@ -85,7 +85,7 @@ export default function Hero({
       {/* Scrim over the shader so headline/subheadline text keeps WCAG AA contrast regardless of what the gradient is doing underneath. */}
       <div className="absolute inset-0 bg-gradient-to-b from-bg-primary/30 via-bg-primary/20 to-bg-primary/90" />
 
-      {/* Light particles — drift, spiral away from a moving pointer, parallax by depth. Skipped entirely under reduced motion. */}
+      {/* White glow particles — drift, pulled toward the pointer, parallax by depth. Skipped entirely under reduced motion. */}
       {!prefersReducedMotion && <HeroParticles />}
 
       {/* Mouse-responsive lighting — a soft aqua glow that follows the cursor within the hero. */}

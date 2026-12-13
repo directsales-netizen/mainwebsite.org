@@ -36,7 +36,7 @@ export default function ProductCard({ product }: { product: PublicProduct }) {
           className="aspect-[4/3] w-full"
         />
         <div className="absolute right-2 top-2">
-          <WishlistButton productId={product.id} />
+          <WishlistButton productId={product.id} productTitle={product.title} />
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between gap-2">
@@ -49,7 +49,7 @@ export default function ProductCard({ product }: { product: PublicProduct }) {
           </span>
         )}
       </div>
-      <h3 className="mt-3 text-h6 font-heading font-semibold text-neutral-white">{product.title}</h3>
+      <h2 className="mt-3 text-h6 font-heading font-semibold text-neutral-white">{product.title}</h2>
       <p className="mt-1 text-body-sm font-body text-neutral-silver">{product.category}</p>
 
       <div className="mt-4 flex items-center gap-2">
@@ -63,6 +63,11 @@ export default function ProductCard({ product }: { product: PublicProduct }) {
         type="button"
         disabled={product.availability === 'out-of-stock' || ordersPaused}
         onClick={handleAdd}
+        aria-label={
+          added
+            ? `${product.title} added to cart`
+            : `Quick add ${product.title} to cart`
+        }
         className={cn(buttonVariants.primary, spacing.buttonPadding, 'mt-4 text-body-sm')}
       >
         {ordersPaused ? 'Ordering paused' : product.availability === 'out-of-stock' ? 'Out of stock' : added ? 'Added to cart' : 'Quick Add'}

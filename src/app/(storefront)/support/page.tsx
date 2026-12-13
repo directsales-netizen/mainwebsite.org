@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mail, Package, RotateCcw, ShieldCheck } from 'lucide-react';
 import { spacing, cardVariants, grid, accessibility, cn } from '@/design';
+import { FEATURED_FAQS } from '@/lib/faq';
 
 export const metadata: Metadata = {
   title: 'Help & FAQ — Premium TechNoir',
@@ -15,33 +16,6 @@ const SUPPORT_LINKS = [
   { title: 'Contact Us', description: 'Reach our team by email, phone, or AI assistant.', href: '/support/contact', Icon: Mail },
 ];
 
-const FAQS = [
-  {
-    question: 'What do the condition grades (A–D) mean?',
-    answer:
-      'Every device is professionally tested and assigned a grade from A (like new) to D (acceptable, heavy signs of use). Each listing shows the grade along with battery health, screen condition, and what’s included. See our Sustainability page for the full breakdown.',
-  },
-  {
-    question: 'How long is the warranty?',
-    answer:
-      'Every device ships with a minimum 30-day warranty covering full functionality. Some listings include a longer warranty — check the product page for specifics.',
-  },
-  {
-    question: 'Can I return a device if it’s not right for me?',
-    answer:
-      'Yes. See our Returns page for the window and process, or start a return from your account order history.',
-  },
-  {
-    question: 'Do you offer financing or payment plans?',
-    answer:
-      'We currently accept standard payment methods at checkout. If you have a specific financing question, our support team can help.',
-  },
-  {
-    question: 'How is a refurbished device different from a used one?',
-    answer:
-      'Refurbished devices go through professional inspection, testing, and repair before sale, and are backed by a warranty. A used device sold as-is typically has none of that.',
-  },
-];
 
 export default function SupportPage() {
   return (
@@ -68,13 +42,16 @@ export default function SupportPage() {
       <div className="mt-16 max-w-3xl">
         <h2 className="text-h3 font-heading font-bold text-neutral-white">Frequently Asked Questions</h2>
         <dl className="mt-6 flex flex-col divide-y divide-neutral-titanium/20">
-          {FAQS.map((faq) => (
+          {FEATURED_FAQS.map((faq) => (
             <div key={faq.question} className="py-5">
               <dt className="text-body-md font-body font-semibold text-neutral-white">{faq.question}</dt>
               <dd className="mt-2 text-body-md font-body text-neutral-light-gray">{faq.answer}</dd>
             </div>
           ))}
         </dl>
+        <Link href="/faq" className="mt-6 inline-flex min-h-6 items-center text-body-md font-body font-semibold text-accent-primary hover:underline">
+          See all frequently asked questions →
+        </Link>
       </div>
     </section>
   );

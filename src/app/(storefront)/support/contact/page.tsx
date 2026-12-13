@@ -7,10 +7,16 @@ import ContactRequestForm from './ContactRequestForm';
 export const metadata: Metadata = {
   title: 'Contact Us — Premium TechNoir',
   description: 'Get in touch with Premium TechNoir support by email, phone, or our AI assistant.',
+  alternates: { canonical: '/support/contact' },
 };
 
-export default async function ContactPage() {
-  const settings = await getBusinessSettings();
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [settings, params] = await Promise.all([getBusinessSettings(), searchParams]);
+  const requestedType = Array.isArray(params.type) ? params.type[0] : params.type;
 
   return (
     <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-3xl')}>
@@ -52,7 +58,7 @@ export default async function ContactPage() {
       </div>
 
       <div className="mt-8">
-        <ContactRequestForm />
+        <ContactRequestForm initialKind={requestedType} />
       </div>
     </section>
   );

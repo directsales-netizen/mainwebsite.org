@@ -45,3 +45,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# cloudflare build
+.open-next
+.wrangler
+.dev.vars*
+
+# local tool settings, never commit
+.claude/settings.json
+.claude/settings.local.json
+
+# Local Netlify folder
+.netlify

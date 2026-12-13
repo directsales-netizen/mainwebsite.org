@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Headphones, Home, Menu, PackageSearch, Search, ShoppingCart, User, Wrench } from 'lucide-react';
+import { Headphones, Home, LayoutGrid, Menu, PackageSearch, Search, ShoppingCart, User, Wrench } from 'lucide-react';
 import { NAV_LINKS, type NavLink } from '@/types/navigation';
 import { accessibility, cn, flex } from '@/design';
 import AnimatedLogo from '@/components/AnimatedLogo';
@@ -15,6 +15,8 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const NAV_ICON_MAP: Record<string, typeof Home> = {
   Shop: PackageSearch,
+  Services: LayoutGrid,
+  Repairs: Wrench,
   About: Home,
   Support: Headphones,
 };
@@ -82,14 +84,8 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
           scrolled && 'border-accent-primary/15 bg-bg-primary/78'
         )}
       >
-        <Link href="/" className={cn(accessibility.focusRing, 'group flex min-w-0 items-center gap-3 rounded-md px-2 py-1.5')}>
+        <Link href="/" aria-label="Premium TechNoir home" className={cn(accessibility.focusRing, 'group flex min-w-0 items-center gap-3 rounded-md px-2 py-1.5')}>
           <AnimatedLogo size={40} />
-          {/* Accessible name when the text block below is hidden (below the desktop breakpoint). */}
-          <span className="sr-only desktop:hidden">Premium TechNoir home</span>
-          <span className="hidden min-w-0 flex-col desktop:flex">
-            <span className="truncate text-label-md font-heading font-bold text-neutral-white">Premium TechNoir</span>
-            <span className="text-label-xs font-body uppercase tracking-[0.18em] text-accent-primary">Verified tech hub</span>
-          </span>
         </Link>
 
         <ul className="hidden items-center gap-1 rounded-md border border-neutral-titanium/10 bg-bg-secondary/60 p-1 tablet:flex">
@@ -124,7 +120,7 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
 
         <div className={cn(flex.center, 'gap-1')}>
           <Link
-            href="/shop"
+            href="/search"
             className={cn(
               'hidden h-10 items-center gap-2 rounded-md border border-neutral-titanium/10 bg-bg-secondary/60 px-3 text-body-sm font-body text-neutral-silver transition-colors duration-300 hover:border-accent-primary/30 hover:text-accent-primary desktop:flex',
               accessibility.focusRing
@@ -132,7 +128,13 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
           >
             <Search size={20} aria-hidden="true" />
             <span>Search inventory</span>
-            <span className="rounded-sm border border-neutral-titanium/20 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-neutral-silver">⌘K</span>
+          </Link>
+          <Link
+            href="/search"
+            aria-label="Search inventory"
+            className={cn('flex h-10 w-10 items-center justify-center rounded-md text-neutral-light-gray transition-colors duration-300 hover:bg-bg-secondary hover:text-accent-primary desktop:hidden', accessibility.focusRing)}
+          >
+            <Search size={20} aria-hidden="true" />
           </Link>
 
           <Link

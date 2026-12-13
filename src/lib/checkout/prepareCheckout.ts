@@ -10,6 +10,7 @@ import { isIpBlocked } from '@/lib/fraud/blocklists';
 import { recordAttempt } from '@/lib/fraud/velocity';
 import { fingerprintCheckout, recordCheckoutFingerprint } from '@/lib/fraud/duplicateDetection';
 import type { CustomerAccount } from '@/types/customer';
+import { getRequestIp } from '@/lib/admin/visitorIntel';
 
 const checkoutLimiter = createRateLimiter(10, 10 * 60 * 1000);
 
@@ -54,7 +55,7 @@ export type PrepareCheckoutResult =
  * ~40-line chain.
  */
 export async function prepareDirectCheckout(request: NextRequest, body: CheckoutRequestBody): Promise<PrepareCheckoutResult> {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip = getRequestIp(request.headers) ?? 'unknown';
   if (checkoutLimiter.isRateLimited(ip)) {
     return { ok: false, response: NextResponse.json({ error: 'Too many attempts. Try again in a few minutes.' }, { status: 429 }) };
   }

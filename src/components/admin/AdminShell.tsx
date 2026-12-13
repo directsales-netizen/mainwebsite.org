@@ -51,6 +51,12 @@ export default function AdminShell({ adminEmail, adminRole, notifications, child
 
       <div className="flex flex-1 flex-col overflow-hidden print:block print:overflow-visible">
         <div className="print:hidden">
+          <a
+            href="#admin-content"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-modal focus:rounded-md focus:bg-accent-primary focus:px-4 focus:py-2 focus:text-body-sm focus:font-semibold focus:text-bg-primary"
+          >
+            Skip to main content
+          </a>
           <AdminTopbar
             adminEmail={adminEmail}
             notifications={notifications}
@@ -58,7 +64,7 @@ export default function AdminShell({ adminEmail, adminRole, notifications, child
             onSearchClick={() => setPaletteOpen(true)}
           />
         </div>
-        <main className="flex-1 overflow-y-auto p-4 tablet:p-6 print:overflow-visible print:p-0">{children}</main>
+        <main id="admin-content" className="flex-1 overflow-y-auto p-4 tablet:p-6 print:overflow-visible print:p-0">{children}</main>
       </div>
 
       <CommandPalette isOpen={paletteOpen} onClose={() => setPaletteOpen(false)} adminRole={adminRole} />

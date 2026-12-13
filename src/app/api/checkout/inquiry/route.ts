@@ -6,6 +6,7 @@ import { validateCartItems } from '@/lib/checkout/validateCartItems';
 import { createPurchaseInquiry } from '@/lib/checkout/inquiries';
 import { dispatchInquirySubmittedNotification } from '@/lib/checkout/notifyInquiry';
 import { createRateLimiter } from '@/lib/security/rateLimit';
+import { getRequestIp } from '@/lib/admin/visitorIntel';
 
 export const runtime = 'nodejs';
 
@@ -23,7 +24,7 @@ interface InquiryRequestBody {
 }
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip = getRequestIp(request.headers) ?? 'unknown';
   if (inquiryLimiter.isRateLimited(ip)) {
     return NextResponse.json({ error: 'Too many attempts. Try again in a few minutes.' }, { status: 429 });
   }

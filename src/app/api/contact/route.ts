@@ -3,6 +3,7 @@ import type { RequestKind } from '@/types/admin';
 import { createVisitorRequest } from '@/lib/admin/requests';
 import { dispatchRequestNotification } from '@/lib/admin/notifyRequest';
 import { createRateLimiter } from '@/lib/security/rateLimit';
+import { getRequestIp } from '@/lib/admin/visitorIntel';
 
 export const runtime = 'nodejs';
 
@@ -35,7 +36,7 @@ interface ContactRequestBody {
 }
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip = getRequestIp(request.headers) ?? 'unknown';
   if (contactLimiter.isRateLimited(ip)) {
     return NextResponse.json({ error: 'Too many requests. Please try again shortly.' }, { status: 429 });
   }

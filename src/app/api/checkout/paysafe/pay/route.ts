@@ -5,6 +5,7 @@ import { getPendingCheckout } from '@/lib/checkout/pendingCheckouts';
 import { getCustomerSession } from '@/lib/customer/getSession';
 import { isSameOriginRequest } from '@/lib/security/sameOrigin';
 import { createRateLimiter } from '@/lib/security/rateLimit';
+import { getRequestIp } from '@/lib/admin/visitorIntel';
 
 export const runtime = 'nodejs';
 // Paysafe's simulator can take ~35 s for some outcomes.
@@ -25,7 +26,7 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_\-.:]{8,512}$/;
  * processing — the webhook will finish it), or an error.
  */
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip = getRequestIp(request.headers) ?? 'unknown';
   if (payLimiter.isRateLimited(ip)) {
     return NextResponse.json({ error: 'Too many attempts. Try again in a few minutes.' }, { status: 429 });
   }

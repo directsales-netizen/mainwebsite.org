@@ -84,14 +84,8 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
           scrolled && 'border-accent-primary/15 bg-bg-primary/78'
         )}
       >
-        <Link href="/" className={cn(accessibility.focusRing, 'group flex min-w-0 items-center gap-3 rounded-md px-2 py-1.5')}>
+        <Link href="/" aria-label="Premium TechNoir home" className={cn(accessibility.focusRing, 'group flex min-w-0 items-center gap-3 rounded-md px-2 py-1.5')}>
           <AnimatedLogo size={40} />
-          {/* Accessible name when the text block below is hidden (below the desktop breakpoint). */}
-          <span className="sr-only desktop:hidden">Premium TechNoir home</span>
-          <span className="hidden min-w-0 flex-col desktop:flex">
-            <span className="truncate text-label-md font-heading font-bold text-neutral-white">Premium TechNoir</span>
-            <span className="text-label-xs font-body uppercase tracking-[0.18em] text-accent-primary">Verified tech hub</span>
-          </span>
         </Link>
 
         <ul className="hidden items-center gap-1 rounded-md border border-neutral-titanium/10 bg-bg-secondary/60 p-1 tablet:flex">

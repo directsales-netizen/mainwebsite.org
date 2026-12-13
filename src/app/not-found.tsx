@@ -19,7 +19,7 @@ export default function NotFound() {
     <div className="flex min-h-screen flex-col bg-bg-primary">
       <header className="mx-auto w-full max-w-[1440px] px-4 pt-6 tablet:px-6">
         <Link href="/" aria-label="Premium TechNoir home" className={cn(accessibility.focusRing, 'inline-flex rounded-sm')}>
-          <Logo />
+          <Logo variant="icon" />
         </Link>
       </header>
       <main id="main-content" className="flex flex-1 items-center">

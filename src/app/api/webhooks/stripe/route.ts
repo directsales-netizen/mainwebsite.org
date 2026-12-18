@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type Stripe from 'stripe';
-import { requireStripeConfigured } from '@/lib/stripe/client';
+import { requireStripeConfigured, stripeCryptoProvider } from '@/lib/stripe/client';
 import { getPendingCheckout, deletePendingCheckout } from '@/lib/checkout/pendingCheckouts';
 import { hasProcessedEvent, markEventProcessed } from '@/lib/checkout/processedEvents';
 import { fulfillPendingCheckout } from '@/lib/checkout/fulfillPendingCheckout';
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   let event: Stripe.Event;
   try {
     if (!signature) throw new Error('Missing stripe-signature header');
-    event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+    event = await stripe.webhooks.constructEventAsync(rawBody, signature, webhookSecret, undefined, stripeCryptoProvider);
   } catch (error) {
     console.error('[stripe webhook] Signature verification failed:', error);
     return NextResponse.json({ error: 'Invalid signature.' }, { status: 400 });
@@ -64,13 +64,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
-  if (event.type === 'checkout.session.completed') {
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     // Hosted-redirect flow — only the purchase-inquiry approval email link
     // uses this today (see src/app/api/admin/purchase-inquiries/[id]/route.ts).
     const session = event.data.object as Stripe.Checkout.Session;
     const pending = await getPendingCheckout(session.id);
 
-    if (!pending) {
+    if (session.payment_status !== 'paid' && session.payment_status !== 'no_payment_required') {
+      // Delayed-notification methods complete the session before the money
+      // arrives; checkout.session.async_payment_succeeded follows and fulfills.
+      console.info(`[stripe webhook] Session ${session.id} completed with payment_status=${session.payment_status} — waiting for the async result.`);
+    } else if (!pending) {
       console.warn(`[stripe webhook] No pending checkout found for session ${session.id} — ignoring.`);
     } else if (!(await captureMatchesCart(pending, session.amount_total ?? undefined, session.currency, session.id))) {
       await deletePendingCheckout(session.id);
@@ -97,6 +101,48 @@ export async function POST(request: NextRequest) {
       const riskSignals = await getStripeRiskSignals(stripe, paymentIntent.id);
       await fulfillPendingCheckout(pending, paymentIntent.id, riskSignals);
       await deletePendingCheckout(paymentIntent.id);
+    }
+  }
+
+  if (event.type === 'payment_intent.payment_failed') {
+    // The customer stays on the checkout page and can retry on the same
+    // PaymentIntent, so the pending checkout is kept; a later
+    // payment_intent.succeeded still fulfills it. Recorded for the admin log.
+    const paymentIntent = event.data.object as Stripe.PaymentIntent;
+    const pending = await getPendingCheckout(paymentIntent.id);
+    if (pending) {
+      const reason = paymentIntent.last_payment_error?.message ?? paymentIntent.last_payment_error?.code ?? 'unknown reason';
+      await logActivity({
+        actor: 'stripe-webhook',
+        action: 'payment-failed',
+        target: `stripe ${paymentIntent.id}`,
+        detail: `${pending.email} — $${pending.subtotal.toFixed(2)} — ${reason}`,
+      });
+    }
+  }
+
+  if (event.type === 'payment_intent.canceled' || event.type === 'checkout.session.expired' || event.type === 'checkout.session.async_payment_failed') {
+    // Terminal: this payment can no longer succeed. Drop the pending checkout
+    // so it can't be fulfilled later, and log why.
+    const object = event.data.object as Stripe.PaymentIntent | Stripe.Checkout.Session;
+    const pending = await getPendingCheckout(object.id);
+    if (pending) {
+      const reason =
+        event.type === 'payment_intent.canceled'
+          ? `cancelled (${(object as Stripe.PaymentIntent).cancellation_reason ?? 'no reason given'})`
+          : event.type === 'checkout.session.expired'
+            ? 'checkout link expired before payment'
+            : 'delayed payment failed';
+      await deletePendingCheckout(object.id);
+      await logActivity({
+        actor: 'stripe-webhook',
+        action: event.type === 'checkout.session.async_payment_failed' ? 'payment-failed' : 'checkout-cancelled',
+        target: `stripe ${object.id}`,
+        detail: `${pending.email} — $${pending.subtotal.toFixed(2)} — ${reason}`,
+      });
+      if (pending.sourceInquiryId && event.type === 'checkout.session.expired') {
+        console.warn(`[stripe webhook] Approval link for inquiry ${pending.sourceInquiryId} expired unpaid.`);
+      }
     }
   }
 

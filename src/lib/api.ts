@@ -114,6 +114,42 @@ async function writeStock(id: string, stock: number): Promise<void> {
   stockOverrides.set(id, value);
 }
 
+// Seeds the field from the catalog default when it's missing, then
+// decrements without going below zero, in one atomic step on the Redis
+// server. Upstash runs EVAL over its REST API, so this works the same on
+// Vercel and Cloudflare Workers.
+const DECREMENT_STOCK_SCRIPT = `
+local current = redis.call('HGET', KEYS[1], ARGV[1])
+if not current then current = ARGV[3] end
+local nextValue = tonumber(current) - tonumber(ARGV[2])
+if nextValue < 0 then nextValue = 0 end
+redis.call('HSET', KEYS[1], ARGV[1], nextValue)
+return nextValue
+`;
+
+/**
+ * Removes sold units from stock when a paid order is fulfilled. Atomic, so
+ * two orders settling at the same moment can't both read the same count and
+ * write back a stale value (which would oversell). Returns the new level, or
+ * null for an unknown product.
+ */
+export async function decrementProductStock(id: string, quantity: number): Promise<number | null> {
+  const record = allRecords().find((p) => p.id === id);
+  if (!record) return null;
+  const qty = Math.max(0, Math.floor(quantity));
+  const fallback = REAL_INVENTORY_STOCK[id] ?? deriveDefaultStock(record);
+
+  if (isRedisConfigured()) {
+    return Number(await redis.eval(DECREMENT_STOCK_SCRIPT, [STOCK_KEY], [id, String(qty), String(fallback)]));
+  }
+  if (!memoryFallbackAllowed()) {
+    throw new DurableStoreUnavailable('Stock');
+  }
+  const next = Math.max(0, (stockOverrides.get(id) ?? fallback) - qty);
+  stockOverrides.set(id, next);
+  return next;
+}
+
 function withStock(record: ProductRecord, stocks: Map<string, number>): Product {
   const overrides = productOverrides.get(record.id);
   const merged = overrides ? { ...record, ...overrides } : record;

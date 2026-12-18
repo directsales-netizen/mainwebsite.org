@@ -36,6 +36,8 @@ export interface PendingCheckout {
    * src/app/api/webhooks/stripe/route.ts) rather than trusting a stashed one.
    */
   paymentProvider: PaymentProvider;
+  /** True when checkout started without a customer session. Lets the PayPal capture route finish a guest checkout without asking for a login. */
+  guest?: boolean;
   /** Captured once at checkout-creation time — carried through to the order record for the fraud review queue. */
   clientIp?: string;
   phone?: string;

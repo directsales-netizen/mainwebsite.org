@@ -5,10 +5,12 @@ import { findCustomerAccountByEmail } from '@/lib/customer/store';
 import { validateCartItems, type ValidatedCartItem } from '@/lib/checkout/validateCartItems';
 import { createRateLimiter } from '@/lib/security/rateLimit';
 import { isSameOriginRequest } from '@/lib/security/sameOrigin';
+import { isRedisConfigured } from '@/lib/redis';
 import { isIpBlocked } from '@/lib/fraud/blocklists';
 import { recordAttempt } from '@/lib/fraud/velocity';
 import { fingerprintCheckout, recordCheckoutFingerprint } from '@/lib/fraud/duplicateDetection';
 import type { CustomerAccount } from '@/types/customer';
+import { getRequestIp } from '@/lib/admin/visitorIntel';
 
 const checkoutLimiter = createRateLimiter(10, 10 * 60 * 1000);
 
@@ -53,7 +55,7 @@ export type PrepareCheckoutResult =
  * ~40-line chain.
  */
 export async function prepareDirectCheckout(request: NextRequest, body: CheckoutRequestBody): Promise<PrepareCheckoutResult> {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip = getRequestIp(request.headers) ?? 'unknown';
   if (checkoutLimiter.isRateLimited(ip)) {
     return { ok: false, response: NextResponse.json({ error: 'Too many attempts. Try again in a few minutes.' }, { status: 429 }) };
   }
@@ -82,6 +84,14 @@ export async function prepareDirectCheckout(request: NextRequest, body: Checkout
   }
 
   const settings = await getBusinessSettings();
+  // No PaymentIntent, PayPal order, or Paysafe charge until an order can be
+  // written somewhere that survives this process.
+  if (!isRedisConfigured()) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Direct checkout is unavailable until order storage is configured.' }, { status: 503 }),
+    };
+  }
   if (settings.ordersPaused) {
     return {
       ok: false,

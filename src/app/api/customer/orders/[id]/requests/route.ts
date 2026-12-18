@@ -5,6 +5,7 @@ import { getOrderForCustomer, setReturnStatus, setWarrantyStatus } from '@/lib/c
 import { createVisitorRequest } from '@/lib/admin/requests';
 import { dispatchRequestNotification } from '@/lib/admin/notifyRequest';
 import { createRateLimiter } from '@/lib/security/rateLimit';
+import { getRequestIp } from '@/lib/admin/visitorIntel';
 
 export const runtime = 'nodejs';
 
@@ -21,7 +22,7 @@ interface OrderRequestBody {
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip = getRequestIp(request.headers) ?? 'unknown';
   if (requestLimiter.isRateLimited(ip)) {
     return NextResponse.json({ error: 'Too many requests. Please try again shortly.' }, { status: 429 });
   }

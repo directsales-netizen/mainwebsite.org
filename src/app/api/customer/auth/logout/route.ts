@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server';
-import { CUSTOMER_SESSION_COOKIE } from '@/lib/customer/session';
+import { applyCustomerLogout } from '@/lib/auth/sessionCookies';
 
 export async function POST() {
-  const response = NextResponse.json({ ok: true });
-  response.cookies.set(CUSTOMER_SESSION_COOKIE, '', { path: '/', maxAge: 0 });
-  return response;
+  return applyCustomerLogout(NextResponse.json({ ok: true }));
 }

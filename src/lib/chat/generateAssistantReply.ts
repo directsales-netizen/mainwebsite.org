@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import type { ChatRole, ConversationContext, ReplyEvent } from '@/types/chat';
 import { PRODUCT_CATEGORIES, type ProductCategory } from '@/types/product';
@@ -8,6 +6,7 @@ import { getBusinessSettings } from '@/lib/admin/settings';
 import { createAppointment, parseAppointmentType, APPOINTMENT_TYPE_LABELS } from './appointments';
 import { lookupOrder, ORDER_STATUS_COPY } from './orders';
 import { generateBrandFallbackReply } from './generateBrandFallbackReply';
+import { KNOWLEDGE_BASE } from './knowledgeBase.generated';
 
 export interface ConversationTurn {
   role: ChatRole;
@@ -18,39 +17,18 @@ const MODEL = 'claude-fable-5';
 const FALLBACK_MODEL = 'claude-opus-4-8';
 const MAX_TOOL_ITERATIONS = 6;
 
-const KNOWLEDGE_BASE_ROOT = path.join(process.cwd(), 'knowledge-base');
-
 /**
  * Context-stuffing, not RAG: the whole knowledge base is small enough
  * (company/product-category/service/support/sales reference docs, real
  * content only — see each file's own header) to fit directly in the system
- * prompt rather than needing embeddings/vector search. Read once and
- * cached at module scope — these files only change via a redeploy, same as
- * the rest of this prompt.
+ * prompt rather than needing embeddings/vector search. Bundled at build time
+ * by scripts/build-knowledge-base.mjs (predev/prebuild) rather than read
+ * from disk per request — Cloudflare Workers has no project filesystem at
+ * runtime, so the old fs read silently returned nothing in production.
+ * Ported from git-github.com-your-org-your-repo d8b4c08.
  */
-let cachedKnowledgeBase: string | null = null;
-
 function loadKnowledgeBase(): string {
-  if (cachedKnowledgeBase !== null) return cachedKnowledgeBase;
-
-  const sections: string[] = [];
-  function walk(dir: string) {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(fullPath);
-      else if (entry.name.endsWith('.md')) sections.push(readFileSync(fullPath, 'utf-8').trim());
-    }
-  }
-
-  try {
-    walk(KNOWLEDGE_BASE_ROOT);
-  } catch (error) {
-    console.warn('[chat] Failed to load knowledge-base/ — continuing with the base system prompt only.', error);
-    return '';
-  }
-
-  cachedKnowledgeBase = sections.join('\n\n---\n\n');
-  return cachedKnowledgeBase;
+  return KNOWLEDGE_BASE;
 }
 
 const SYSTEM_PROMPT = `You are the TechNoir Assistant, the 24/7 shopping and customer-support advisor for Premium TechNoir. Premium TechNoir provides professionally tested, responsibly sourced refurbished electronics, repairs, and sustainable technology services.

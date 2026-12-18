@@ -6,6 +6,7 @@ import { fulfillPendingCheckout } from '@/lib/checkout/fulfillPendingCheckout';
 import { recordRefund, findOrderByProviderReference } from '@/lib/chat/orders';
 import { recordDispute } from '@/lib/fraud/disputes';
 import { logActivity } from '@/lib/admin/activityLog';
+import { paidAmountMatches, paypalValueToMinor } from '@/lib/checkout/paidAmount';
 
 export const runtime = 'nodejs';
 
@@ -15,7 +16,7 @@ interface PayPalWebhookEvent {
   resource?: {
     id?: string;
     status?: string;
-    amount?: { value?: string };
+    amount?: { currency_code?: string; value?: string };
     supplementary_data?: { related_ids?: { order_id?: string } };
     links?: { rel: string; href: string }[];
     // CUSTOMER.DISPUTE.* events
@@ -71,10 +72,22 @@ export async function POST(request: NextRequest) {
     if (orderId && captureId) {
       const pending = await getPendingCheckout(orderId);
       if (pending) {
-        const idempotencyKey = `paypal:capture:${captureId}`;
-        if (!(await hasProcessedEvent(idempotencyKey))) {
-          await fulfillPendingCheckout(pending, captureId);
-          await markEventProcessed(idempotencyKey);
+        const paidMinor = paypalValueToMinor(event.resource?.amount?.value);
+        const currency = event.resource?.amount?.currency_code;
+        if (!paidAmountMatches(pending.subtotal, paidMinor, currency)) {
+          console.error(`[paypal webhook] Amount mismatch for ${captureId}: paid ${paidMinor ?? 'unknown'} ${currency ?? ''}, expected ${Math.round(pending.subtotal * 100)} USD.`);
+          await logActivity({
+            actor: 'paypal-webhook',
+            action: 'payment-amount-mismatch',
+            target: `paypal ${captureId}`,
+            detail: `Paid ${paidMinor ?? 'unknown'} ${currency ?? ''}, cart total ${Math.round(pending.subtotal * 100)} USD cents — not fulfilled.`,
+          });
+        } else {
+          const idempotencyKey = `paypal:capture:${captureId}`;
+          if (!(await hasProcessedEvent(idempotencyKey))) {
+            await fulfillPendingCheckout(pending, captureId);
+            await markEventProcessed(idempotencyKey);
+          }
         }
         await deletePendingCheckout(orderId);
       } else {

@@ -10,6 +10,15 @@ interface Particle {
   offsetX: number; offsetY: number;
 }
 
+/** px around the pointer within which sparks are attracted. */
+const PULL_RADIUS = 240;
+/** Max share of the spark→pointer gap a spark closes, so it never reaches or passes the cursor. */
+const PULL_GAP_FRACTION = 0.6;
+/** px cap on how far any spark is pulled from its resting position. */
+const PULL_MAX = 110;
+/** Per-frame easing toward the target offset (both pulling in and settling back). */
+const PULL_EASE = 0.12;
+
 /** Decorative only: a bounded canvas loop, no React renders per frame or pointer event. */
 export default function CursorSparkParticles({ scrollContainer }: { scrollContainer?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -22,7 +31,9 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
     if (!canvas || !ctx) return;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const camera = { y: 0 };
-    const pointer = { x: -1000, y: -1000, inside: false };
+    // Cursor attraction: sparks within PULL_RADIUS ease toward the pointer (never
+    // past it), and ease back to their drift when the pointer leaves the page.
+    const pointer = { x: -1000, y: -1000, inside: false, lastT: 0 };
     const white = '#ffffff';
     let width = 1;
     let height = 1;
@@ -57,16 +68,23 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
       for (const particle of particles) {
         const baseX = particle.x * width;
         const baseY = ((particle.y * height - camera.y * particle.depth + height) % height);
-        const dx = baseX - pointer.x;
-        const dy = baseY - pointer.y;
+        const dx = pointer.x - baseX;
+        const dy = pointer.y - baseY;
         const distance = Math.hypot(dx, dy);
-        const influence = !reduced && pointer.inside ? Math.max(0, 1 - distance / 200) : 0;
-        const pullDistance = influence * Math.min(distance, 90);
-        // Nearby sparks ease toward the pointer without overshooting it.
-        const directionX = distance < 1 ? 0 : -dx / distance;
-        const directionY = distance < 1 ? 0 : -dy / distance;
-        particle.offsetX += (directionX * pullDistance - particle.offsetX) * 0.12;
-        particle.offsetY += (directionY * pullDistance - particle.offsetY) * 0.12;
+        const near = !reduced && pointer.inside ? Math.max(0, 1 - distance / PULL_RADIUS) : 0;
+        const falloff = near * near * (3 - 2 * near);
+        let targetX = 0;
+        let targetY = 0;
+        if (falloff > 0 && distance > 1) {
+          // Pull toward the pointer, capped at a fraction of the gap so sparks gather
+          // around the cursor instead of collapsing onto it or overshooting it.
+          const pull = falloff * Math.min(distance * PULL_GAP_FRACTION, PULL_MAX);
+          targetX = (dx / distance) * pull;
+          targetY = (dy / distance) * pull;
+        }
+        particle.offsetX += (targetX - particle.offsetX) * PULL_EASE;
+        particle.offsetY += (targetY - particle.offsetY) * PULL_EASE;
+        const influence = near;
         const drift = reduced ? 0 : Math.sin(seconds * 0.2 + particle.phase) * 5 * particle.depth;
         const x = baseX + particle.offsetX + drift;
         const floatY = reduced ? 0 : Math.cos(seconds * 0.16 + particle.phase) * 9 * particle.depth;
@@ -128,10 +146,27 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
       frame = requestAnimationFrame(tick);
     }
     function pointerMove(event: PointerEvent) {
-      if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-      pointer.x = event.clientX; pointer.y = event.clientY; pointer.inside = true;
+      // Mouse, pen, and a dragging finger. Never preventDefault — the page must still scroll.
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.inside = true;
+      pointer.lastT = performance.now();
     }
-    function pointerLeave() { pointer.inside = false; }
+    function pointerLeave() {
+      pointer.inside = false;
+    }
+    function onPointerUp(event: PointerEvent) {
+      // A lifted finger releases. A mouse button does not mean the pointer left.
+      if (event.pointerType !== 'mouse') pointerLeave();
+    }
+    function onTouchEnd() { pointerLeave(); }
+    // Fallback for a touch sequence that does not also emit pointer events.
+    function onTouchMove(event: TouchEvent) {
+      if (performance.now() - pointer.lastT < 32) return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      pointerMove({ clientX: touch.clientX, clientY: touch.clientY } as PointerEvent);
+    }
     function visibilityChanged() {
       cancelAnimationFrame(frame);
       if (!document.hidden && !reduced) frame = requestAnimationFrame(tick);
@@ -142,11 +177,14 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
     if (!reduced) {
       frame = requestAnimationFrame(tick);
       document.addEventListener('visibilitychange', visibilityChanged);
-      if (finePointer) {
-        window.addEventListener('pointermove', pointerMove, { passive: true });
-        document.documentElement.addEventListener('pointerleave', pointerLeave);
-        window.addEventListener('blur', pointerLeave);
-      }
+      window.addEventListener('pointermove', pointerMove, { passive: true });
+      window.addEventListener('pointerup', onPointerUp, { passive: true });
+      window.addEventListener('pointercancel', pointerLeave, { passive: true });
+      window.addEventListener('touchmove', onTouchMove, { passive: true });
+      window.addEventListener('touchend', onTouchEnd, { passive: true });
+      window.addEventListener('touchcancel', pointerLeave, { passive: true });
+      document.documentElement.addEventListener('pointerleave', pointerLeave);
+      window.addEventListener('blur', pointerLeave);
       // Use the established GSAP/ScrollTrigger system for scroll-scrubbed depth.
       void registerGsap().then((gsap) => {
         if (cancelled) return;
@@ -161,6 +199,11 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
       tween?.scrollTrigger?.kill(); tween?.kill();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', pointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', pointerLeave);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', pointerLeave);
       window.removeEventListener('blur', pointerLeave);
       document.documentElement.removeEventListener('pointerleave', pointerLeave);
       document.removeEventListener('visibilitychange', visibilityChanged);

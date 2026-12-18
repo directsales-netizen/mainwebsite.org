@@ -2,6 +2,8 @@ import type { OrderSummary } from '@/types/chat';
 import type { AdminOrderSummary, PaymentProvider, ShippingAddress, ReturnStatus, WarrantyStatus } from '@/types/admin';
 import type { ReviewStatus, RiskLevel } from '@/types/fraud';
 import { globalSingleton, globalBox } from '@/lib/globalStore';
+import { redis, isRedisConfigured } from '@/lib/redis';
+import { DurableStoreUnavailable, memoryFallbackAllowed } from '@/lib/durable/errors';
 // Re-exported for existing importers (e.g. the CSV export route) — canonical implementation now lives alongside the other order label/derivation helpers.
 export { getPaymentStatus } from '@/lib/admin/orderLabels';
 
@@ -31,6 +33,8 @@ export interface OrderRecord extends OrderSummary {
   internalNotes?: string;
   returnStatus: ReturnStatus;
   warrantyStatus: WarrantyStatus;
+  /** Set after stock/rewards/email side effects run, so a webhook retry does not run them twice. */
+  sideEffectsApplied?: boolean;
 }
 
 function toAdminSummary(order: OrderRecord): AdminOrderSummary {
@@ -107,11 +111,101 @@ const SEED_ORDERS: Omit<OrderRecord, 'reviewStatus' | 'returnStatus' | 'warranty
   },
 ];
 
-const MOCK_ORDERS = globalSingleton('orders', (): OrderRecord[] =>
-  SEED_ORDERS.map((order) => ({ ...order, reviewStatus: 'none', returnStatus: 'none', warrantyStatus: 'none' }))
-);
+function seedOrders(): OrderRecord[] {
+  return SEED_ORDERS.map((order) => ({ ...order, reviewStatus: 'none', returnStatus: 'none', warrantyStatus: 'none' }));
+}
 
+const MOCK_ORDERS = globalSingleton('orders', (): OrderRecord[] => seedOrders());
 const nextOrderIdBox = globalBox('nextRealOrderId', () => 48600);
+
+const ORDER_INDEX = 'orders:index';
+function orderKey(id: string): string {
+  return `orders:item:${id}`;
+}
+function orderEmailKey(email: string): string {
+  return `orders:by-email:${email.trim().toLowerCase()}`;
+}
+function orderProviderKey(providerReference: string): string {
+  return `orders:by-provider:${providerReference}`;
+}
+
+async function allocateOrderId(): Promise<string> {
+  if (isRedisConfigured()) {
+    await redis.set('orders:nextId', 48599, { nx: true });
+    const n = await redis.incr('orders:nextId');
+    return `PTN-${n}`;
+  }
+  return `PTN-${nextOrderIdBox.current++}`;
+}
+
+async function readStoredOrders(): Promise<OrderRecord[]> {
+  if (!isRedisConfigured()) return MOCK_ORDERS.map((order) => ({ ...order }));
+  const ids = await redis.lrange<string>(ORDER_INDEX, 0, -1);
+  if (ids.length === 0) return [];
+  const items = await redis.mget<(OrderRecord | null)[]>(...ids.map(orderKey));
+  return items.filter((order): order is OrderRecord => order !== null);
+}
+
+/** Seeds stay visible for the demo lookup. Redis (or the dev memory list) overlays them. */
+async function allOrders(): Promise<OrderRecord[]> {
+  const byId = new Map<string, OrderRecord>();
+  for (const order of seedOrders()) byId.set(order.id, order);
+  for (const order of await readStoredOrders()) byId.set(order.id, order);
+  return [...byId.values()];
+}
+
+async function getRecord(id: string): Promise<OrderRecord | null> {
+  if (isRedisConfigured()) {
+    const stored = await redis.get<OrderRecord>(orderKey(id));
+    if (stored) return stored;
+  } else {
+    const memory = MOCK_ORDERS.find((order) => order.id === id);
+    if (memory) return memory;
+  }
+  return seedOrders().find((order) => order.id === id) ?? null;
+}
+
+async function saveOrder(order: OrderRecord): Promise<void> {
+  if (isRedisConfigured()) {
+    const existed = Boolean(await redis.exists(orderKey(order.id)));
+    await redis.set(orderKey(order.id), order);
+    if (!existed) {
+      await redis.lpush(ORDER_INDEX, order.id);
+      await redis.lpush(orderEmailKey(order.email), order.id);
+    }
+    if (order.providerReference) {
+      await redis.set(orderProviderKey(order.providerReference), order.id);
+    }
+    return;
+  }
+  if (!memoryFallbackAllowed()) {
+    throw new DurableStoreUnavailable('Orders');
+  }
+  const index = MOCK_ORDERS.findIndex((existing) => existing.id === order.id);
+  if (index === -1) MOCK_ORDERS.push(order);
+  else MOCK_ORDERS[index] = order;
+}
+
+async function findRecordByProvider(providerReference: string): Promise<OrderRecord | null> {
+  if (isRedisConfigured()) {
+    const id = await redis.get<string>(orderProviderKey(providerReference));
+    if (id) return getRecord(id);
+  }
+  const orders = await allOrders();
+  return orders.find((order) => order.providerReference === providerReference) ?? null;
+}
+
+function toCustomerSummary(order: OrderRecord): OrderSummary {
+  return {
+    id: order.id,
+    status: order.status,
+    items: order.items,
+    placedDate: order.placedDate,
+    estimatedDelivery: order.estimatedDelivery,
+    trackingNumber: order.trackingNumber,
+    carrier: order.carrier,
+  };
+}
 
 /** Called only from a verified, paid-payment webhook/capture handler (Stripe or PayPal) — never from a client-side redirect. */
 export async function createOrder(input: {
@@ -128,13 +222,18 @@ export async function createOrder(input: {
   clientIp?: string;
   sourceInquiryId?: string;
   customerNotes?: string;
-}): Promise<OrderSummary> {
+}): Promise<OrderSummary & { alreadyExisted: boolean }> {
+  if (input.providerReference) {
+    const existing = await findRecordByProvider(input.providerReference);
+    if (existing) return { ...toCustomerSummary(existing), alreadyExisted: true };
+  }
+
   const placed = new Date();
   const estimated = new Date(placed);
   estimated.setDate(estimated.getDate() + 7);
 
   const record: OrderRecord = {
-    id: `PTN-${nextOrderIdBox.current++}`,
+    id: await allocateOrderId(),
     email: input.email,
     name: input.name,
     shippingAddress: input.shippingAddress,
@@ -154,63 +253,54 @@ export async function createOrder(input: {
     returnStatus: 'none',
     warrantyStatus: 'none',
   };
-  MOCK_ORDERS.push(record);
+  await saveOrder(record);
+  return { ...toCustomerSummary(record), alreadyExisted: false };
+}
 
-  return {
-    id: record.id,
-    status: record.status,
-    items: record.items,
-    placedDate: record.placedDate,
-    estimatedDelivery: record.estimatedDelivery,
-  };
+export async function orderSideEffectsApplied(id: string): Promise<boolean> {
+  const order = await getRecord(id);
+  return Boolean(order?.sideEffectsApplied);
+}
+
+export async function markSideEffectsApplied(id: string): Promise<void> {
+  const order = await getRecord(id);
+  if (!order || order.sideEffectsApplied) return;
+  order.sideEffectsApplied = true;
+  await saveOrder(order);
 }
 
 export async function lookupOrder(orderId: string, secondaryId: string): Promise<OrderSummary | null> {
   const normalizedId = orderId.trim().toUpperCase();
   const normalizedSecondary = secondaryId.trim().toLowerCase();
+  const orders = await allOrders();
 
-  const order = MOCK_ORDERS.find(
+  const order = orders.find(
     (record) =>
       record.id.toUpperCase() === normalizedId &&
       (record.email.toLowerCase() === normalizedSecondary || record.shippingAddress.zip === secondaryId.trim())
   );
 
-  if (!order) return null;
-
-  return {
-    id: order.id,
-    status: order.status,
-    items: order.items,
-    placedDate: order.placedDate,
-    estimatedDelivery: order.estimatedDelivery,
-    trackingNumber: order.trackingNumber,
-    carrier: order.carrier,
-  };
+  return order ? toCustomerSummary(order) : null;
 }
 
 export async function getOrdersByEmail(email: string): Promise<OrderSummary[]> {
   const normalized = email.trim().toLowerCase();
-  return MOCK_ORDERS.filter((record) => record.email.toLowerCase() === normalized)
-    .map((order) => ({
-      id: order.id,
-      status: order.status,
-      items: order.items,
-      placedDate: order.placedDate,
-      estimatedDelivery: order.estimatedDelivery,
-      trackingNumber: order.trackingNumber,
-      carrier: order.carrier,
-    }))
+  const orders = await allOrders();
+  return orders
+    .filter((record) => record.email.toLowerCase() === normalized)
+    .map(toCustomerSummary)
     .sort((a, b) => b.placedDate.localeCompare(a.placedDate));
 }
 
 /** Admin-only — the only call sites are the admin Orders pages, so this is the one place provider/refund/risk internals are exposed. */
 export async function getAllOrders(): Promise<AdminOrderSummary[]> {
-  return MOCK_ORDERS.map(toAdminSummary).sort((a, b) => b.placedDate.localeCompare(a.placedDate));
+  const orders = await allOrders();
+  return orders.map(toAdminSummary).sort((a, b) => b.placedDate.localeCompare(a.placedDate));
 }
 
 /** Full record (admin-only) for the order detail page — includes fields (customerNotes, internalNotes, full address) not needed by the list view. */
 export async function getOrderById(id: string): Promise<AdminOrderSummary | null> {
-  const order = MOCK_ORDERS.find((record) => record.id === id);
+  const order = await getRecord(id);
   return order ? toAdminSummary(order) : null;
 }
 
@@ -222,68 +312,87 @@ export async function getOrderById(id: string): Promise<AdminOrderSummary | null
  */
 export async function getOrderForCustomer(id: string, email: string): Promise<AdminOrderSummary | null> {
   const normalized = email.trim().toLowerCase();
-  const order = MOCK_ORDERS.find((record) => record.id === id && record.email.toLowerCase() === normalized);
-  return order ? toAdminSummary(order) : null;
+  const order = await getRecord(id);
+  if (!order || order.email.toLowerCase() !== normalized) return null;
+  return toAdminSummary(order);
 }
 
 /** The Fraud Dashboard's review queue — orders held (fulfillment withheld) or merely flagged (fulfilled, just visible for awareness). */
 export async function getReviewQueue(): Promise<AdminOrderSummary[]> {
-  return MOCK_ORDERS.filter((record) => record.reviewStatus === 'held' || record.reviewStatus === 'flagged')
+  const orders = await allOrders();
+  return orders
+    .filter((record) => record.reviewStatus === 'held' || record.reviewStatus === 'flagged')
     .map(toAdminSummary)
     .sort((a, b) => b.placedDate.localeCompare(a.placedDate));
 }
 
 /** Finds a held order by id — used by the approve/reject fraud routes to run the deferred fulfillment side effects or confirm eligibility for a refund. */
 export async function getHeldOrder(id: string): Promise<OrderRecord | null> {
-  return MOCK_ORDERS.find((record) => record.id === id && record.reviewStatus === 'held') ?? null;
+  const order = await getRecord(id);
+  if (!order || order.reviewStatus !== 'held') return null;
+  return order;
+}
+
+async function updateRecord(id: string, mutate: (order: OrderRecord) => void): Promise<OrderRecord | null> {
+  const order = await getRecord(id);
+  if (!order) return null;
+  if (!isRedisConfigured() && !memoryFallbackAllowed()) {
+    throw new DurableStoreUnavailable('Orders');
+  }
+  mutate(order);
+  await saveOrder(order);
+  return order;
 }
 
 export async function setReviewStatus(id: string, reviewStatus: ReviewStatus): Promise<AdminOrderSummary | null> {
-  const order = MOCK_ORDERS.find((record) => record.id === id);
-  if (!order) return null;
-  order.reviewStatus = reviewStatus;
-  return toAdminSummary(order);
+  const order = await updateRecord(id, (record) => {
+    record.reviewStatus = reviewStatus;
+  });
+  return order ? toAdminSummary(order) : null;
 }
 
 /** Used by the PayPal webhook to reconcile a refund issued directly from PayPal's own dashboard (not through our admin refund route) back to the order it belongs to. */
 export async function findOrderByProviderReference(providerReference: string): Promise<AdminOrderSummary | null> {
-  const order = MOCK_ORDERS.find((record) => record.providerReference === providerReference);
+  const order = await findRecordByProvider(providerReference);
   return order ? toAdminSummary(order) : null;
 }
 
 /** Records a refund already issued against the provider (Stripe/PayPal) — this does not call any payment API itself, see src/lib/admin/refunds.ts. */
 export async function recordRefund(id: string, amountCents: number): Promise<AdminOrderSummary | null> {
-  const order = MOCK_ORDERS.find((record) => record.id === id);
-  if (!order) return null;
-  order.refundedAmount = (order.refundedAmount ?? 0) + amountCents;
-  return toAdminSummary(order);
+  const order = await updateRecord(id, (record) => {
+    record.refundedAmount = (record.refundedAmount ?? 0) + amountCents;
+  });
+  return order ? toAdminSummary(order) : null;
 }
 
 /** Admin-only (see getAllOrders) — returns the admin shape so OrdersClient's row state keeps its provider/refund fields after a status change. */
 export async function updateOrderStatus(id: string, status: OrderSummary['status']): Promise<AdminOrderSummary | null> {
-  const order = MOCK_ORDERS.find((record) => record.id === id);
-  if (!order) return null;
-  order.status = status;
-  return toAdminSummary(order);
+  const order = await updateRecord(id, (record) => {
+    record.status = status;
+  });
+  return order ? toAdminSummary(order) : null;
 }
 
 export async function updateOrderNotes(id: string, patch: { internalNotes?: string }): Promise<AdminOrderSummary | null> {
-  const order = MOCK_ORDERS.find((record) => record.id === id);
-  if (!order) return null;
-  if (patch.internalNotes !== undefined) order.internalNotes = patch.internalNotes;
-  return toAdminSummary(order);
+  const order = await updateRecord(id, (record) => {
+    if (patch.internalNotes !== undefined) record.internalNotes = patch.internalNotes;
+  });
+  return order ? toAdminSummary(order) : null;
 }
 
 export type ShipOrderResult = { ok: true; order: AdminOrderSummary } | { ok: false; error: string };
 
 export async function shipOrder(id: string, input: { trackingNumber: string; carrier: string }): Promise<ShipOrderResult> {
-  const order = MOCK_ORDERS.find((record) => record.id === id);
-  if (!order) return { ok: false, error: 'Order not found.' };
-  if (order.status === 'cancelled') return { ok: false, error: 'This order is cancelled and cannot be shipped.' };
+  const current = await getRecord(id);
+  if (!current) return { ok: false, error: 'Order not found.' };
+  if (current.status === 'cancelled') return { ok: false, error: 'This order is cancelled and cannot be shipped.' };
 
-  order.status = 'shipped';
-  order.trackingNumber = input.trackingNumber;
-  order.carrier = input.carrier;
+  const order = await updateRecord(id, (record) => {
+    record.status = 'shipped';
+    record.trackingNumber = input.trackingNumber;
+    record.carrier = input.carrier;
+  });
+  if (!order) return { ok: false, error: 'Order not found.' };
   return { ok: true, order: toAdminSummary(order) };
 }
 
@@ -291,26 +400,29 @@ export type CancelOrderResult = { ok: true; order: AdminOrderSummary } | { ok: f
 
 /** Only cancellable before it ships — once shipped, use a return instead. Does not itself call any refund API; the caller (src/app/api/admin/orders/[id]/cancel/route.ts) issues the refund first. */
 export async function cancelOrder(id: string): Promise<CancelOrderResult> {
-  const order = MOCK_ORDERS.find((record) => record.id === id);
-  if (!order) return { ok: false, error: 'Order not found.' };
-  if (order.status !== 'processing') return { ok: false, error: `Only orders still processing can be cancelled (this one is ${order.status}).` };
+  const current = await getRecord(id);
+  if (!current) return { ok: false, error: 'Order not found.' };
+  if (current.status !== 'processing') return { ok: false, error: `Only orders still processing can be cancelled (this one is ${current.status}).` };
 
-  order.status = 'cancelled';
+  const order = await updateRecord(id, (record) => {
+    record.status = 'cancelled';
+  });
+  if (!order) return { ok: false, error: 'Order not found.' };
   return { ok: true, order: toAdminSummary(order) };
 }
 
 export async function setReturnStatus(id: string, returnStatus: ReturnStatus): Promise<AdminOrderSummary | null> {
-  const order = MOCK_ORDERS.find((record) => record.id === id);
-  if (!order) return null;
-  order.returnStatus = returnStatus;
-  return toAdminSummary(order);
+  const order = await updateRecord(id, (record) => {
+    record.returnStatus = returnStatus;
+  });
+  return order ? toAdminSummary(order) : null;
 }
 
 export async function setWarrantyStatus(id: string, warrantyStatus: WarrantyStatus): Promise<AdminOrderSummary | null> {
-  const order = MOCK_ORDERS.find((record) => record.id === id);
-  if (!order) return null;
-  order.warrantyStatus = warrantyStatus;
-  return toAdminSummary(order);
+  const order = await updateRecord(id, (record) => {
+    record.warrantyStatus = warrantyStatus;
+  });
+  return order ? toAdminSummary(order) : null;
 }
 
 export const ORDER_STATUS_COPY: Record<OrderSummary['status'], string> = {

@@ -1,10 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 
-export default function VerifiedBanner() {
-  const [state, setState] = useState<'verified' | 'failed' | null>(null);
+type BannerState = 'verified' | 'failed' | null;
+
+function readVerified(): BannerState {
+  const value = new URLSearchParams(window.location.search).get('verified');
+  if (value === '1') return 'verified';
+  if (value === '0') return 'failed';
+  return null;
+}
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get('verified');
@@ -14,6 +20,14 @@ export default function VerifiedBanner() {
     const id = window.setTimeout(() => setState(next), 0);
     return () => window.clearTimeout(id);
   }, []);
+function subscribe(): () => void {
+  return () => {};
+}
+
+export default function VerifiedBanner() {
+  // Read the query after hydration. A server snapshot of null matches the old
+  // effect (the banner never rendered in the server HTML).
+  const state = useSyncExternalStore(subscribe, readVerified, (): BannerState => null);
 
   if (!state) return null;
 

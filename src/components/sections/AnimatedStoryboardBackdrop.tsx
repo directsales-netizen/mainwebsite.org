@@ -15,6 +15,17 @@ const BRAND_BACKGROUND = '/images/premium-technoir-logo-bg.webp';
 const BACKDROP_PARALLAX_MAX_PERCENT = 3.5;
 const BACKDROP_PARALLAX_DISTANCE = 1500;
 
+ * Site-wide brand artwork behind the storefront.
+ *
+ * The artwork is deliberately STATIC: no scroll drift, no cursor follow, no
+ * scale (an earlier scroll-parallax drift was removed in the website
+ * consolidation). The only motion on this layer is the white cursor-attracted
+ * glow particles drawn on top of it (CursorSparkParticles, storefront only).
+ *
+ * The artwork's built-in "Premium TechNoir" wordmark sits in its lower third;
+ * the bottom gradient below keeps it covered so the title appears only in the
+ * footer lockup (f4ab684, "Keep background wordmark in footer only").
+ */
 export default function AnimatedStoryboardBackdrop({ placement = 'section' }: { placement?: 'section' | 'storefront' }) {
   const reducedMotion = useReducedMotion();
   const wordmarkRef = useRef<HTMLDivElement>(null);
@@ -48,7 +59,7 @@ export default function AnimatedStoryboardBackdrop({ placement = 'section' }: { 
     <div
       aria-hidden="true"
       className={cn(
-        'pointer-events-none inset-0 overflow-hidden bg-bg-primary [perspective:1000px]',
+        'pointer-events-none inset-0 overflow-hidden bg-bg-primary',
         isStorefront ? 'fixed z-0' : 'absolute -z-10'
       )}
     >

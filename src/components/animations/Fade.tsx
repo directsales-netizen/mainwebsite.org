@@ -5,6 +5,7 @@ import { motion, type HTMLMotionProps } from 'framer-motion';
 import { fadeVariants, scaleVariants, withReducedMotion, type FadeDirection } from '@/lib/motionPresets';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRevealFallback } from '@/hooks/useRevealFallback';
+import { useRef } from 'react';
 
 interface FadeProps extends Omit<HTMLMotionProps<'div'>, 'variants' | 'initial' | 'animate' | 'whileInView'> {
   /** Covers FadeUp/FadeDown/FadeLeft/FadeRight/ScaleIn from MOTION_SYSTEM.md's Scroll System list via one component. */

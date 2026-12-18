@@ -26,6 +26,7 @@ import TechNoirCubeVisual from './TechNoirCubeVisual';
 const HeroShaderBackground = dynamic(() => import('./HeroShaderBackground'), { ssr: false });
 
 // Dimmed white sparks: idle drift, spiral away from a moving pointer. Client-only canvas.
+// White sparks: drift, spiral away from a moving pointer, depth parallax. Not mounted under reduced motion.
 const HeroParticles = dynamic(() => import('./HeroParticles'), { ssr: false });
 
 type EditableHeroField = Extract<keyof SiteContentSettings, 'heroHeadline' | 'heroSubheadline' | 'heroCtaLabel' | 'promoBannerText'>;
@@ -86,6 +87,7 @@ export default function Hero({
       <div className="absolute inset-0 bg-gradient-to-b from-bg-primary/30 via-bg-primary/20 to-bg-primary/90" />
 
       {/* Dimmed white sparks — idle drift, and a moving pointer spirals them away. Not mounted under reduced motion. */}
+      {/* White glow particles — drift, pulled toward the pointer, parallax by depth. Skipped entirely under reduced motion. */}
       {!prefersReducedMotion && <HeroParticles />}
 
       {/* Mouse-responsive lighting — a soft aqua glow that follows the cursor within the hero. */}

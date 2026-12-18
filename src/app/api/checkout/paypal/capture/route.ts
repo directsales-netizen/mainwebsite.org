@@ -5,6 +5,8 @@ import { getCustomerSession } from '@/lib/customer/getSession';
 import { getPendingCheckout, deletePendingCheckout } from '@/lib/checkout/pendingCheckouts';
 import { hasProcessedEvent, markEventProcessed } from '@/lib/checkout/processedEvents';
 import { fulfillPendingCheckout } from '@/lib/checkout/fulfillPendingCheckout';
+import { paidAmountMatches } from '@/lib/checkout/paidAmount';
+import { logActivity } from '@/lib/admin/activityLog';
 
 export const runtime = 'nodejs';
 
@@ -49,6 +51,16 @@ export async function POST(request: NextRequest) {
     const capture = await capturePayPalOrder(orderId);
 
     if (capture.status === 'COMPLETED' && capture.captureId) {
+      if (!paidAmountMatches(pending.subtotal, capture.amountMinor, capture.currency)) {
+        console.error(`[paypal] Amount mismatch for ${capture.captureId}: paid ${capture.amountMinor ?? 'unknown'} ${capture.currency ?? ''}, expected ${Math.round(pending.subtotal * 100)} USD.`);
+        await logActivity({
+          actor: 'paypal-capture',
+          action: 'payment-amount-mismatch',
+          target: `paypal ${capture.captureId}`,
+          detail: `Paid ${capture.amountMinor ?? 'unknown'} ${capture.currency ?? ''}, cart total ${Math.round(pending.subtotal * 100)} USD cents — not fulfilled.`,
+        });
+        return NextResponse.json({ error: 'Payment amount did not match the order.' }, { status: 409 });
+      }
       // Same idempotency ledger the webhook uses (src/lib/checkout/processedEvents.ts)
       // — if the webhook for this same capture already fulfilled it, skip.
       const idempotencyKey = `paypal:capture:${capture.captureId}`;
@@ -57,7 +69,7 @@ export async function POST(request: NextRequest) {
         await markEventProcessed(idempotencyKey);
       }
       await deletePendingCheckout(orderId);
-      return NextResponse.json({ status: 'COMPLETED' });
+      return NextResponse.json({ status: 'COMPLETED', captureId: capture.captureId });
     }
 
     if (capture.status === 'PENDING') {

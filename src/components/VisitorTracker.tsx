@@ -1,16 +1,30 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { accessibility, buttonVariants, cn } from '@/design';
 
 const CONSENT_KEY = 'ptn_analytics_consent';
 type ConsentChoice = 'accepted' | 'declined';
 
+const CONSENT_EVENT = 'ptn-consent-change';
+
 function readConsent(): ConsentChoice | null {
-  if (typeof window === 'undefined') return null;
   const value = localStorage.getItem(CONSENT_KEY);
   return value === 'accepted' || value === 'declined' ? value : null;
+}
+
+function subscribeConsent(callback: () => void): () => void {
+  window.addEventListener(CONSENT_EVENT, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(CONSENT_EVENT, callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+function subscribeHydrated(): () => void {
+  return () => {};
 }
 
 function sendBeacon(path: string) {
@@ -56,6 +70,10 @@ export default function VisitorTracker() {
       window.clearTimeout(id);
     };
   }, []);
+  // Server snapshot stays "not hydrated" so the banner is not in the server HTML,
+  // matching the previous effect. The client snapshot then reads localStorage.
+  const consent = useSyncExternalStore(subscribeConsent, readConsent, (): ConsentChoice | null => null);
+  const hydrated = useSyncExternalStore(subscribeHydrated, () => true, () => false);
 
   useEffect(() => {
     if (!hydrated || consent !== 'accepted' || !pathname || pathname.startsWith('/admin')) return;
@@ -66,14 +84,14 @@ export default function VisitorTracker() {
 
   function choose(choice: ConsentChoice) {
     localStorage.setItem(CONSENT_KEY, choice);
-    setConsent(choice);
+    window.dispatchEvent(new Event(CONSENT_EVENT));
   }
 
   return (
     <div
       role="region"
       aria-label="Cookie and analytics notice"
-      className="fixed inset-x-0 bottom-0 z-modal border-t border-neutral-titanium/20 bg-bg-secondary/95 px-4 py-4 backdrop-blur-sm tablet:px-6"
+      className="fixed inset-x-0 bottom-0 z-sticky border-t border-neutral-titanium/20 bg-bg-secondary/95 px-4 py-4 backdrop-blur-sm tablet:px-6"
     >
       <div className="mx-auto flex max-w-4xl flex-col items-start gap-3 tablet:flex-row tablet:items-center tablet:justify-between">
         <p className="text-body-sm font-body text-neutral-light-gray">

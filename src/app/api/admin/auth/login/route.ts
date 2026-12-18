@@ -13,7 +13,7 @@ import { sendSecurityAlertEmail } from '@/lib/email/resend';
 const loginLimiter = createRateLimiter(5, 10 * 60 * 1000);
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip = getRequestIp(request.headers) ?? 'unknown';
   const securitySettings = await getSecuritySettings();
 
   const isRateLimited = loginLimiter.isRateLimited(ip, {

@@ -17,7 +17,9 @@ const FOOTER_COLUMNS = [
   {
     heading: 'Support',
     links: [
-      { label: 'Help & FAQ', href: '/support' },
+      { label: 'Help Center', href: '/support' },
+      { label: 'FAQ', href: '/faq' },
+      { label: 'Repairs', href: '/repairs' },
       { label: 'Contact Us', href: '/support/contact' },
       { label: 'Shipping Info', href: '/support/shipping' },
       { label: 'Returns', href: '/support/returns' },
@@ -28,6 +30,7 @@ const FOOTER_COLUMNS = [
     heading: 'Company',
     links: [
       { label: 'About Us', href: '/about' },
+      { label: 'Services', href: '/services' },
       { label: 'Sustainability', href: '/sustainability' },
       { label: 'Blog', href: '/blog' },
       { label: 'Careers', href: '/careers' },

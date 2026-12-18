@@ -2,11 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { authenticateCustomer } from '@/lib/customer/auth';
 import { signCustomerSession, CUSTOMER_SESSION_COOKIE, CUSTOMER_SESSION_TTL_SECONDS } from '@/lib/customer/session';
 import { createRateLimiter } from '@/lib/security/rateLimit';
+import { getRequestIp } from '@/lib/admin/visitorIntel';
 
 const loginLimiter = createRateLimiter(5, 10 * 60 * 1000);
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip = getRequestIp(request.headers) ?? 'unknown';
   if (loginLimiter.isRateLimited(ip)) {
     return NextResponse.json({ error: 'Too many attempts. Try again in a few minutes.' }, { status: 429 });
   }

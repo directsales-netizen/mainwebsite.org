@@ -20,8 +20,12 @@ const REQUEST_TYPE_OPTIONS: { value: string; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-export default function ContactRequestForm() {
-  const [kind, setKind] = useState(REQUEST_TYPE_OPTIONS[0].value);
+export default function ContactRequestForm({ initialKind }: { initialKind?: string }) {
+  // Only a known request type can be pre-selected from the URL (?type=...);
+  // anything else falls back to the default so the select never shows a blank.
+  const [kind, setKind] = useState(
+    REQUEST_TYPE_OPTIONS.some((option) => option.value === initialKind) ? initialKind! : REQUEST_TYPE_OPTIONS[0].value
+  );
   const [clientName, setClientName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
@@ -115,7 +119,7 @@ export default function ContactRequestForm() {
         />
       </div>
 
-      {error && <p className="text-body-sm font-body text-error">{error}</p>}
+      {error && <p role="alert" className="text-body-sm font-body text-error">{error}</p>}
 
       <button type="submit" disabled={isSubmitting} className={cn(buttonVariants.primary, spacing.buttonPadding, 'text-body-md')}>
         {isSubmitting ? 'Sending…' : 'Send Request'}

@@ -8,6 +8,8 @@ import type { StripeRiskSignals } from '@/lib/fraud/riskEngine';
 import { recordDispute } from '@/lib/fraud/disputes';
 import { findOrderByProviderReference } from '@/lib/chat/orders';
 import { logActivity } from '@/lib/admin/activityLog';
+import { paidAmountMatches } from '@/lib/checkout/paidAmount';
+import type { PendingCheckout } from '@/lib/checkout/pendingCheckouts';
 
 export const runtime = 'nodejs';
 
@@ -70,6 +72,8 @@ export async function POST(request: NextRequest) {
 
     if (!pending) {
       console.warn(`[stripe webhook] No pending checkout found for session ${session.id} — ignoring.`);
+    } else if (!(await captureMatchesCart(pending, session.amount_total ?? undefined, session.currency, session.id))) {
+      await deletePendingCheckout(session.id);
     } else {
       // A refund is issued against the PaymentIntent, not the Checkout Session.
       const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
@@ -87,6 +91,8 @@ export async function POST(request: NextRequest) {
 
     if (!pending) {
       console.warn(`[stripe webhook] No pending checkout found for payment intent ${paymentIntent.id} — ignoring.`);
+    } else if (!(await captureMatchesCart(pending, paymentIntent.amount_received || paymentIntent.amount, paymentIntent.currency, paymentIntent.id))) {
+      await deletePendingCheckout(paymentIntent.id);
     } else {
       const riskSignals = await getStripeRiskSignals(stripe, paymentIntent.id);
       await fulfillPendingCheckout(pending, paymentIntent.id, riskSignals);
@@ -116,4 +122,16 @@ export async function POST(request: NextRequest) {
 
   await markEventProcessed(event.id);
   return NextResponse.json({ received: true });
+}
+
+async function captureMatchesCart(pending: PendingCheckout, paidMinor: number | undefined, currency: string | null | undefined, reference: string): Promise<boolean> {
+  if (paidAmountMatches(pending.subtotal, paidMinor, currency)) return true;
+  console.error(`[stripe webhook] Amount mismatch for ${reference}: paid ${paidMinor ?? 'unknown'} ${currency ?? ''}, expected ${Math.round(pending.subtotal * 100)} USD. Not fulfilling.`);
+  await logActivity({
+    actor: 'stripe-webhook',
+    action: 'payment-amount-mismatch',
+    target: `stripe ${reference}`,
+    detail: `Paid ${paidMinor ?? 'unknown'} ${currency ?? ''} cents, cart total ${Math.round(pending.subtotal * 100)} USD cents — not fulfilled.`,
+  });
+  return false;
 }

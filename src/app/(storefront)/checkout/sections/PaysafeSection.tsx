@@ -165,11 +165,16 @@ export default function PaysafeSection({ items, shippingAddress, billingAddress,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ merchantRefNum: start.merchantRefNum, paymentHandleToken: result.paymentHandleToken }),
           }).catch(() => null);
-          const pay = (await payResponse?.json().catch(() => null)) as { status?: string; error?: string } | null;
+          const pay = (await payResponse?.json().catch(() => null)) as { status?: string; reference?: string; error?: string } | null;
 
+          if (payResponse?.ok && pay?.status === 'COMPLETED' && pay.reference) {
+            instance.showSuccessScreen?.('Payment received. Thank you!');
+            router.push(`/checkout/success?provider=paysafe&ref=${encodeURIComponent(pay.reference)}`);
+            return;
+          }
           if (payResponse?.ok && pay?.status === 'COMPLETED') {
             instance.showSuccessScreen?.('Payment received. Thank you!');
-            router.push('/checkout/success');
+            router.push('/checkout/success?status=pending');
             return;
           }
           if (payResponse?.ok && pay?.status === 'PENDING') {

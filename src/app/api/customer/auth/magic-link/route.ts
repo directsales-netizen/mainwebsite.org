@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createMagicLinkToken } from '@/lib/customer/magicLink';
 import { sendMagicLinkEmail } from '@/lib/email/resend';
 import { createRateLimiter } from '@/lib/security/rateLimit';
+import { getRequestIp } from '@/lib/admin/visitorIntel';
 
 export const runtime = 'nodejs';
 
@@ -9,7 +10,7 @@ const magicLinkLimiter = createRateLimiter(5, 10 * 60 * 1000);
 
 /** Starts the passwordless "continue with email" flow — sends a one-time sign-in link, no password required. */
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
+  const ip = getRequestIp(request.headers) ?? 'unknown';
   if (magicLinkLimiter.isRateLimited(ip)) {
     return NextResponse.json({ error: 'Too many attempts. Try again in a few minutes.' }, { status: 429 });
   }

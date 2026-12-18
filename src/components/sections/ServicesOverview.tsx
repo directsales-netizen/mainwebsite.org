@@ -38,7 +38,7 @@ const SYSTEM_AREAS = [
   {
     title: 'Repair Laboratory',
     description: 'Diagnostic-led repair support designed to extend the useful life of every serviceable device.',
-    href: '/support/contact',
+    href: '/repairs',
     row: 2,
     column: 0,
     Icon: Wrench,

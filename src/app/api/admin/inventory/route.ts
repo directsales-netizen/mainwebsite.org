@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { requireAdminOrAboveSessionWithOtp } from '@/lib/admin/getSession';
 import { logActivity } from '@/lib/admin/activityLog';
 import { createProduct, getAllProductsAdmin, type ProductInput } from '@/lib/api';
+import { DurableStoreUnavailable } from '@/lib/durable/errors';
 
 export async function GET() {
   const { session, response } = await requireAdminOrAboveSessionWithOtp();
@@ -20,7 +21,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'title, category, grade, price, and stock are required.' }, { status: 400 });
   }
 
-  const product = await createProduct(body);
+  let product;
+  try {
+    product = await createProduct(body);
+  } catch (error) {
+    if (error instanceof DurableStoreUnavailable) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
+    throw error;
+  }
   await logActivity({ actor: session.sub, action: 'create', target: `product ${product.title}` });
 
   return NextResponse.json(product, { status: 201 });

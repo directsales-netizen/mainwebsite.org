@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
-import VisitorTracker from '@/components/VisitorTracker';
 import './globals.css';
+import { SITE_URL } from '@/lib/site';
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -17,9 +17,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Premium TechNoir — Premium Technology. Smarter Value. Sustainable Impact.',
   description:
     'Shop professionally tested, responsibly sourced refurbished MacBooks, iPhones, iPads, and more — backed by honest grading and a 30-day warranty.',
+  openGraph: { siteName: 'Premium TechNoir', type: 'website', locale: 'en_US' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -32,8 +35,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <style>{`[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}`}</style>
         </noscript>
         {children}
-        <VisitorTracker />
-        <Analytics />
+        {/* VisitorTracker (first-party analytics + consent) lives in the storefront layout so it never
+            runs on /admin. Vercel Web Analytics only works when hosted on Vercel; on Cloudflare its
+            script 404s, so it renders only there (same guard as git-github.com-your-org-your-repo). */}
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   );

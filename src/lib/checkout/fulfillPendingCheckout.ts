@@ -1,5 +1,5 @@
 import type { PendingCheckout } from '@/lib/checkout/pendingCheckouts';
-import { createOrder } from '@/lib/chat/orders';
+import { createOrder, getHeldOrder, markSideEffectsApplied, orderSideEffectsApplied } from '@/lib/chat/orders';
 import { updateProductStock, getProductById } from '@/lib/api';
 import { awardPointsByEmail } from '@/lib/admin/rewards';
 import { recordCustomerOrder } from '@/lib/admin/customers';
@@ -109,16 +109,21 @@ export async function fulfillPendingCheckout(pending: PendingCheckout, providerR
     customerNotes: pending.notes,
   });
 
-  await logActivity({
-    actor: `${pending.paymentProvider}-webhook`,
-    action: risk.level === 'extreme' ? 'order-held' : risk.level === 'flagged' ? 'order-flagged' : 'order-created',
-    target: `order ${order.id}`,
-    detail: `${pending.email} — $${pending.subtotal.toFixed(2)}${pending.notes ? ` — Note: ${pending.notes}` : ''}${risk.reasons.length ? ` — Risk: ${risk.reasons.join('; ')}` : ''}`,
-  });
+  if (order.alreadyExisted) {
+    if ((await orderSideEffectsApplied(order.id)) || (await getHeldOrder(order.id))) return;
+  } else {
+    await logActivity({
+      actor: `${pending.paymentProvider}-webhook`,
+      action: risk.level === 'extreme' ? 'order-held' : risk.level === 'flagged' ? 'order-flagged' : 'order-created',
+      target: `order ${order.id}`,
+      detail: `${pending.email} — $${pending.subtotal.toFixed(2)}${pending.notes ? ` — Note: ${pending.notes}` : ''}${risk.reasons.length ? ` — Risk: ${risk.reasons.join('; ')}` : ''}`,
+    });
 
-  if (risk.level === 'extreme') {
-    return; // held — see src/app/api/admin/fraud/[id]/{approve,reject}/route.ts
+    if (risk.level === 'extreme') {
+      return; // held — see src/app/api/admin/fraud/[id]/{approve,reject}/route.ts
+    }
   }
 
   await runFulfillmentSideEffects({ id: order.id, email: pending.email, name: pending.name, items, sourceInquiryId: pending.sourceInquiryId });
+  await markSideEffectsApplied(order.id);
 }

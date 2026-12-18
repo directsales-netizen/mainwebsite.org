@@ -61,6 +61,13 @@ export default function RepairsPage() {
               Repair FAQ
             </Link>
           </div>
+          <p className="mt-4 text-body-sm font-body text-neutral-silver">
+            Already approved a repair quote?{' '}
+            <Link href="/pay" className="text-accent-primary underline-offset-2 hover:underline">
+              Pay it here
+            </Link>
+            .
+          </p>
         </Fade>
       </section>
 

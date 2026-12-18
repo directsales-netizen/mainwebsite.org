@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Building2, Recycle, Repeat } from 'lucide-react';
 import { spacing, cardVariants, grid, buttonVariants, cn } from '@/design';
 import { getBusinessSettings } from '@/lib/admin/settings';
@@ -52,12 +53,17 @@ export default async function PartnershipsPage() {
         <p className="mt-3 text-body-md font-body text-neutral-light-gray">
           Tell us about your organization and what you&apos;re looking for, and our team will follow up.
         </p>
-        <a
-          href={`mailto:${settings.supportEmail}?subject=Partnership%20Inquiry`}
-          className={cn(buttonVariants.primary, spacing.buttonPadding, 'mt-6 inline-flex items-center justify-center text-body-md')}
-        >
-          Email {settings.supportEmail}
-        </a>
+        <div className="mt-6 flex flex-col items-center justify-center gap-3 tablet:flex-row">
+          <a
+            href={`mailto:${settings.supportEmail}?subject=Partnership%20Inquiry`}
+            className={cn(buttonVariants.primary, spacing.buttonPadding, 'inline-flex items-center justify-center text-body-md')}
+          >
+            Email {settings.supportEmail}
+          </a>
+          <Link href="/pay" className={cn(buttonVariants.secondary, spacing.buttonPadding, 'inline-flex items-center justify-center text-body-md')}>
+            Pay an approved quote
+          </Link>
+        </div>
       </div>
     </section>
   );

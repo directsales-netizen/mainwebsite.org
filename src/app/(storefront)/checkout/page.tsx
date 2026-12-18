@@ -5,6 +5,7 @@ import { getBusinessSettings } from '@/lib/admin/settings';
 import { isPaysafeConfigured } from '@/lib/paysafe/client';
 import { isRedisConfigured } from '@/lib/redis';
 import { spacing, cn } from '@/design';
+import StripeKeyNotice from '@/components/checkout/StripeKeyNotice';
 import CheckoutClient from './CheckoutClient';
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default async function CheckoutPage() {
     <section className={cn(spacing.containerPadding, 'mx-auto my-12 max-w-6xl tablet:my-16')}>
       <h1 className="text-h2 font-heading font-bold text-neutral-white">Checkout</h1>
       <div className="mt-8">
+        <StripeKeyNotice />
         <CheckoutClient
           isAuthenticated={Boolean(session?.sub)}
           prefillEmail={session?.sub}

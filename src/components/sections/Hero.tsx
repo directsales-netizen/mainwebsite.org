@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -26,7 +27,6 @@ import TechNoirCubeVisual from './TechNoirCubeVisual';
 const HeroShaderBackground = dynamic(() => import('./HeroShaderBackground'), { ssr: false });
 
 // Dimmed white sparks: idle drift, spiral away from a moving pointer. Client-only canvas.
-// White sparks: drift, spiral away from a moving pointer, depth parallax. Not mounted under reduced motion.
 const HeroParticles = dynamic(() => import('./HeroParticles'), { ssr: false });
 
 type EditableHeroField = Extract<keyof SiteContentSettings, 'heroHeadline' | 'heroSubheadline' | 'heroCtaLabel' | 'promoBannerText'>;
@@ -83,11 +83,34 @@ export default function Hero({
       >
         <HeroShaderBackground reducedMotion={Boolean(prefersReducedMotion)} />
       </div>
+      {/* Shield mark: one static image. Scroll shift is a few dozen pixels of translate3d
+          (data-parallax 0.04), plus a slow CSS breathe. Both are transform/opacity only.
+          Reduced motion drops the parallax attribute and the breathe class, leaving a still image.
+          The scrim below keeps the headline and CTAs above WCAG contrast. */}
+      <div
+        aria-hidden="true"
+        data-parallax={prefersReducedMotion ? undefined : '0.04'}
+        className={cn(
+          'pointer-events-none absolute inset-x-0 overflow-hidden',
+          prefersReducedMotion ? 'inset-y-0' : '-top-[10%] -bottom-[10%] will-change-transform',
+        )}
+      >
+        <div className={cn('absolute inset-0', !prefersReducedMotion && 'hero-shield-breathe')}>
+          <Image
+            src="/images/hero-shield-logo.jpeg"
+            alt=""
+            fill
+            sizes="100vw"
+            className="object-cover object-[center_36%] opacity-[0.32] mix-blend-screen"
+          />
+        </div>
+        {/* Darker on the copy side so the shield reads as depth, not a second headline. */}
+        <div className="absolute inset-0 bg-gradient-to-r from-bg-primary/60 via-bg-primary/20 to-transparent" />
+      </div>
       {/* Scrim over the shader so headline/subheadline text keeps WCAG AA contrast regardless of what the gradient is doing underneath. */}
       <div className="absolute inset-0 bg-gradient-to-b from-bg-primary/30 via-bg-primary/20 to-bg-primary/90" />
 
       {/* Dimmed white sparks — idle drift, and a moving pointer spirals them away. Not mounted under reduced motion. */}
-      {/* White glow particles — drift, pulled toward the pointer, parallax by depth. Skipped entirely under reduced motion. */}
       {!prefersReducedMotion && <HeroParticles />}
 
       {/* Mouse-responsive lighting — a soft aqua glow that follows the cursor within the hero. */}

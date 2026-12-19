@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Installing Graphify</title>
+  <desc id="desc">CLI setup and AI assistant knowledge graph pipeline in three steps: install CLI, hook assistant, and build and view.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111C32"/>
+      <stop offset="1" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#223149"/>
+      <stop offset="1" stop-color="#1A2638"/>
+    </linearGradient>
+    <linearGradient id="cyanLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity=".2"/>
+      <stop offset=".5" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity=".2"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="graphClip">
+      <rect x="1130" y="615" width="385" height="215" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#background)"/>
+  <circle cx="1450" cy="130" r="260" fill="#38BDF8" opacity=".025"/>
+  <circle cx="180" cy="760" r="300" fill="#34D399" opacity=".018"/>
+
+  <g text-anchor="middle" font-family="Inter, Geist, Arial, sans-serif">
+    <text x="800" y="90" fill="#F8FAFC" font-size="42" font-weight="800" letter-spacing="5">INSTALLING GRAPHIFY</text>
+    <text x="800" y="132" fill="#94A3B8" font-size="19" font-weight="500" letter-spacing="1">CLI Setup &amp; AI Assistant Knowledge Graph Pipeline</text>
+  </g>
+  <rect x="620" y="158" width="360" height="2" rx="1" fill="url(#cyanLine)" opacity=".8"/>
+
+  <!-- Card 1 -->
+  <g>
+    <rect x="85" y="215" width="450" height="520" rx="24" fill="#111827" stroke="#334155" stroke-width="1"/>
+    <rect x="85" y="215" width="450" height="520" rx="24" fill="url(#card)" opacity=".7"/>
+    <circle cx="135" cy="265" r="28" fill="#38BDF8" fill-opacity=".12" stroke="#38BDF8" stroke-opacity=".6"/>
+    <path d="M125 254h19M125 265h13M125 276h19" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+    <text x="180" y="273" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">01</text>
+    <text x="121" y="337" fill="#F8FAFC" font-family="Inter, Geist, Arial, sans-serif" font-size="27" font-weight="750">1. Install CLI</text>
+
+    <rect x="121" y="367" width="378" height="94" rx="12" fill="#0B1220" stroke="#334155"/>
+    <circle cx="145" cy="392" r="4" fill="#34D399"/>
+    <circle cx="159" cy="392" r="4" fill="#38BDF8"/>
+    <circle cx="173" cy="392" r="4" fill="#64748B"/>
+    <text x="145" y="438" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="19" font-weight="700">uv tool install graphifyy</text>
+
+    <text x="121" y="489" fill="#94A3B8" font-family="Inter, Geist, Arial, sans-serif" font-size="15">Fallback</text>
+    <rect x="121" y="505" width="378" height="55" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="145" y="540" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="17">pipx install graphifyy</text>
+
+    <rect x="121" y="586" width="378" height="48" rx="24" fill="#38BDF8" fill-opacity=".09" stroke="#38BDF8" stroke-opacity=".35"/>
+    <text x="310" y="616" text-anchor="middle" fill="#BAE6FD" font-family="Inter, Geist, Arial, sans-serif" font-size="14" font-weight="700">Requires Python 3.11.5 – 3.14</text>
+
+    <text x="121" y="680" fill="#94A3B8" font-family="Inter, Geist, Arial, sans-serif" font-size="14">Run</text>
+    <text x="159" y="680" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="13">uv tool update-shell</text>
+    <text x="121" y="704" fill="#94A3B8" font-family="Inter, Geist, Arial, sans-serif" font-size="14">if PATH needs refresh</text>
+  </g>
+
+  <!-- Arrow 1 -->
+  <g filter="url(#glow)">
+    <line x1="535" y1="475" x2="605" y2="475" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M592 462l17 13-17 13" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Card 2 -->
+  <g>
+    <rect x="575" y="215" width="450" height="520" rx="24" fill="#111827" stroke="#334155" stroke-width="1"/>
+    <rect x="575" y="215" width="450" height="520" rx="24" fill="url(#card)" opacity=".7"/>
+    <circle cx="625" cy="265" r="28" fill="#34D399" fill-opacity=".12" stroke="#34D399" stroke-opacity=".6"/>
+    <rect x="611" y="252" width="28" height="26" rx="6" fill="none" stroke="#34D399" stroke-width="3"/>
+    <circle cx="625" cy="265" r="4" fill="#34D399"/>
+    <path d="M611 265h-9M639 265h9" stroke="#34D399" stroke-width="3" stroke-linecap="round"/>
+    <text x="670" y="273" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">02</text>
+    <text x="611" y="337" fill="#F8FAFC" font-family="Inter, Geist, Arial, sans-serif" font-size="27" font-weight="750">2. Hook Assistant</text>
+
+    <rect x="611" y="367" width="378" height="94" rx="12" fill="#0B1220" stroke="#334155"/>
+    <circle cx="635" cy="392" r="4" fill="#34D399"/>
+    <circle cx="649" cy="392" r="4" fill="#38BDF8"/>
+    <circle cx="663" cy="392" r="4" fill="#64748B"/>
+    <text x="635" y="438" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="19" font-weight="700">graphify install</text>
+
+    <text x="611" y="489" fill="#94A3B8" font-family="Inter, Geist, Arial, sans-serif" font-size="15">Variants</text>
+    <rect x="611" y="505" width="378" height="55" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="635" y="540" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="16">--platform codex</text>
+    <text x="840" y="540" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="16">|</text>
+    <text x="860" y="540" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="16">cursor</text>
+    <text x="916" y="540" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="16">install</text>
+
+    <rect x="611" y="586" width="378" height="48" rx="24" fill="#34D399" fill-opacity=".09" stroke="#34D399" stroke-opacity=".35"/>
+    <text x="800" y="616" text-anchor="middle" fill="#A7F3D0" font-family="Inter, Geist, Arial, sans-serif" font-size="14" font-weight="700">Optional: --project (repo-scoped)</text>
+
+    <g transform="translate(800 689)" stroke="#475569" stroke-width="2" fill="none">
+      <line x1="-95" y1="0" x2="-28" y2="0"/>
+      <line x1="28" y1="0" x2="95" y2="0"/>
+      <circle cx="-110" cy="0" r="10" fill="#1E293B"/>
+      <circle cx="0" cy="0" r="14" fill="#1E293B" stroke="#34D399"/>
+      <circle cx="110" cy="0" r="10" fill="#1E293B"/>
+      <circle cx="-110" cy="0" r="3" fill="#38BDF8" stroke="none"/>
+      <circle cx="110" cy="0" r="3" fill="#34D399" stroke="none"/>
+    </g>
+  </g>
+
+  <!-- Arrow 2 -->
+  <g filter="url(#glow)">
+    <line x1="1025" y1="475" x2="1095" y2="475" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M1082 462l17 13-17 13" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Card 3 -->
+  <g>
+    <rect x="1065" y="215" width="450" height="520" rx="24" fill="#111827" stroke="#334155" stroke-width="1"/>
+    <rect x="1065" y="215" width="450" height="520" rx="24" fill="url(#card)" opacity=".7"/>
+    <circle cx="1115" cy="265" r="28" fill="#38BDF8" fill-opacity=".12" stroke="#38BDF8" stroke-opacity=".6"/>
+    <g fill="none" stroke="#38BDF8" stroke-width="2.5">
+      <circle cx="1115" cy="265" r="5" fill="#38BDF8"/>
+      <circle cx="1102" cy="252" r="4"/>
+      <circle cx="1128" cy="252" r="4"/>
+      <circle cx="1102" cy="278" r="4"/>
+      <circle cx="1128" cy="278" r="4"/>
+      <path d="M1111 261l-7-7M1119 261l7-7M1111 269l-7 7M1119 269l7 7"/>
+    </g>
+    <text x="1160" y="273" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">03</text>
+    <text x="1101" y="337" fill="#F8FAFC" font-family="Inter, Geist, Arial, sans-serif" font-size="27" font-weight="750">3. Build &amp; View</text>
+
+    <rect x="1101" y="367" width="378" height="94" rx="12" fill="#0B1220" stroke="#334155"/>
+    <circle cx="1125" cy="392" r="4" fill="#34D399"/>
+    <circle cx="1139" cy="392" r="4" fill="#38BDF8"/>
+    <circle cx="1153" cy="392" r="4" fill="#64748B"/>
+    <text x="1125" y="438" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="19" font-weight="700">/graphify .</text>
+
+    <text x="1101" y="489" fill="#94A3B8" font-family="Inter, Geist, Arial, sans-serif" font-size="15">Inside AI assistant</text>
+    <rect x="1101" y="505" width="378" height="55" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="1125" y="540" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="17">$graphify</text>
+
+    <text x="1101" y="593" fill="#94A3B8" font-family="Inter, Geist, Arial, sans-serif" font-size="14">Outputs to</text>
+    <text x="1190" y="593" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="14">graphify-out/</text>
+
+    <g font-family="JetBrains Mono, monospace" font-size="14">
+      <rect x="1101" y="609" width="378" height="38" rx="8" fill="#111827" stroke="#334155"/>
+      <text x="1125" y="633" fill="#94A3B8">├─ graph.json</text>
+      <rect x="1101" y="653" width="378" height="38" rx="8" fill="#111827" stroke="#334155"/>
+      <text x="1125" y="677" fill="#94A3B8">├─ GRAPH_REPORT.md</text>
+      <rect x="1101" y="697" width="378" height="38" rx="8" fill="#34D399" fill-opacity=".08" stroke="#34D399" stroke-opacity=".45"/>
+      <text x="1125" y="721" fill="#6EE7B7">└─ graph.html</text>
+      <text x="1228" y="721" fill="#94A3B8">(Interactive Network)</text>
+    </g>
+  </g>
+
+  <!-- Subtle graph preview emerging behind card 3 -->
+  <g clip-path="url(#graphClip)" opacity=".22" filter="url(#softGlow)">
+    <g stroke="#38BDF8" stroke-width="2">
+      <line x1="1160" y1="770" x2="1280" y2="690"/>
+      <line x1="1280" y1="690" x2="1400" y2="760"/>
+      <line x1="1280" y1="690" x2="1370" y2="640"/>
+      <line x1="1400" y1="760" x2="1480" y2="690"/>
+      <line x1="1370" y1="640" x2="1480" y2="690"/>
+      <line x1="1160" y1="770" x2="1240" y2="820"/>
+      <line x1="1240" y1="820" x2="1400" y2="760"/>
+    </g>
+    <g fill="#34D399" stroke="#F8FAFC" stroke-width="1">
+      <circle cx="1160" cy="770" r="7"/>
+      <circle cx="1280" cy="690" r="12"/>
+      <circle cx="1400" cy="760" r="8"/>
+      <circle cx="1370" cy="640" r="6"/>
+      <circle cx="1480" cy="690" r="10"/>
+      <circle cx="1240" cy="820" r="6"/>
+    </g>
+  </g>
+
+  <rect x="85" y="842" width="1430" height="1" fill="#334155" opacity=".7"/>
+</svg>

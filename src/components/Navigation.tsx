@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Headphones, Home, LayoutGrid, Menu, PackageSearch, Search, ShoppingCart, User, Wrench } from 'lucide-react';
+import { CalendarClock, Headphones, Home, LayoutGrid, Menu, PackageSearch, Search, ShoppingCart, User, Wrench } from 'lucide-react';
 import { NAV_LINKS, type NavLink } from '@/types/navigation';
 import { accessibility, cn, flex } from '@/design';
 import AnimatedLogo from '@/components/AnimatedLogo';
@@ -19,6 +19,7 @@ const NAV_ICON_MAP: Record<string, typeof Home> = {
   Repairs: Wrench,
   About: Home,
   Support: Headphones,
+  Book: CalendarClock,
 };
 
 function getNavIcon(link: NavLink) {

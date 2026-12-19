@@ -14,6 +14,7 @@ const STATIC_PAGES: Entry[] = [
   { path: '/faq', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/support', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/support/contact', priority: 0.6, changeFrequency: 'yearly' },
+  { path: '/book', priority: 0.7, changeFrequency: 'weekly' },
   { path: '/support/shipping', priority: 0.5, changeFrequency: 'yearly' },
   { path: '/support/returns', priority: 0.5, changeFrequency: 'yearly' },
   { path: '/support/warranty', priority: 0.5, changeFrequency: 'yearly' },

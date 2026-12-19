@@ -21,6 +21,7 @@ const FOOTER_COLUMNS = [
       { label: 'FAQ', href: '/faq' },
       { label: 'Repairs', href: '/repairs' },
       { label: 'Contact Us', href: '/support/contact' },
+      { label: 'Book a Consultation', href: '/book' },
       { label: 'Shipping Info', href: '/support/shipping' },
       { label: 'Returns', href: '/support/returns' },
       { label: 'Warranty', href: '/support/warranty' },

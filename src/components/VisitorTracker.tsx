@@ -54,6 +54,22 @@ function sendBeacon(path: string) {
  */
 export default function VisitorTracker() {
   const pathname = usePathname();
+  const [consent, setConsent] = useState<ConsentChoice | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    // Deferred so stored consent is read after paint without a synchronous setState in the effect.
+    const id = window.setTimeout(() => {
+      if (cancelled) return;
+      setConsent(readConsent());
+      setHydrated(true);
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(id);
+    };
+  }, []);
   // Server snapshot stays "not hydrated" so the banner is not in the server HTML,
   // matching the previous effect. The client snapshot then reads localStorage.
   const consent = useSyncExternalStore(subscribeConsent, readConsent, (): ConsentChoice | null => null);

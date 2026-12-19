@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { motion, type HTMLMotionProps } from 'framer-motion';
 import { fadeVariants, scaleVariants, withReducedMotion, type FadeDirection } from '@/lib/motionPresets';
 import { useReducedMotion } from '@/hooks/useReducedMotion';

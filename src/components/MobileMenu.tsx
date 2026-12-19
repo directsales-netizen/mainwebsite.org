@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Headphones, Home, LayoutGrid, PackageSearch, Search, UserPlus, Wrench, X } from 'lucide-react';
+import { CalendarClock, Headphones, Home, LayoutGrid, PackageSearch, Search, UserPlus, Wrench, X } from 'lucide-react';
 import type { NavLink } from '@/types/navigation';
 import { accessibility, cn } from '@/design';
 import useFocusTrap from '@/hooks/useFocusTrap';
@@ -20,6 +20,7 @@ const MOBILE_NAV_ICON_MAP: Record<string, typeof Home> = {
   Repairs: Wrench,
   About: Home,
   Support: Headphones,
+  Book: CalendarClock,
 };
 
 export default function MobileMenu({ links, activeHref, isOpen, onClose }: MobileMenuProps) {

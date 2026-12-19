@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Storefront analytics · GV Admin</title>
+<style>
+:root{color-scheme:dark;--bg:#090d12;--panel:#111922;--panel2:#151f29;--line:#253541;--text:#eaf2f4;--muted:#91a5b1;--cyan:#54e2dc;--blue:#72a7ff;--amber:#f6bf66;--red:#ff7786;--green:#73e0a2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -20%,#12303b 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}.shell{min-height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr)}
+aside{border-right:1px solid var(--line);background:#0b1118;padding:26px 16px;display:flex;flex-direction:column;gap:26px}
+.brand{padding:0 12px}.brand strong{display:block;letter-spacing:.16em;font-size:13px}.brand span{color:var(--cyan);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.nav-label{padding:0 12px;color:#627986;text-transform:uppercase;letter-spacing:.14em;font-size:10px;font-weight:700}
+nav{display:grid;gap:6px}nav button,.quiet{width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:9px;padding:10px 12px;color:var(--muted)}
+nav button:hover,.quiet:hover{background:#121d27;color:var(--text)}nav button.active{background:#13262c;border-color:#1e4b50;color:var(--cyan)}
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding:16px 10px 0;color:var(--muted);font-size:12px}
+main{min-width:0;padding:30px clamp(18px,4vw,56px) 48px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:32px}
+.eyebrow{color:var(--cyan);font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:700}.topbar h1{font-size:clamp(25px,3vw,34px);line-height:1.15;margin:6px 0}.sub{color:var(--muted);margin:0}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.button{border:1px solid #31515c;background:#14232b;border-radius:8px;padding:9px 13px}.button:hover{border-color:var(--cyan)}.button.primary{color:#061316;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+.auth{display:flex;gap:8px;align-items:center}.auth input,.field{background:#0c141c;border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}.auth input{width:190px}
+#msg{min-height:24px;color:var(--muted);margin:-20px 0 16px}#msg.err{color:var(--red)}#msg.ok{color:var(--green)}
+.view[hidden]{display:none}.grid{display:grid;gap:14px}.metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.card{background:linear-gradient(145deg,#131e28,#0f171f);border:1px solid var(--line);border-radius:13px;padding:18px;min-width:0}
+.card-label{color:var(--muted);font-size:12px}.value{font-size:clamp(23px,3vw,32px);font-weight:700;letter-spacing:-.03em;margin:8px 0 4px}.hint{font-size:12px;color:var(--muted)}.accent{color:var(--cyan)}.warn{color:var(--amber)}
+.panels{grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);margin-bottom:16px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px;font-size:15px}.section-title small{font-weight:400;color:var(--muted)}
+.bars{display:grid;gap:13px}.bar-row{display:grid;grid-template-columns:minmax(80px,130px) 1fr 32px;align-items:center;gap:10px}.bar-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c7d5da;font-size:12px}.track{height:8px;background:#1a2934;border-radius:20px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#3898a1,var(--cyan));border-radius:20px}.bar-count{text-align:right;color:var(--muted);font-size:12px}
+.status-list{display:grid;gap:9px}.status-row{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;background:#0d151d;border-radius:8px;color:#c8d6db}.status-row span:last-child{font-variant-numeric:tabular-nums;color:var(--cyan)}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:11px}table{width:100%;border-collapse:collapse;min-width:580px}th,td{text-align:left;padding:11px 13px;border-bottom:1px solid #1f2c36;white-space:nowrap}th{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#8196a2;background:#101820}tbody tr:last-child td{border-bottom:0}td.secondary{color:var(--muted)}
+.badge{display:inline-flex;border:1px solid #2c444d;border-radius:99px;padding:3px 8px;color:#a8c9cd;font-size:11px}.notice{border:1px solid #3a3740;background:#17171d;border-radius:10px;padding:12px 14px;color:var(--muted);font-size:12px;margin-top:14px}
+.inventory-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.form-grid{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:8px;margin-bottom:14px}.field::placeholder{color:#6e828c}
+.qty{width:76px}.small{padding:6px 9px;font-size:12px}.empty{text-align:center;color:var(--muted);padding:22px}
+@media(max-width:980px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{grid-template-columns:190px minmax(0,1fr)}.panels{grid-template-columns:1fr}}
+@media(max-width:680px){.shell{grid-template-columns:1fr}aside{padding:14px;border-right:0;border-bottom:1px solid var(--line);gap:12px}.brand{padding:0 6px}nav{grid-template-columns:repeat(2,minmax(0,1fr))}.nav-label,.side-foot{display:none}main{padding:22px 14px}.topbar{align-items:flex-start;flex-direction:column}.auth{width:100%}.auth input{flex:1}.metrics{gap:9px}.card{padding:14px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand"><strong>GV / CONTROL</strong><span>Store operations</span></div>
+  <div>
+    <div class="nav-label">Workspace</div>
+    <nav aria-label="Admin navigation">
+      <button class="active" data-view="overview" aria-current="page">Overview</button>
+      <button data-view="inventory">Inventory</button>
+    </nav>
+  </div>
+  <div class="side-foot">Live commerce data<br><span id="last-updated">Not connected</span></div>
+</aside>
+<main>
+  <header class="topbar">
+    <div><div class="eyebrow">Admin / Storefront</div><h1 id="page-title">Storefront overview</h1><p class="sub" id="page-subtitle">A live view of catalog health, orders, and captured payments.</p></div>
+    <div class="actions">
+      <button class="button" id="refresh" type="button">Refresh data</button>
+      <div class="auth"><input id="tok" type="password" placeholder="Admin API token" autocomplete="current-password" aria-label="Admin API token"><button class="button primary" id="connect" type="button">Connect</button><button class="button" id="logout" type="button" hidden>Log out</button></div>
+    </div>
+  </header>
+  <div id="msg" role="status" aria-live="polite">Connect with an authorized admin token to load persisted storefront data.</div>
+  <section class="view" id="overview">
+    <div class="grid metrics" id="metrics"></div>
+    <div class="grid panels">
+      <section class="card"><h2 class="section-title">Catalog by category <small>Published listings</small></h2><div class="bars" id="category-bars"></div></section>
+      <section class="card"><h2 class="section-title">Order pipeline <small>Current status</small></h2><div class="status-list" id="order-statuses"></div></section>
+    </div>
+    <section class="card"><h2 class="section-title">Top ordered products <small>From saved order lines</small></h2><div class="tablewrap"><table><thead><tr><th>Product</th><th>SKU</th><th>Ordered</th><th>Shipped</th></tr></thead><tbody id="top-products"></tbody></table></div></section>
+    <section class="card" style="margin-top:16px"><h2 class="section-title">Recent orders <small>Latest records</small></h2><div class="tablewrap"><table><thead><tr><th>Order</th><th>Status</th><th>Total</th><th>Captured</th><th>Created</th></tr></thead><tbody id="recent-orders"></tbody></table></div></section>
+    <div class="notice">Store visits, page views, and conversion rate are not shown because this project does not currently collect verified storefront traffic events. Values above come from database records and are refreshed from the server.</div>
+  </section>
+  <section class="view" id="inventory" hidden>
+    <div class="inventory-head"><div><h2 class="section-title">Product inventory <small>Database-backed</small></h2></div></div>
+    <form class="form-grid" id="add-form">
+      <input class="field" name="sku" placeholder="SKU" required>
+      <input class="field" name="name" placeholder="Product name" required>
+      <input class="field" name="price" type="number" step="0.01" min="0" placeholder="Price" required>
+      <input class="field" name="quantity" type="number" min="0" value="0" placeholder="Quantity">
+      <input class="field" name="category" placeholder="Category">
+      <input class="field" name="image_url" placeholder="Image URL">
+      <input class="field" name="description" placeholder="Description">
+      <button class="button primary" type="submit">Add product</button>
+    </form>
+    <div class="tablewrap"><table><thead><tr><th>SKU</th><th>Name</th><th>Price</th><th>Category</th><th>On hand</th><th>Available</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+</main>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);let T=sessionStorage.getItem('tok')||'',pendingAdd=null,busy=false,currentView='overview';
+function say(text,kind=''){const m=$('#msg');m.textContent=text;m.className=kind}
+function money(cents){return new Intl.NumberFormat(undefined,{style:'currency',currency:'USD'}).format((Number(cents)||0)/100)}
+async function api(method,url,body,extra={}){const response=await fetch(url,{method,headers:{'Authorization':'Bearer '+T,'Content-Type':'application/json',...extra},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||('Request failed (HTTP '+response.status+')'));return data}
+function cell(row,value,cls=''){const td=document.createElement('td');td.textContent=value??'—';if(cls)td.className=cls;row.append(td);return td}
+function emptyRow(body,columns,text){body.textContent='';const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=columns;td.className='empty';td.textContent=text;tr.append(td);body.append(tr)}
+function renderOverview(d){
+ const cards=[['Published products',d.catalog.published,'of '+d.catalog.total+' catalog records','accent'],['Available stock',d.catalog.available,d.catalog.reserved+' units reserved',''],['Low-stock items',d.catalog.low_stock,d.catalog.archived+' archived listings','warn'],['Captured payments',money(d.orders.captured_cents),d.orders.with_payment+' orders with payment','accent'],['Refunded',money(d.orders.refunded_cents),d.orders.total+' total orders',''],['Stock on hand',d.catalog.on_hand,'Across all inventory locations',''],['Average captured per order with payment',money(d.orders.with_payment?Math.floor(d.orders.captured_cents/d.orders.with_payment):0),'Calculated from persisted payment totals',''],['Orders',d.orders.total,'Current storefront order records','']];
+ const metricBox=$('#metrics');metricBox.textContent='';for(const [label,value,hint,color] of cards){const box=document.createElement('article');box.className='card';const l=document.createElement('div');l.className='card-label';l.textContent=label;const v=document.createElement('div');v.className='value '+color;v.textContent=value;const h=document.createElement('div');h.className='hint';h.textContent=hint;box.append(l,v,h);metricBox.append(box)}
+ const cats=$('#category-bars');cats.textContent='';const max=Math.max(1,...d.categories.map(x=>x.products));if(!d.categories.length)emptyRow(cats,1,'No published products yet.');else for(const c of d.categories){const row=document.createElement('div');row.className='bar-row';const name=document.createElement('span');name.className='bar-name';name.textContent=c.name;const track=document.createElement('div');track.className='track';const fill=document.createElement('div');fill.className='fill';fill.style.width=(100*c.products/max)+'%';track.append(fill);const n=document.createElement('span');n.className='bar-count';n.textContent=c.products;row.append(name,track,n);cats.append(row)}
+ const statuses=$('#order-statuses');statuses.textContent='';const statusEntries=Object.entries(d.orders.statuses);if(!statusEntries.length)emptyRow(statuses,1,'No orders yet.');else for(const [name,count] of statusEntries){const row=document.createElement('div');row.className='status-row';const key=document.createElement('span');key.textContent=name.replaceAll('_',' ');const n=document.createElement('span');n.textContent=count;row.append(key,n);statuses.append(row)}
+ const top=$('#top-products');top.textContent='';if(!d.top_products.length)emptyRow(top,4,'No order line history yet.');else for(const p of d.top_products){const tr=document.createElement('tr');cell(tr,p.name);cell(tr,p.sku,'secondary');cell(tr,p.ordered);cell(tr,p.shipped);top.append(tr)}
+ const recent=$('#recent-orders');recent.textContent='';if(!d.recent_orders.length)emptyRow(recent,5,'No orders yet.');else for(const o of d.recent_orders){const tr=document.createElement('tr');cell(tr,'#'+o.id); const s=cell(tr,o.status);s.textContent='';const badge=document.createElement('span');badge.className='badge';badge.textContent=o.status.replaceAll('_',' ');s.append(badge);cell(tr,money(o.total_cents));cell(tr,money(o.paid_cents));cell(tr,o.created_at,'secondary');recent.append(tr)}
+}
+async function loadOverview(){const data=await api('GET','/api/admin/analytics/storefront');renderOverview(data);updated()}
+async function loadInventory(){const products=await api('GET','/api/admin/products'),body=$('#rows');body.textContent='';
+ for(const p of products){const tr=document.createElement('tr');tr.dataset.productId=p.id;tr.dataset.version=p.version;cell(tr,p.sku);cell(tr,p.name);cell(tr,money(p.price_cents));cell(tr,p.category);
+  const qcell=tr.insertCell(),q=document.createElement('input');q.type='number';q.min='0';q.value=p.on_hand;q.className='field qty';q.setAttribute('aria-label','Quantity for '+p.sku);qcell.append(q);
+  const save=document.createElement('button');save.className='button small';save.textContent='Save qty';save.onclick=()=>mutate(p.id,{quantity:Number(q.value),expected_version:Number(tr.dataset.version)},'Quantity',q);qcell.append(' ',save);
+  cell(tr,p.available);const actions=tr.insertCell(),edit=document.createElement('button'),del=document.createElement('button');edit.className=del.className='button small';edit.textContent='Edit';del.textContent='Delete';edit.onclick=()=>editProduct(p);del.onclick=()=>deleteProduct(p);actions.append(edit,' ',del);body.append(tr)}
+ updated()}
+function updated(){$('#last-updated').textContent='Updated '+new Date().toLocaleTimeString()}
+async function refresh(){if(!T){say('Connect with an authorized admin token to load data.','err');return}try{if(currentView==='overview')await loadOverview();else await loadInventory();say('Refreshed from the database.','ok')}catch(e){say('Refresh failed: '+e.message,'err')}}
+function show(view){currentView=view;$('#overview').hidden=view!=='overview';$('#inventory').hidden=view!=='inventory';$$('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===view);if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#page-title').textContent=view==='overview'?'Storefront overview':'Product inventory';$('#page-subtitle').textContent=view==='overview'?'A live view of catalog health, orders, and captured payments.':'Manage catalog records and stock saved in the backend.';if(T)refresh()}
+async function mutate(id,body,what,control){const unsaved=control?.value;if(control)control.disabled=true;try{await api('PATCH','/api/admin/products/'+id,body)}catch(e){try{await loadInventory()}catch(_){}const current=document.querySelector('tr[data-product-id="'+id+'"] input[aria-label^="Quantity for "]');if(current&&body.quantity!==undefined)current.value=unsaved;say('Not saved: '+e.message+' The quantity remains in the field; confirm current stock and retry.','err');return}
+ try{await loadInventory();say(what+' saved by the server and refreshed from the database.','ok')}catch(e){say(what+' was saved by the server, but refresh failed: '+e.message,'err')}}
+async function editProduct(p){const name=prompt('Product name',p.name);if(name===null)return;const price=prompt('Price in dollars',(p.price_cents/100).toFixed(2));if(price===null)return;const sku=prompt('SKU',p.sku);if(sku===null)return;const category=prompt('Category',p.category);if(category===null)return;const image_url=prompt('Image URL',p.image_url);if(image_url===null)return;const description=prompt('Description',p.description);if(description===null)return;const price_cents=Math.round(Number(price)*100);if(!Number.isFinite(price_cents)||price_cents<0){say('Not saved: price must be a non-negative number.','err');return}await mutate(p.id,{name,sku,category,image_url,description,price_cents,expected_version:p.version},'Product')}
+async function deleteProduct(p){if(!confirm('Permanently delete '+p.sku+'? Products with order history must be archived instead.'))return;try{await api('DELETE','/api/admin/products/'+p.id);await loadInventory();say('Delete confirmed by the server; inventory was refreshed.','ok')}catch(e){say('Delete failed: '+e.message,'err')}}
+$('#connect').onclick=async()=>{const token=$('#tok').value||T;if(!token){say('Enter an admin API token.','err');return}T=token;try{await loadOverview();sessionStorage.setItem('tok',T);$('#tok').value='';$('#tok').hidden=true;$('#connect').hidden=true;$('#logout').hidden=false;say('Connected. Overview is live from the database.','ok')}catch(e){T='';say('Could not load admin data: '+e.message,'err')}}
+$('#logout').onclick=()=>{T='';sessionStorage.removeItem('tok');$('#tok').hidden=false;$('#tok').value='';$('#connect').hidden=false;$('#logout').hidden=true;$('#metrics').textContent='';$('#category-bars').textContent='';$('#order-statuses').textContent='';$('#top-products').textContent='';$('#recent-orders').textContent='';$('#rows').textContent='';$('#last-updated').textContent='Not connected';say('Logged out. No dashboard data is displayed.')}
+$('#refresh').onclick=refresh;$$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
+$('#add-form').onsubmit=async ev=>{ev.preventDefault();if(busy)return;busy=true;const f=new FormData(ev.target),payload={sku:f.get('sku'),name:f.get('name'),price_cents:Math.round(Number(f.get('price'))*100),quantity:Number(f.get('quantity'))||0,category:f.get('category')||'',image_url:f.get('image_url')||'',description:f.get('description')||''};const fingerprint=JSON.stringify(payload);if(!pendingAdd||pendingAdd.fingerprint!==fingerprint)pendingAdd={fingerprint,key:crypto.randomUUID()};
+ try{await api('POST','/api/admin/products',payload,{'Idempotency-Key':pendingAdd.key})}catch(e){say('Product not saved: '+e.message+' The form remains available for correction or retry.','err');busy=false;return}
+ try{await loadInventory();ev.target.reset();pendingAdd=null;say('Product creation confirmed by the server and database refresh.','ok')}catch(e){say('Product created by the server, but refresh failed: '+e.message+' Retry with the same values safely.','err')}finally{busy=false}}
+if(T){$('#tok').hidden=true;$('#connect').hidden=true;$('#logout').hidden=false;loadOverview().then(()=>say('Connected. Overview is live from the database.','ok')).catch(e=>{T='';sessionStorage.removeItem('tok');$('#tok').hidden=false;$('#connect').hidden=false;$('#logout').hidden=true;say('Session expired or access denied: '+e.message,'err')})}
+</script>
+</body>
+</html>

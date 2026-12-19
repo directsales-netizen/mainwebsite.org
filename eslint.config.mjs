@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Cloudflare/OpenNext build output (npm run preview / deploy) — generated, never linted.
     ".open-next/**",
     ".wrangler/**",
+    // Python service isolated under services/gv-shipping
+    "services/gv-shipping/**",
   ]),
 ]);
 

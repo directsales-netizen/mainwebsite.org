@@ -378,6 +378,7 @@ export default function BookingAdminClient() {
                 <label className="inline-flex items-center gap-2 text-body-sm font-body text-neutral-white">
                   <input
                     type="checkbox"
+                    className="h-5 w-5"
                     checked={day.enabled}
                     onChange={(event) => {
                       const weeklyHours = availability.weeklyHours.map((entry, entryIndex) =>

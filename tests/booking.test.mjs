@@ -241,6 +241,33 @@ test('ics: export includes reference, Eastern Time zone, and tentative status', 
   assert.match(ics, /DTSTART:\d{8}T\d{6}Z/);
 });
 
+test('ics: email consultations do not invent a meeting slot or Meet link', async () => {
+  const booking = await createBookingRequest({
+    name: 'Alex Rivera',
+    email: 'alex@example.com',
+    format: 'email',
+    topic: 'general_business',
+    details: 'I would like to discuss a business hardware refresh.',
+  });
+  const ics = buildBookingIcs(booking);
+  assert.match(ics, /DTSTART;VALUE=DATE:\d{8}/);
+  assert.doesNotMatch(ics, /Google Meet/);
+});
+
+test('email draft: video format does not repeat the duration', async () => {
+  const monday = nextWeekdayDate(1);
+  const booking = await createBookingRequest({
+    name: 'Alex Rivera',
+    email: 'alex@example.com',
+    format: 'video',
+    topic: 'refurbished_electronics',
+    date: monday,
+    time: '10:00',
+  });
+  const draft = buildOwnerEmailDraft(booking);
+  assert.equal((draft.body.match(/30 min/g) ?? []).length, 1);
+});
+
 test('admin auth: locked until OWNER_PASSCODE is set, then session tokens verify', async () => {
   const previous = process.env.OWNER_PASSCODE;
   delete process.env.OWNER_PASSCODE;

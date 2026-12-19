@@ -18,7 +18,9 @@ export function buildOwnerEmailDraft(booking: BookingRecord): { subject: string;
     '',
     `Reference: ${booking.referenceId}`,
     `Status: ${STATUS_LABELS[booking.status]}`,
-    `Format: ${FORMAT_LABELS[booking.format]}${booking.durationMinutes ? ` (${booking.durationMinutes} min)` : ''}`,
+    `Format: ${FORMAT_LABELS[booking.format]}${
+      booking.format === 'phone' && booking.durationMinutes ? ` (${booking.durationMinutes} min)` : ''
+    }`,
     `Topic: ${TOPIC_LABELS[booking.topic]}`,
     `When: ${when}`,
   ];

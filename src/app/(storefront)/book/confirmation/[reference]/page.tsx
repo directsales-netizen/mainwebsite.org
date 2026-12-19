@@ -78,12 +78,14 @@ export default async function BookingConfirmationPage({
       </div>
 
       <div className="mt-6 flex flex-col gap-3 tablet:flex-row">
-        <a
-          href={`/api/booking/${booking.referenceId}/ics`}
-          className={cn(buttonVariants.primary, 'inline-flex items-center justify-center px-6 py-3 text-body-sm')}
-        >
-          Download calendar file (.ics)
-        </a>
+        {booking.format !== 'email' ? (
+          <a
+            href={`/api/booking/${booking.referenceId}/ics`}
+            className={cn(buttonVariants.primary, 'inline-flex items-center justify-center px-6 py-3 text-body-sm')}
+          >
+            Download calendar file (.ics)
+          </a>
+        ) : null}
         <Link
           href="/book"
           className={cn(buttonVariants.ghost, 'inline-flex items-center justify-center px-6 py-3 text-body-sm')}

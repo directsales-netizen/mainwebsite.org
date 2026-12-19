@@ -29,13 +29,23 @@ const FORMATS: { id: BookingFormat; title: string; detail: string; Icon: typeof 
 
 const TOPICS = Object.entries(TOPIC_LABELS) as [BookingTopic, string][];
 
-function todayEt(): string {
+function etDateKey(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/New_York',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(new Date());
+  }).format(date);
+}
+
+function defaultBookingDate(): string {
+  const now = new Date();
+  for (let offset = 0; offset < 14; offset += 1) {
+    const candidate = new Date(now.getTime() + offset * 24 * 60 * 60 * 1000);
+    const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(candidate);
+    if (weekday !== 'Sat' && weekday !== 'Sun') return etDateKey(candidate);
+  }
+  return etDateKey(now);
 }
 
 export default function BookingForm() {
@@ -49,7 +59,7 @@ export default function BookingForm() {
   const [details, setDetails] = useState('');
   const [preferredResponseWindow, setPreferredResponseWindow] = useState('');
   const [durationMinutes, setDurationMinutes] = useState<15 | 30>(30);
-  const [date, setDate] = useState(todayEt);
+  const [date, setDate] = useState(defaultBookingDate);
   const [time, setTime] = useState('');
   const [slots, setSlots] = useState<TimeSlot[]>([]);
   const [slotsError, setSlotsError] = useState<string | null>(null);
@@ -232,6 +242,7 @@ export default function BookingForm() {
                 <input
                   type="radio"
                   name="duration"
+                  value={value}
                   checked={durationMinutes === value}
                   onChange={() => setDurationMinutes(value as 15 | 30)}
                 />
@@ -253,7 +264,7 @@ export default function BookingForm() {
               type="date"
               className={inputVariants.base}
               value={date}
-              min={todayEt()}
+              min={etDateKey(new Date())}
               onChange={(event) => setDate(event.target.value)}
               required
             />

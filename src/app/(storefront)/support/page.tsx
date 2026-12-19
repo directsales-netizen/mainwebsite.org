@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Mail, Package, RotateCcw, ShieldCheck } from 'lucide-react';
+import { CalendarClock, Mail, Package, RotateCcw, ShieldCheck } from 'lucide-react';
 import { spacing, cardVariants, grid, accessibility, cn } from '@/design';
 import { FEATURED_FAQS } from '@/lib/faq';
 
@@ -14,6 +14,7 @@ const SUPPORT_LINKS = [
   { title: 'Returns', description: 'How to start a return and what to expect.', href: '/support/returns', Icon: RotateCcw },
   { title: 'Warranty', description: 'What your warranty covers and how to file a claim.', href: '/support/warranty', Icon: ShieldCheck },
   { title: 'Contact Us', description: 'Reach our team by email, phone, or AI assistant.', href: '/support/contact', Icon: Mail },
+  { title: 'Book a Consultation', description: 'Request a video call, phone call, or email consultation. All times are Eastern Time.', href: '/book', Icon: CalendarClock },
 ];
 
 
@@ -25,7 +26,7 @@ export default function SupportPage() {
         Find answers below, or jump straight to shipping, returns, warranty, or our contact options.
       </p>
 
-      <div className={cn(grid.fourCol, 'mt-10')}>
+      <div className={cn(grid.threeCol, 'mt-10')}>
         {SUPPORT_LINKS.map(({ title, description, href, Icon }) => (
           <Link
             key={href}

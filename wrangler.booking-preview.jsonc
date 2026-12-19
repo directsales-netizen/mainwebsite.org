@@ -1,0 +1,28 @@
+// Preview-only Worker for the client booking system.
+// Does NOT target premium-technoir-storefront-preview or premiumtechnoir.org.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "premium-technoir-booking-preview",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "images": { "binding": "IMAGES" },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": true,
+  "vars": {
+    "STOREFRONT_PUBLIC_BROWSE_ONLY": "1",
+    "STOREFRONT_PREVIEW_ORDERS_PAUSED": "1",
+    "STOREFRONT_SHOW_PRICES": "0",
+    "CLOUDFLARE_STATIC_IMAGES": "1",
+    "NEXT_PUBLIC_SITE_URL": "https://premium-technoir-booking-preview.directsales.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "BOOKING_DB",
+      "database_name": "premium-technoir-booking-preview",
+      "database_id": "REPLACE_AFTER_CREATE"
+    }
+  ]
+}

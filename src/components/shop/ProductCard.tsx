@@ -8,6 +8,7 @@ import { useCart } from '@/lib/cart/CartContext';
 import GlassCard from '@/components/animations/GlassCard';
 import WishlistButton from './WishlistButton';
 import ProductImage from './ProductImage';
+import BuyNowButton from './BuyNowButton';
 
 const AVAILABILITY_LABEL: Record<PublicProduct['availability'], string> = {
   'in-stock': 'In stock',
@@ -68,10 +69,11 @@ export default function ProductCard({ product }: { product: PublicProduct }) {
             ? `${product.title} added to cart`
             : `Quick add ${product.title} to cart`
         }
-        className={cn(buttonVariants.primary, spacing.buttonPadding, 'mt-4 text-body-sm')}
+        className={cn(buttonVariants.primary, spacing.buttonPadding, 'mt-4 w-full text-body-sm')}
       >
         {ordersPaused ? 'Ordering paused' : product.availability === 'out-of-stock' ? 'Out of stock' : added ? 'Added to cart' : 'Quick Add'}
       </button>
+      <BuyNowButton product={product} disabled={product.availability === 'out-of-stock' || ordersPaused} />
     </GlassCard>
   );
 }

@@ -96,6 +96,28 @@ export default function ServicesPage() {
         </ul>
       </section>
 
+      <section aria-labelledby="pay-quote-heading" className={cn(spacing.containerPadding, 'mx-auto mt-16 max-w-[1440px]')}>
+        <ScrollReveal>
+          <GlassCard className="flex flex-col gap-4 p-8 tablet:flex-row tablet:items-center tablet:justify-between tablet:p-10">
+            <div className="max-w-2xl">
+              <h2 id="pay-quote-heading" className="text-h3 font-heading font-bold text-neutral-white">
+                Pay an approved quote
+              </h2>
+              <p className="mt-3 text-body-md font-body text-neutral-light-gray">
+                Custom, government, and business work is priced per agreement. When your quote is approved, pay it here.
+                Listed device prices stay exactly as they are in the shop.
+              </p>
+            </div>
+            <Link
+              href="/pay"
+              className={cn(buttonVariants.primary, spacing.buttonPadding, 'inline-flex shrink-0 items-center justify-center text-body-md')}
+            >
+              Pay a quote
+            </Link>
+          </GlassCard>
+        </ScrollReveal>
+      </section>
+
       <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-[1440px]')}>
         <ScrollReveal className="mx-auto max-w-2xl">
           <GlassCard className="p-8 text-center tablet:p-12">

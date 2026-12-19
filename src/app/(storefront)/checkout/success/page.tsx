@@ -22,13 +22,15 @@ interface Props {
 }
 
 export default async function CheckoutSuccessPage({ searchParams }: Props) {
-  const view = await resolvePaymentView(await searchParams);
+  const params = await searchParams;
+  const view = await resolvePaymentView(params);
 
   return (
     <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-xl text-center')}>
       {view === 'succeeded' && <ClearCartOnMount />}
       <h1 className="text-h2 font-heading font-bold text-neutral-white">{titleFor(view)}</h1>
       <p className="mt-4 text-body-md font-body text-neutral-light-gray">{bodyFor(view)}</p>
+      <ReceiptGuidance view={view} reference={referenceFrom(params)} />
       <div className="mt-8 flex justify-center gap-3">
         {view === 'failed' ? (
           <Link href="/checkout" className={cn(buttonVariants.primary, spacing.buttonPadding, 'text-body-sm')}>
@@ -44,6 +46,37 @@ export default async function CheckoutSuccessPage({ searchParams }: Props) {
         </Link>
       </div>
     </section>
+  );
+}
+
+function referenceFrom(params: { session_id?: string; payment_intent?: string; ref?: string }): string | null {
+  return params.session_id || params.payment_intent || params.ref || null;
+}
+
+function ReceiptGuidance({ view, reference }: { view: PaymentView; reference: string | null }) {
+  if (view === 'failed') {
+    return (
+      <p className="mt-4 text-body-sm font-body text-neutral-silver">
+        If money left your account, wait for the receipt email before trying again
+        {reference ? <> and quote reference <span className="font-mono text-neutral-white">{reference}</span></> : null}.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-6 text-left text-body-sm font-body text-neutral-light-gray">
+      <p className="font-heading font-semibold text-neutral-white">What happens next</p>
+      <ol className="mt-3 list-decimal space-y-2 pl-5">
+        <li>After the payment succeeds, Stripe emails a receipt to the address you paid with.</li>
+        <li>Premium TechNoir emails an order confirmation once the payment is confirmed. That email has your order number.</li>
+        <li>Open Account, then Orders, for the invoice and a printable receipt after the order is recorded.</li>
+      </ol>
+      {reference && (
+        <p className="mt-4">
+          Payment reference <span className="font-mono text-neutral-white">{reference}</span>. This is not your order number.
+        </p>
+      )}
+    </div>
   );
 }
 

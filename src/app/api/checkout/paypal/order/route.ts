@@ -21,13 +21,14 @@ export async function POST(request: NextRequest) {
   const configured = requirePayPalConfigured();
   if (!configured.ok) return configured.response;
 
-  const { email, name, items: verifiedItems, subtotal, notes, phone, shippingAddress, clientIp } = prepared;
+  const { email, name, account, items: verifiedItems, subtotal, notes, phone, shippingAddress, clientIp } = prepared;
 
   try {
     const order = await createPayPalOrder({ amount: subtotal, shippingAddress });
 
     try {
       await stashPendingCheckout(order.id, {
+        guest: account === null,
         email,
         name,
         items: verifiedItems,

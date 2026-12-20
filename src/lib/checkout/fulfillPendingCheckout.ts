@@ -1,6 +1,6 @@
 import type { PendingCheckout } from '@/lib/checkout/pendingCheckouts';
 import { createOrder, getHeldOrder, markSideEffectsApplied, orderSideEffectsApplied } from '@/lib/chat/orders';
-import { updateProductStock, getProductById } from '@/lib/api';
+import { decrementProductStock } from '@/lib/api';
 import { awardPointsByEmail } from '@/lib/admin/rewards';
 import { recordCustomerOrder } from '@/lib/admin/customers';
 import { sendOrderConfirmationEmail } from '@/lib/email/resend';
@@ -39,9 +39,10 @@ export interface FulfillableOrder {
 export async function runFulfillmentSideEffects(order: FulfillableOrder): Promise<void> {
   const subtotal = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
+  // Atomic per item (see decrementProductStock), so concurrent orders for
+  // the last unit can't both read "1 left" and write back "0".
   for (const item of order.items) {
-    const product = await getProductById(item.productId);
-    if (product) await updateProductStock(item.productId, Math.max(0, product.stock - item.quantity));
+    await decrementProductStock(item.productId, item.quantity);
   }
 
   await Promise.all([

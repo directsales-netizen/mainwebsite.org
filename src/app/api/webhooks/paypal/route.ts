@@ -97,7 +97,20 @@ export async function POST(request: NextRequest) {
   }
 
   if (event.event_type === 'PAYMENT.CAPTURE.DENIED') {
+    // Terminal for this PayPal Order: drop the pending checkout so it can't be
+    // fulfilled later, and log it for the admin activity feed.
     console.warn(`[paypal webhook] Capture ${event.resource?.id} was denied.`);
+    const deniedOrderId = event.resource?.supplementary_data?.related_ids?.order_id;
+    const pending = deniedOrderId ? await getPendingCheckout(deniedOrderId) : null;
+    if (deniedOrderId && pending) {
+      await deletePendingCheckout(deniedOrderId);
+      await logActivity({
+        actor: 'paypal-webhook',
+        action: 'payment-failed',
+        target: `paypal ${deniedOrderId}`,
+        detail: `${pending.email} — $${pending.subtotal.toFixed(2)} — capture denied by PayPal`,
+      });
+    }
   }
 
   if (event.event_type === 'PAYMENT.CAPTURE.REFUNDED') {

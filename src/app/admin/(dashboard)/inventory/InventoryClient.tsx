@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { adminFetch } from '@/lib/admin/adminFetch';
+import { adminFetch, extractAdminErrorMessage } from '@/lib/admin/adminFetch';
+import { preparePhoto } from '@/lib/admin/preparePhoto';
 import { useRouter } from 'next/navigation';
 import { Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { PRODUCT_CATEGORIES, PRODUCT_GRADE_LABELS, type Product, type ProductCategory, type ProductGrade } from '@/types/product';
@@ -21,6 +22,7 @@ interface FormState {
   originalPrice: string;
   stock: string;
   lowStockThreshold: string;
+  imageUrl?: string;
 }
 
 const EMPTY_FORM: FormState = {
@@ -41,6 +43,7 @@ export default function InventoryClient({ initialProducts }: { initialProducts: 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function openCreate() {
@@ -60,9 +63,29 @@ export default function InventoryClient({ initialProducts }: { initialProducts: 
       originalPrice: product.originalPrice ? String(product.originalPrice) : '',
       stock: String(product.stock),
       lowStockThreshold: String(product.lowStockThreshold),
+      imageUrl: product.imageUrl,
     });
     setError(null);
     setDrawerOpen(true);
+  }
+
+  async function handlePhoto(file: File) {
+    setIsUploading(true);
+    setError(null);
+    try {
+      const photo = await preparePhoto(file);
+      const response = await adminFetch('/api/admin/product-photos', { method: 'POST', body: photo });
+      if (!response.ok) {
+        setError(await extractAdminErrorMessage(response, 'Unable to upload the photo.'));
+        return;
+      }
+      const { url }: { url: string } = await response.json();
+      setForm((f) => ({ ...f, imageUrl: url }));
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : 'Unable to upload the photo.');
+    } finally {
+      setIsUploading(false);
+    }
   }
 
   async function handleSave() {
@@ -77,6 +100,7 @@ export default function InventoryClient({ initialProducts }: { initialProducts: 
       originalPrice: form.originalPrice ? Number(form.originalPrice) : undefined,
       stock: Number(form.stock),
       lowStockThreshold: Number(form.lowStockThreshold) || 5,
+      imageUrl: form.imageUrl,
     };
 
     try {
@@ -199,10 +223,10 @@ export default function InventoryClient({ initialProducts }: { initialProducts: 
         title={editingId ? 'Edit Product' : 'Add Product'}
         footer={
           <>
-            <button type="button" onClick={() => setDrawerOpen(false)} className={cn(buttonVariants.ghost, spacing.buttonPadding, 'text-body-sm')}>
+            <button type="button" onClick={() => setDrawerOpen(false)} disabled={isUploading} className={cn(buttonVariants.ghost, spacing.buttonPadding, 'text-body-sm')}>
               Cancel
             </button>
-            <button type="button" onClick={handleSave} disabled={isSaving} className={cn(buttonVariants.primary, spacing.buttonPadding, 'text-body-sm')}>
+            <button type="button" onClick={handleSave} disabled={isSaving || isUploading} className={cn(buttonVariants.primary, spacing.buttonPadding, 'text-body-sm')}>
               {isSaving ? 'Saving…' : 'Save'}
             </button>
           </>
@@ -228,7 +252,40 @@ export default function InventoryClient({ initialProducts }: { initialProducts: 
           <TextField id="originalPrice" label="Original price (optional)" type="number" value={form.originalPrice} onChange={(v) => setForm((f) => ({ ...f, originalPrice: v }))} />
           <TextField id="stock" label="Stock" type="number" value={form.stock} onChange={(v) => setForm((f) => ({ ...f, stock: v }))} required />
           <TextField id="lowStockThreshold" label="Low-stock threshold" type="number" value={form.lowStockThreshold} onChange={(v) => setForm((f) => ({ ...f, lowStockThreshold: v }))} />
-          {error && <p className="text-body-sm font-body text-error">{error}</p>}
+          <div>
+            <label htmlFor="photo" className="mb-1.5 block text-label-md font-body text-neutral-light-gray">
+              Photo (optional)
+            </label>
+            {form.imageUrl && (
+              <ProductImage
+                imageUrl={form.imageUrl}
+                imageAlt={form.title || 'Product photo preview'}
+                imageColor=""
+                sizes="320px"
+                className="mb-3 aspect-[4/3] w-full"
+              />
+            )}
+            <input
+              id="photo"
+              type="file"
+              accept="image/*"
+              disabled={isUploading || isSaving}
+              aria-describedby="photo-status"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) void handlePhoto(file);
+              }}
+              className={cn(
+                'block w-full rounded-md text-body-sm font-body text-neutral-silver file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-accent-primary/10 file:px-4 file:py-2 file:font-semibold file:text-accent-primary disabled:opacity-50',
+                accessibility.focusRing
+              )}
+            />
+            <p id="photo-status" role="status" className="mt-1 text-caption font-body text-neutral-silver">
+              {isUploading ? 'Uploading photo…' : form.imageUrl ? 'Choose another file to replace this photo.' : 'Large photos are shrunk automatically.'}
+            </p>
+          </div>
+          {error && <p role="alert" className="text-body-sm font-body text-error">{error}</p>}
         </div>
       </Drawer>
 

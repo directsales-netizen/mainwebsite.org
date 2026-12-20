@@ -22,11 +22,6 @@ export async function POST(request: NextRequest) {
   const configured = requirePayPalConfigured();
   if (!configured.ok) return configured.response;
 
-  const customerSession = await getCustomerSession();
-  if (!customerSession) {
-    return NextResponse.json({ error: 'An account is required to check out.' }, { status: 401 });
-  }
-
   let body: { orderId?: string };
   try {
     body = await request.json();
@@ -43,8 +38,21 @@ export async function POST(request: NextRequest) {
   if (!pending) {
     return NextResponse.json({ error: 'This order was not found or has already been processed.' }, { status: 404 });
   }
-  if (pending.email !== customerSession.sub) {
-    return NextResponse.json({ error: 'This order does not belong to your account.' }, { status: 403 });
+
+  // Account checkouts can only be captured by the same signed-in customer.
+  // Guest checkouts (allowed unless settings.requireAccountForCheckout is on)
+  // have no session to compare: the PayPal Order id is only known to the
+  // buyer's browser, and capturing it only charges the buyer who approved it
+  // in PayPal. Records stashed before the `guest` flag existed are treated
+  // as account checkouts, which was the previous behavior.
+  if (!pending.guest) {
+    const customerSession = await getCustomerSession();
+    if (!customerSession) {
+      return NextResponse.json({ error: 'Please log in again to finish checkout.' }, { status: 401 });
+    }
+    if (pending.email !== customerSession.sub) {
+      return NextResponse.json({ error: 'This order does not belong to your account.' }, { status: 403 });
+    }
   }
 
   try {

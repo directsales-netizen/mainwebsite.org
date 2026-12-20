@@ -17,11 +17,11 @@
   "images": { "binding": "IMAGES" },
   "observability": { "enabled": true },
   "vars": {
-    "STOREFRONT_PUBLIC_BROWSE_ONLY": "1",
-    "STOREFRONT_PREVIEW_ORDERS_PAUSED": "1",
-    // "0" = every product shows "Price on request". Read by static pages at BUILD time (see plan section 5), so also
-    // export STOREFRONT_SHOW_PRICES=0 in the shell that runs the build. Default with the var absent is also OFF.
-    "STOREFRONT_SHOW_PRICES": "0",
+    "STOREFRONT_PUBLIC_BROWSE_ONLY": "0",
+    "STOREFRONT_PREVIEW_ORDERS_PAUSED": "0",
+    // These three match the live Worker (browse-only off, orders open, prices shown).
+    // No source file in this repo reads them yet, so they do not change behavior here.
+    "STOREFRONT_SHOW_PRICES": "1",
     // Present on live v#6; purpose UNVERIFIED (appears in no source file). Keep only if Architect confirms.
     "CLOUDFLARE_STATIC_IMAGES": "1"
   }

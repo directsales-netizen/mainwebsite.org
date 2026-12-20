@@ -32,7 +32,15 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   if (!session) return response;
 
   const { id } = await params;
-  const ok = await deleteProduct(id);
+  let ok;
+  try {
+    ok = await deleteProduct(id);
+  } catch (error) {
+    if (error instanceof DurableStoreUnavailable) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
+    throw error;
+  }
   if (!ok) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
 
   await logActivity({ actor: session.sub, action: 'delete', target: `product ${id}` });

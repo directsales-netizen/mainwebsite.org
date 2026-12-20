@@ -3,6 +3,7 @@ import type { Testimonial } from '@/types/testimonial';
 import { globalBox, globalSingleton } from '@/lib/globalStore';
 import { redis, isRedisConfigured } from '@/lib/redis';
 import { DurableStoreUnavailable, memoryFallbackAllowed } from '@/lib/durable/errors';
+import { attachProductPhoto } from '@/lib/productPhotos';
 import { REAL_INVENTORY, REAL_INVENTORY_STOCK } from '@/lib/realInventory';
 
 const PAGE_SIZE = 20;
@@ -285,6 +286,16 @@ export interface ProductInput {
   originalPrice?: number;
   stock: number;
   lowStockThreshold?: number;
+  /** A URL returned by /api/admin/product-photos. */
+  imageUrl?: string;
+}
+
+/** Thrown when a product is saved with a photo that isn't an existing upload. */
+export class InvalidProductPhoto extends Error {
+  constructor() {
+    super('That photo is no longer available. Please upload it again.');
+    this.name = 'InvalidProductPhoto';
+  }
 }
 
 function slugify(title: string): string {
@@ -316,6 +327,7 @@ export async function getLowStockProducts(): Promise<Product[]> {
 
 export async function createProduct(input: ProductInput): Promise<Product> {
   assertCatalogWritable();
+  if (input.imageUrl !== undefined && !(await attachProductPhoto(input.imageUrl))) throw new InvalidProductPhoto();
   const sequence = isRedisConfigured() ? await redis.incr(NEXT_ID_KEY) : nextProductIdBox.current++;
   const id = String(CREATED_ID_BASE + sequence);
   const record: ProductRecord = {
@@ -327,6 +339,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
     price: input.price,
     originalPrice: input.originalPrice,
     imageAlt: input.title,
+    imageUrl: input.imageUrl,
     imageColor: 'from-accent-primary/30 to-bg-tertiary',
     dateAdded: new Date().toISOString().slice(0, 10),
     popularity: 0,
@@ -348,11 +361,17 @@ const EDITABLE_FIELDS = ['title', 'category', 'grade', 'price', 'originalPrice']
 
 export async function updateProduct(id: string, patch: Partial<ProductInput>): Promise<Product | null> {
   assertCatalogWritable();
-  if (!(await findProductRecord(id))) return null;
+  const record = await findProductRecord(id);
+  if (!record) return null;
 
   const edits: Partial<ProductRecord> = Object.fromEntries(
     EDITABLE_FIELDS.filter((field) => patch[field] !== undefined).map((field) => [field, patch[field]])
   );
+  if (patch.imageUrl !== undefined && patch.imageUrl !== record.imageUrl) {
+    if (!(await attachProductPhoto(patch.imageUrl))) throw new InvalidProductPhoto();
+    edits.imageUrl = patch.imageUrl;
+    edits.imageAlt = edits.title ?? record.title;
+  }
   if (Object.keys(edits).length > 0) {
     if (isRedisConfigured()) {
       const current = await redis.hget<Partial<ProductRecord>>(OVERRIDES_KEY, id);

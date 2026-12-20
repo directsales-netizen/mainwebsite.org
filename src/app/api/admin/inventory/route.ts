@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAdminOrAboveSessionWithOtp } from '@/lib/admin/getSession';
 import { logActivity } from '@/lib/admin/activityLog';
-import { createProduct, getAllProductsAdmin, type ProductInput } from '@/lib/api';
+import { createProduct, getAllProductsAdmin, InvalidProductPhoto, type ProductInput } from '@/lib/api';
 import { DurableStoreUnavailable } from '@/lib/durable/errors';
 
 export async function GET() {
@@ -25,6 +25,9 @@ export async function POST(request: NextRequest) {
   try {
     product = await createProduct(body);
   } catch (error) {
+    if (error instanceof InvalidProductPhoto) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     if (error instanceof DurableStoreUnavailable) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }

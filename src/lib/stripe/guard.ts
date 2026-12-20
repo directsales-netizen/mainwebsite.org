@@ -3,7 +3,7 @@ import { createRateLimiter } from '@/lib/security/rateLimit';
 import { isSameOriginRequest } from '@/lib/security/sameOrigin';
 import { isIpBlocked } from '@/lib/fraud/blocklists';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
-import { classifyStripeSecret, STRIPE_LIVE_BLOCKED_MESSAGE, STRIPE_PREVIEW_MESSAGE } from '@/lib/stripe/mode';
+import { stripeCheckoutGate, STRIPE_LIVE_BLOCKED_MESSAGE, STRIPE_PREVIEW_MESSAGE } from '@/lib/stripe/mode';
 
 const limiter = createRateLimiter(10, 10 * 60 * 1000);
 
@@ -29,13 +29,17 @@ export async function guardStripePost(request: NextRequest): Promise<{ ok: true;
   return { ok: true, ip };
 }
 
-/** Preview and live-key responses. Test keys return null so the caller can continue. */
+/**
+ * Preview and live-key responses. Test keys, and live keys when
+ * STRIPE_LIVE_CHECKOUT_ENABLED="1", return null so the caller can continue.
+ * A missing STRIPE_SECRET_KEY always fails closed (preview response).
+ */
 export function stripeKeyGate(): NextResponse | null {
-  const kind = classifyStripeSecret(process.env.STRIPE_SECRET_KEY);
-  if (kind === 'missing') {
+  const gate = stripeCheckoutGate();
+  if (gate === 'missing') {
     return stripeJson({ preview: true, code: 'stripe_not_connected', message: STRIPE_PREVIEW_MESSAGE }, 200);
   }
-  if (kind === 'live') {
+  if (gate === 'live_blocked') {
     return stripeJson({ error: STRIPE_LIVE_BLOCKED_MESSAGE, message: STRIPE_LIVE_BLOCKED_MESSAGE, code: 'live_charges_disabled' }, 403);
   }
   return null;

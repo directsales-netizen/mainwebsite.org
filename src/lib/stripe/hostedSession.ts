@@ -1,6 +1,6 @@
 import type Stripe from 'stripe';
 import { stashPendingCheckout, type PendingCheckout } from '@/lib/checkout/pendingCheckouts';
-import { isRedisConfigured } from '@/lib/redis';
+import { isPendingCheckoutStorageDurable } from '@/lib/checkout/pendingCheckouts';
 import { stripeJson } from '@/lib/stripe/guard';
 import type { NextResponse } from 'next/server';
 
@@ -45,7 +45,7 @@ export async function openHostedCheckout(input: {
   metadata: Record<string, string>;
   flow: 'catalog' | 'quote';
 }): Promise<{ ok: true; url: string; id: string } | { ok: false; response: NextResponse }> {
-  if (!isRedisConfigured()) {
+  if (!(await isPendingCheckoutStorageDurable())) {
     return {
       ok: false,
       response: stripeJson(

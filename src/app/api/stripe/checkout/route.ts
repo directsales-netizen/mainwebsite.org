@@ -8,6 +8,7 @@ import { guardStripePost, stripeJson, stripeKeyGate } from '@/lib/stripe/guard';
 import { ADDRESS_COLLECTED_AT_CHECKOUT, checkoutOrigin, openHostedCheckout } from '@/lib/stripe/hostedSession';
 import { catalogUnitAmountCents } from '@/lib/stripe/money';
 import type { PendingCheckout } from '@/lib/checkout/pendingCheckouts';
+import { isLiveStripeCheckoutEnabled } from '@/lib/stripe/mode';
 
 export const runtime = 'nodejs';
 
@@ -34,7 +35,8 @@ interface CheckoutBody {
 /**
  * Hosted Stripe Checkout for catalog products.
  * Prices come only from validateCartItems. The request body has no price field
- * that this route reads. Live secret keys are refused.
+ * that this route reads. Live secret keys are refused unless
+ * STRIPE_LIVE_CHECKOUT_ENABLED="1".
  */
 export async function POST(request: NextRequest) {
   const guard = await guardStripePost(request);
@@ -69,7 +71,10 @@ export async function POST(request: NextRequest) {
       503
     );
   }
-  if (settings.inquiryOnlyMode) {
+  // Business settings default to inquiry-only and can only be changed through
+  // Redis-backed admin settings. With live checkout explicitly enabled, the
+  // operator has chosen direct Stripe Checkout instead.
+  if (settings.inquiryOnlyMode && !isLiveStripeCheckoutEnabled()) {
     return stripeJson(
       {
         error: 'Direct checkout is turned off. Continue to checkout to submit a purchase request.',

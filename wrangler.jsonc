@@ -24,11 +24,16 @@
     }
   ],
   "vars": {
-    "STOREFRONT_PUBLIC_BROWSE_ONLY": "1",
-    "STOREFRONT_PREVIEW_ORDERS_PAUSED": "1",
+    "STOREFRONT_PUBLIC_BROWSE_ONLY": "0",
+    "STOREFRONT_PREVIEW_ORDERS_PAUSED": "0",
     // "0" = every product shows "Price on request". Read by static pages at BUILD time (see plan section 5), so also
     // export STOREFRONT_SHOW_PRICES=0 in the shell that runs the build. Default with the var absent is also OFF.
-    "STOREFRONT_SHOW_PRICES": "0",
+    // 2026-12-20: set to "1" for live Stripe Checkout (build with STOREFRONT_SHOW_PRICES=1).
+    "STOREFRONT_SHOW_PRICES": "1",
+    // Non-secret flag. "1" lets /api/stripe/checkout and /api/stripe/payment-link use a live STRIPE_SECRET_KEY
+    // (sk_live_/rk_live_, set ONLY as a Worker secret) and routes /checkout to hosted Stripe Checkout instead of
+    // the inquiry-only purchase request. Absent or any other value keeps live keys blocked.
+    "STRIPE_LIVE_CHECKOUT_ENABLED": "1",
     // Present on live v#6; purpose UNVERIFIED (appears in no source file). Keep only if Architect confirms.
     "CLOUDFLARE_STATIC_IMAGES": "1"
   }

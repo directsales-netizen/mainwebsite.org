@@ -26,6 +26,8 @@ interface Props {
   ordersPaused: boolean;
   inquiryOnlyMode: boolean;
   stripeEnabled: boolean;
+  /** Hosted Stripe Checkout can start (secret key usable); does not need the publishable key. */
+  hostedStripeEnabled?: boolean;
   paysafeEnabled: boolean;
   paypalEnabled: boolean;
   supportEmail: string;
@@ -49,6 +51,7 @@ export default function CheckoutClient({
   ordersPaused,
   inquiryOnlyMode,
   stripeEnabled,
+  hostedStripeEnabled = stripeEnabled,
   paysafeEnabled,
   paypalEnabled,
   supportEmail,
@@ -315,10 +318,10 @@ export default function CheckoutClient({
                   totalLabel={currency(subtotal)}
                 />
               )}
-              {stripeEnabled && (
+              {hostedStripeEnabled && (
                 <div className="rounded-md border border-neutral-titanium/20 p-4">
                   <p className="text-body-sm font-body text-neutral-light-gray">
-                    Pay the catalog total on a Stripe-hosted page. The amount is calculated here from the shop listing, not from anything typed into the browser.
+                    Pay the catalog total on a Stripe-hosted page by card, Link, Cash App Pay, or any other method enabled for this store. The amount is calculated here from the shop listing, not from anything typed into the browser.
                   </p>
                   {hostedMessage && (
                     <p role={hostedIsError ? 'alert' : 'status'} className={cn('mt-3 text-body-sm font-body', hostedIsError ? 'text-error' : 'text-neutral-light-gray')}>

@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { cn } from '@/design';
+import { PRODUCT_PHOTO_PATH } from '@/lib/productPhotoUrl';
 
 interface ProductImageProps {
   imageUrl?: string;
@@ -36,6 +37,8 @@ export default function ProductImage({
           fill
           priority={priority}
           sizes={sizes}
+          // Uploads are already resized, and Cloudflare's optimizer only reads static files.
+          unoptimized={imageUrl.startsWith(PRODUCT_PHOTO_PATH)}
           className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.03]"
         />
       )}

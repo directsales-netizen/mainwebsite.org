@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { after, NextResponse, type NextRequest } from 'next/server';
 import { requireSuperAdminSessionWithOtp } from '@/lib/admin/getSession';
 import { logActivity } from '@/lib/admin/activityLog';
 import { getPurchaseInquiryById, updatePurchaseInquiry } from '@/lib/checkout/inquiries';
@@ -49,7 +49,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       reviewedAt: new Date().toISOString(),
     });
     await logActivity({ actor: session.sub, action: 'reject', target: `purchase inquiry ${id}`, detail: body.reason.trim() });
-    void sendInquiryRejectedEmail(inquiry.email, inquiry.id, body.reason.trim());
+    const reason = body.reason.trim();
+    after(() => sendInquiryRejectedEmail(inquiry.email, inquiry.id, reason));
 
     return NextResponse.json(updated);
   }
@@ -122,7 +123,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       reviewedAt: new Date().toISOString(),
     });
     await logActivity({ actor: session.sub, action: 'approve', target: `purchase inquiry ${id}`, detail: `stripe session ${stripeSession.id}` });
-    if (stripeSession.url) void sendInquiryApprovedEmail(inquiry.email, inquiry.id, stripeSession.url);
+    const payUrl = stripeSession.url;
+    if (payUrl) after(() => sendInquiryApprovedEmail(inquiry.email, inquiry.id, payUrl));
 
     return NextResponse.json(updated);
   }

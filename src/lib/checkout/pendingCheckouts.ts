@@ -24,6 +24,8 @@ export interface PendingCheckout {
   createdAt: string;
   /** Set only when this Stripe session was created via purchase-inquiry approval, so the webhook can flip the originating PurchaseInquiry to 'converted'. */
   sourceInquiryId?: string;
+  /** Set when this session pays an approved B2B quote. The amount is the quote's, not a catalog price. */
+  sourceQuoteReference?: string;
   /** Optional customer-entered order note from the checkout page, surfaced to admin activity log on fulfillment. */
   notes?: string;
   /**

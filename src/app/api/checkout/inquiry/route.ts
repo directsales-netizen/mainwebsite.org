@@ -1,10 +1,12 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { after, NextResponse, type NextRequest } from 'next/server';
 import { getBusinessSettings } from '@/lib/admin/settings';
 import { getCustomerSession } from '@/lib/customer/getSession';
 import { findCustomerAccountByEmail } from '@/lib/customer/store';
 import { validateCartItems } from '@/lib/checkout/validateCartItems';
 import { createPurchaseInquiry } from '@/lib/checkout/inquiries';
 import { dispatchInquirySubmittedNotification } from '@/lib/checkout/notifyInquiry';
+import { memoryFallbackAllowed } from '@/lib/durable/errors';
+import { isRedisConfigured } from '@/lib/redis';
 import { createRateLimiter } from '@/lib/security/rateLimit';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
 
@@ -86,6 +88,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation.error }, { status: validation.status });
   }
 
+  // With no database and no email, the request would vanish while the customer
+  // believes it was sent.
+  if (!isRedisConfigured() && !process.env.RESEND_API_KEY && !memoryFallbackAllowed()) {
+    return NextResponse.json(
+      { error: `We can't take requests online right now. Please email ${settings.supportEmail} or call ${settings.supportPhone}.` },
+      { status: 503 }
+    );
+  }
+
   const inquiry = await createPurchaseInquiry({
     email,
     name,
@@ -94,8 +105,9 @@ export async function POST(request: NextRequest) {
     subtotal: validation.subtotal,
   });
 
-  // Fire-and-forget — never block the customer's confirmation on SMS/email delivery.
-  void dispatchInquirySubmittedNotification(inquiry);
+  // Never block the customer's confirmation on SMS/email delivery. after()
+  // keeps the Worker alive until they are sent; a bare promise would be dropped.
+  after(() => dispatchInquirySubmittedNotification(inquiry));
 
   return NextResponse.json({ inquiry }, { status: 201 });
 }

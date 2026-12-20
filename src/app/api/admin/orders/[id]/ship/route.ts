@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { after, NextResponse, type NextRequest } from 'next/server';
 import { requireAdminOrAboveSessionWithOtp } from '@/lib/admin/getSession';
 import { logActivity } from '@/lib/admin/activityLog';
 import { shipOrder, getOrderById } from '@/lib/chat/orders';
@@ -29,7 +29,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const order = await getOrderById(id);
-  if (order) void sendShipmentNotificationEmail(order.email, id, body.trackingNumber.trim(), body.carrier.trim());
+  if (order) {
+    const trackingNumber = body.trackingNumber.trim();
+    const carrier = body.carrier.trim();
+    after(() => sendShipmentNotificationEmail(order.email, id, trackingNumber, carrier));
+  }
 
   await logActivity({ actor: session.sub, action: 'ship', target: `order ${id}`, detail: `${body.carrier.trim()} — ${body.trackingNumber.trim()}` });
   return NextResponse.json(result.order);

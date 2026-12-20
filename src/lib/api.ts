@@ -74,7 +74,6 @@ async function writeStock(id: string, stock: number): Promise<void> {
   stockOverrides.set(id, value);
 }
 
-<<<<<<< HEAD
 // Seeds the field from the catalog default when it's missing, then
 // decrements without going below zero, in one atomic step on the Redis
 // server. Upstash runs EVAL over its REST API, so this works the same on
@@ -111,21 +110,10 @@ export async function decrementProductStock(id: string, quantity: number): Promi
   return next;
 }
 
-function withStock(record: ProductRecord, stocks: Map<string, number>): Product {
-  const overrides = productOverrides.get(record.id);
-  const merged = overrides ? { ...record, ...overrides } : record;
-  return {
-    ...merged,
-    imageUrl: merged.imageUrl ?? PRODUCT_IMAGE_URLS[record.id],
-    stock: stocks.get(record.id) ?? deriveDefaultStock(record),
-    lowStockThreshold: lowStockThresholdOverrides.get(record.id) ?? DEFAULT_LOW_STOCK_THRESHOLD,
-  };
-=======
 interface Catalog {
   /** Every product that isn't deleted, with admin edits applied. */
   records: ProductRecord[];
   thresholds: Map<string, number>;
->>>>>>> fix-main-and-background
 }
 
 async function loadCatalog(): Promise<Catalog> {

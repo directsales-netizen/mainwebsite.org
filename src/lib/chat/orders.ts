@@ -4,6 +4,14 @@ import type { ReviewStatus, RiskLevel } from '@/types/fraud';
 import { globalSingleton, globalBox } from '@/lib/globalStore';
 import { redis, isRedisConfigured } from '@/lib/redis';
 import { DurableStoreUnavailable, memoryFallbackAllowed } from '@/lib/durable/errors';
+import {
+  getCheckoutD1,
+  d1AllocateOrderId,
+  d1SaveOrder,
+  d1GetOrder,
+  d1FindOrderByProviderReference,
+  d1ListOrders,
+} from '@/lib/checkout/d1CheckoutStore';
 // Re-exported for existing importers (e.g. the CSV export route) — canonical implementation now lives alongside the other order label/derivation helpers.
 export { getPaymentStatus } from '@/lib/admin/orderLabels';
 
@@ -130,6 +138,10 @@ function orderProviderKey(providerReference: string): string {
 }
 
 async function allocateOrderId(): Promise<string> {
+  if (!isRedisConfigured()) {
+    const d1 = await getCheckoutD1();
+    if (d1) return d1AllocateOrderId(d1);
+  }
   if (isRedisConfigured()) {
     await redis.set('orders:nextId', 48599, { nx: true });
     const n = await redis.incr('orders:nextId');
@@ -139,7 +151,11 @@ async function allocateOrderId(): Promise<string> {
 }
 
 async function readStoredOrders(): Promise<OrderRecord[]> {
-  if (!isRedisConfigured()) return MOCK_ORDERS.map((order) => ({ ...order }));
+  if (!isRedisConfigured()) {
+    const d1 = await getCheckoutD1();
+    if (d1) return d1ListOrders<OrderRecord>(d1);
+    return MOCK_ORDERS.map((order) => ({ ...order }));
+  }
   const ids = await redis.lrange<string>(ORDER_INDEX, 0, -1);
   if (ids.length === 0) return [];
   const items = await redis.mget<(OrderRecord | null)[]>(...ids.map(orderKey));
@@ -159,8 +175,14 @@ async function getRecord(id: string): Promise<OrderRecord | null> {
     const stored = await redis.get<OrderRecord>(orderKey(id));
     if (stored) return stored;
   } else {
-    const memory = MOCK_ORDERS.find((order) => order.id === id);
-    if (memory) return memory;
+    const d1 = await getCheckoutD1();
+    if (d1) {
+      const stored = await d1GetOrder<OrderRecord>(d1, id);
+      if (stored) return stored;
+    } else {
+      const memory = MOCK_ORDERS.find((order) => order.id === id);
+      if (memory) return memory;
+    }
   }
   return seedOrders().find((order) => order.id === id) ?? null;
 }
@@ -178,6 +200,11 @@ async function saveOrder(order: OrderRecord): Promise<void> {
     }
     return;
   }
+  const d1 = await getCheckoutD1();
+  if (d1) {
+    await d1SaveOrder(d1, order);
+    return;
+  }
   if (!memoryFallbackAllowed()) {
     throw new DurableStoreUnavailable('Orders');
   }
@@ -190,6 +217,12 @@ async function findRecordByProvider(providerReference: string): Promise<OrderRec
   if (isRedisConfigured()) {
     const id = await redis.get<string>(orderProviderKey(providerReference));
     if (id) return getRecord(id);
+  } else {
+    const d1 = await getCheckoutD1();
+    if (d1) {
+      const stored = await d1FindOrderByProviderReference<OrderRecord>(d1, providerReference);
+      if (stored) return stored;
+    }
   }
   const orders = await allOrders();
   return orders.find((order) => order.providerReference === providerReference) ?? null;
@@ -265,6 +298,11 @@ export async function orderSideEffectsApplied(id: string): Promise<boolean> {
 export async function markSideEffectsApplied(id: string): Promise<void> {
   const order = await getRecord(id);
   if (!order || order.sideEffectsApplied) return;
+  if (!isRedisConfigured()) {
+    // A seeded placeholder row is not a real order; never write it into D1.
+    const d1 = await getCheckoutD1();
+    if (d1 && !(await d1GetOrder<OrderRecord>(d1, id))) return;
+  }
   order.sideEffectsApplied = true;
   await saveOrder(order);
 }
@@ -336,7 +374,7 @@ export async function getHeldOrder(id: string): Promise<OrderRecord | null> {
 async function updateRecord(id: string, mutate: (order: OrderRecord) => void): Promise<OrderRecord | null> {
   const order = await getRecord(id);
   if (!order) return null;
-  if (!isRedisConfigured() && !memoryFallbackAllowed()) {
+  if (!isRedisConfigured() && !memoryFallbackAllowed() && !(await getCheckoutD1())) {
     throw new DurableStoreUnavailable('Orders');
   }
   mutate(order);

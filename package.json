@@ -9,7 +9,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test tests/*.mjs",
+    "test": "node --experimental-strip-types --import ./scripts/register-ts-ext-loader.mjs --test tests/*.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
@@ -50,5 +50,10 @@
     "typescript": "^5",
     "@opennextjs/cloudflare": "1.20.18",
     "wrangler": "4.165.0"
+  },
+  "overrides": {
+    "@opennextjs/aws": {
+      "cookie": "0.7.2"
+    }
   }
 }

@@ -16,6 +16,7 @@ import PaysafeSection from './sections/PaysafeSection';
 import ReviewSubmitSection from './sections/ReviewSubmitSection';
 import OrderNotesSection from './sections/OrderNotesSection';
 import { emptyAddress, formatAddress, isAddressComplete, type CheckoutAddress } from './checkoutTypes';
+import { postStripeJson } from '@/lib/stripe/hostedUrl';
 
 interface Props {
   isAuthenticated: boolean;
@@ -25,6 +26,8 @@ interface Props {
   ordersPaused: boolean;
   inquiryOnlyMode: boolean;
   stripeEnabled: boolean;
+  /** Hosted Stripe Checkout can start (secret key usable); does not need the publishable key. */
+  hostedStripeEnabled?: boolean;
   paysafeEnabled: boolean;
   paypalEnabled: boolean;
   supportEmail: string;
@@ -48,6 +51,7 @@ export default function CheckoutClient({
   ordersPaused,
   inquiryOnlyMode,
   stripeEnabled,
+  hostedStripeEnabled = stripeEnabled,
   paysafeEnabled,
   paypalEnabled,
   supportEmail,
@@ -71,6 +75,10 @@ export default function CheckoutClient({
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [isLoadingIntent, setIsLoadingIntent] = useState(false);
   const [intentError, setIntentError] = useState<string | null>(null);
+
+  const [hostedLoading, setHostedLoading] = useState(false);
+  const [hostedMessage, setHostedMessage] = useState<string | null>(null);
+  const [hostedIsError, setHostedIsError] = useState(false);
 
   const [isSubmittingInquiry, setIsSubmittingInquiry] = useState(false);
   const [inquiryError, setInquiryError] = useState<string | null>(null);
@@ -155,6 +163,26 @@ export default function CheckoutClient({
     } finally {
       setIsLoadingIntent(false);
     }
+  }
+
+  async function handleHostedCheckout() {
+    setHostedLoading(true);
+    setHostedMessage(null);
+    const result = await postStripeJson('/api/stripe/checkout', {
+      items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+      email: isAuthenticated ? undefined : email,
+      name: isAuthenticated ? undefined : name,
+      shippingAddress: toApiAddress(address),
+      notes,
+      phone,
+    });
+    if (result.ok && result.url) {
+      window.location.assign(result.url);
+      return;
+    }
+    setHostedIsError(!result.ok);
+    setHostedMessage(result.message);
+    setHostedLoading(false);
   }
 
   async function handleSubmitInquiry() {
@@ -272,6 +300,9 @@ export default function CheckoutClient({
             <>
               {inquiryError && <p role="alert" className="mb-4 text-body-sm font-body text-error">{inquiryError}</p>}
               <ReviewSubmitSection onSubmit={handleSubmitInquiry} isSubmitting={isSubmittingInquiry} />
+              <p className="mt-4 text-body-sm font-body text-neutral-silver">
+                Paying a custom or organization invoice instead? <Link href="/pay" className="text-accent-primary hover:underline">Pay an approved quote</Link>.
+              </p>
             </>
           ) : (
             <div className="flex flex-col gap-5">
@@ -286,6 +317,27 @@ export default function CheckoutClient({
                   guestName={isAuthenticated ? undefined : guestName}
                   totalLabel={currency(subtotal)}
                 />
+              )}
+              {hostedStripeEnabled && (
+                <div className="rounded-md border border-neutral-titanium/20 p-4">
+                  <p className="text-body-sm font-body text-neutral-light-gray">
+                    Pay the catalog total on a Stripe-hosted page by card, Link, Cash App Pay, or any other method enabled for this store. The amount is calculated here from the shop listing, not from anything typed into the browser.
+                  </p>
+                  {hostedMessage && (
+                    <p role={hostedIsError ? 'alert' : 'status'} className={cn('mt-3 text-body-sm font-body', hostedIsError ? 'text-error' : 'text-neutral-light-gray')}>
+                      {hostedMessage}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleHostedCheckout}
+                    disabled={hostedLoading}
+                    aria-busy={hostedLoading}
+                    className={cn(buttonVariants.primary, spacing.buttonPadding, 'mt-4 text-body-sm')}
+                  >
+                    {hostedLoading ? 'Starting Stripe Checkout…' : 'Continue to Stripe Checkout'}
+                  </button>
+                </div>
               )}
               {stripeEnabled && (
                 <PaymentSection

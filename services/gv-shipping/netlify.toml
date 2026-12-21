@@ -1,0 +1,14 @@
+# Static-only Netlify deploy: publishes the admin page and nothing else.
+# The Python API (gv_shipping/api.py) and SQLite database do NOT run on Netlify,
+# so every /api/... call from this page fails here. Use Render/Railway for the API.
+[build]
+  command = "mkdir -p dist && cp gv_shipping/admin.html dist/index.html"
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex, nofollow"

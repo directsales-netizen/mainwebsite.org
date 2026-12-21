@@ -88,9 +88,10 @@ Visual identity rules enforced in code:
 
 ## Key data flows
 
-1. **Checkout:** `/checkout` → `api/checkout/session` (Stripe) / `paypal/order` / `paysafe/pay` →
-   pending checkout stored in Redis → provider webhook (`api/webhooks/*`) verifies signature →
+1. **Checkout:** `/checkout` → `api/checkout/session` (embedded Stripe PaymentIntent) / `api/stripe/checkout` (hosted Checkout, catalog prices only, test keys only) / `paypal/order` / `paysafe/pay` →
+   pending checkout stored in Redis → provider webhook (`api/webhooks/*` or `api/stripe/webhook`) verifies signature →
    `fulfillPendingCheckout` creates the order and decrements stock (idempotent via `processedEvents`).
+   Approved custom quotes are separate: `/pay` → `api/stripe/payment-link` uses the quote amount on file, never a shop price.
 2. **Repair / contact request:** `/repairs` → `/support/contact?type=warranty_repair` →
    `api/contact` (rate-limited by IP) → admin **Requests**.
 3. **Assistant:** `ChatWidget` → `api/chat` → `generateAssistantReply` (system prompt + bundled

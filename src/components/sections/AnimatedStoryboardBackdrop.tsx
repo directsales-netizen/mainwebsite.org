@@ -32,6 +32,7 @@ export default function AnimatedStoryboardBackdrop({ placement = 'section' }: { 
         style={{ backgroundImage: `url(${BRAND_BACKGROUND})` }}
         className={cn(
           'absolute -inset-[4%] bg-cover bg-center bg-no-repeat opacity-[0.7] [filter:saturate(1.08)_contrast(1.04)]',
+          'absolute -inset-[4%] bg-cover bg-[center_42%] bg-no-repeat opacity-[0.52] [filter:saturate(1.08)_contrast(1.04)]',
           !isStorefront && '[mask-image:linear-gradient(to_bottom,transparent_0%,transparent_24%,black_60%)]'
         )}
       />

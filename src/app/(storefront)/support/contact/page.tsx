@@ -57,6 +57,14 @@ export default async function ContactPage({
         </div>
       </div>
 
+      <p className="mt-6 text-body-md font-body text-neutral-light-gray">
+        Prefer a scheduled conversation?{' '}
+        <a href="/book" className="font-semibold text-accent-primary hover:underline">
+          Book a video call, phone call, or email consultation
+        </a>
+        . All times are Eastern Time.
+      </p>
+
       <div className="mt-8">
         <ContactRequestForm initialKind={requestedType} />
       </div>

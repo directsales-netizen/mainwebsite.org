@@ -57,7 +57,7 @@ export default async function BookingConfirmationPage({
             <dd className="text-body-md font-body text-neutral-white">{FORMAT_LABELS[booking.format]}</dd>
           </div>
           <div>
-            <dt className="text-label-sm font-body text-neutral-silver">Topic</dt>
+            <dt className="text-label-sm font-body text-neutral-silver">Booking type</dt>
             <dd className="text-body-md font-body text-neutral-white">{TOPIC_LABELS[booking.topic]}</dd>
           </div>
           <div>
@@ -86,6 +86,17 @@ export default async function BookingConfirmationPage({
             Download calendar file (.ics)
           </a>
         ) : null}
+        <a
+          href={`/book/confirmation/${booking.referenceId}/receipt`}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(
+            booking.format === 'email' ? buttonVariants.primary : buttonVariants.ghost,
+            'inline-flex items-center justify-center px-6 py-3 text-body-sm'
+          )}
+        >
+          View receipt
+        </a>
         <Link
           href="/book"
           className={cn(buttonVariants.ghost, 'inline-flex items-center justify-center px-6 py-3 text-body-sm')}

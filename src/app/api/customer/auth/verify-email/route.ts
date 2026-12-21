@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/account?verified=0`);
   }
 
-  const email = consumeVerificationToken(token);
+  const email = await consumeVerificationToken(token);
   if (!email) {
     return NextResponse.redirect(`${origin}/account?verified=0`);
   }

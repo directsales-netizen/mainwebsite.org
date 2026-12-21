@@ -11,6 +11,7 @@ export async function registerCustomer(email: string, password: string, name: st
   if (existing) return { ok: false, error: 'email-taken' };
 
   const account = await createCustomerAccount({ email, name, passwordHash: hashPassword(password) });
+  if (!account) return { ok: false, error: 'email-taken' };
   return { ok: true, account };
 }
 

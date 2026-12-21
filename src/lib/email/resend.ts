@@ -71,6 +71,19 @@ export async function sendAdminInviteEmail(email: string, token: string, origin:
   });
 }
 
+export async function sendAdminPasswordResetEmail(email: string, token: string, origin: string): Promise<SendEmailResult> {
+  const link = `${origin}/admin/reset-password?token=${encodeURIComponent(token)}`;
+  return sendEmail({
+    to: email,
+    subject: 'Reset your Premium TechNoir admin password',
+    html: `<p>A password reset was requested for the Premium TechNoir admin account.</p>
+<p><a href="${link}">Choose a new password</a></p>
+<p>Or copy this link into your browser:<br/>${link}</p>
+<p>This link expires in 15 minutes and can only be used once.</p>
+<p>If you didn't request this, you can ignore this email — your password won't change.</p>`,
+  });
+}
+
 export interface OrderConfirmationLine {
   title: string;
   price: number;

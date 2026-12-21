@@ -9,6 +9,13 @@
 import { verifyPasswordHash } from '@/lib/security/password';
 import { getAdminUserByEmail } from '@/lib/admin/users';
 import type { SessionRole } from '@/lib/admin/session';
+import {
+  configuredAdminEmail,
+  d1GetAdminPasswordOverride,
+  getAdminResetD1,
+  normalizeEmail,
+} from '@/lib/admin/passwordResetStore';
+import type { D1DatabaseLike } from '@/lib/booking/d1Store';
 
 /**
  * This app has exactly one real login (ADMIN_EMAIL/ADMIN_PASSWORD_HASH) — there
@@ -23,16 +30,44 @@ export function getConfiguredAdminRole(): 'SuperAdmin' | 'admin' | 'editor' | 'v
   return 'SuperAdmin';
 }
 
-export function verifyCredentials(email: string, password: string): boolean {
-  const adminEmail = process.env.ADMIN_EMAIL;
-  const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+/**
+ * Reads the D1 password-hash override for ADMIN_EMAIL, if one was set by the
+ * "Forgot password" reset flow. Returns null (fall back to
+ * ADMIN_PASSWORD_HASH) when D1 isn't bound, the tables don't exist yet, or
+ * no override row exists. Never logs the hash.
+ */
+export async function getAdminPasswordOverride(email: string, db?: D1DatabaseLike | null): Promise<string | null> {
+  const resolvedDb = db === undefined ? await getAdminResetD1() : db;
+  if (!resolvedDb) return null;
+  try {
+    return await d1GetAdminPasswordOverride(resolvedDb, email);
+  } catch {
+    console.warn('[admin/auth] Could not read the D1 admin password override — falling back to ADMIN_PASSWORD_HASH.');
+    return null;
+  }
+}
 
-  if (!adminEmail || !passwordHash) {
-    console.warn('[admin/auth] ADMIN_EMAIL or ADMIN_PASSWORD_HASH is not set — admin login is disabled until configured.');
+/**
+ * Verifies the single env-var admin account. The stored hash is the D1
+ * override (admin_credentials) when one exists, otherwise
+ * process.env.ADMIN_PASSWORD_HASH. `db` is injectable for tests.
+ */
+export async function verifyCredentials(email: string, password: string, db?: D1DatabaseLike | null): Promise<boolean> {
+  const adminEmail = configuredAdminEmail();
+  if (!adminEmail) {
+    console.warn('[admin/auth] ADMIN_EMAIL is not set — admin login is disabled until configured.');
     return false;
   }
 
-  if (email.trim().toLowerCase() !== adminEmail.trim().toLowerCase()) return false;
+  if (normalizeEmail(email) !== adminEmail) return false;
+
+  const overrideHash = await getAdminPasswordOverride(adminEmail, db);
+  const passwordHash = overrideHash ?? process.env.ADMIN_PASSWORD_HASH;
+
+  if (!passwordHash) {
+    console.warn('[admin/auth] ADMIN_PASSWORD_HASH is not set and no D1 override exists — admin login is disabled until configured.');
+    return false;
+  }
 
   return verifyPasswordHash(password, passwordHash);
 }
@@ -45,7 +80,7 @@ export function verifyCredentials(email: string, password: string): boolean {
  * an invited email.
  */
 export async function resolveAdminLogin(email: string, password: string): Promise<{ email: string; role: SessionRole } | null> {
-  if (verifyCredentials(email, password)) {
+  if (await verifyCredentials(email, password)) {
     return { email, role: getConfiguredAdminRole() };
   }
 

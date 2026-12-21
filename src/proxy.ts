@@ -11,7 +11,7 @@ export const config = {
   matcher: ['/admin/:path*', '/api/admin/:path*', '/account/:path*', '/api/customer/:path*'],
 };
 
-const PUBLIC_PATHS = ['/admin/login', '/api/admin/auth/login', '/admin/accept-invite', '/api/admin/invite/accept'];
+const PUBLIC_PATHS = ['/admin/login', '/api/admin/auth/login', '/admin/accept-invite', '/api/admin/invite/accept', '/admin/reset-password', '/api/admin/forgot-password', '/api/admin/reset-password'];
 const PUBLIC_CUSTOMER_PATHS = [
   '/api/customer/auth/register',
   '/api/customer/auth/login',

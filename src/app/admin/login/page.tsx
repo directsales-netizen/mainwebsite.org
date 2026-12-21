@@ -16,6 +16,11 @@ function LoginForm() {
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotMessage, setForgotMessage] = useState<string | null>(null);
+  const [forgotError, setForgotError] = useState<string | null>(null);
+  const [isSendingReset, setIsSendingReset] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -42,6 +47,30 @@ function LoginForm() {
     } catch {
       setError('Unable to reach the server. Please try again.');
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleForgotSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setForgotError(null);
+    setForgotMessage(null);
+    setIsSendingReset(true);
+    try {
+      const response = await fetch('/api/admin/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotEmail }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setForgotError(body.error ?? 'Unable to send a reset link right now.');
+      } else {
+        setForgotMessage(body.message ?? 'If that email matches the admin account, a password reset link has been sent.');
+      }
+    } catch {
+      setForgotError('Unable to reach the server. Please try again.');
+    } finally {
+      setIsSendingReset(false);
     }
   }
 
@@ -107,6 +136,66 @@ function LoginForm() {
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            aria-expanded={showForgot}
+            aria-controls="forgot-password-panel"
+            onClick={() => {
+              setShowForgot((value) => !value);
+              setForgotMessage(null);
+              setForgotError(null);
+              if (!forgotEmail) setForgotEmail(email);
+            }}
+            className={cn(accessibility.focusRing, 'text-body-sm font-body text-neutral-silver underline-offset-4 hover:text-neutral-white hover:underline')}
+          >
+            Forgot password?
+          </button>
+        </div>
+
+        {showForgot && (
+          <div id="forgot-password-panel" className="mt-4 rounded-md border border-neutral-titanium/20 p-4">
+            <form onSubmit={handleForgotSubmit} className="flex flex-col gap-3">
+              <p className="text-body-sm font-body text-neutral-silver">
+                Enter the admin email. If it matches, we&apos;ll send a one-time reset link that expires in 15 minutes.
+              </p>
+              <div>
+                <label htmlFor="forgotEmail" className="mb-1.5 block text-label-md font-body text-neutral-light-gray">
+                  Admin email
+                </label>
+                <input
+                  id="forgotEmail"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={forgotEmail}
+                  onChange={(event) => setForgotEmail(event.target.value)}
+                  className={inputVariants.base}
+                />
+              </div>
+
+              {forgotError && (
+                <p role="alert" className="text-body-sm font-body text-error">
+                  {forgotError}
+                </p>
+              )}
+              {forgotMessage && (
+                <p role="status" className="text-body-sm font-body text-neutral-light-gray">
+                  {forgotMessage}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={isSendingReset}
+                className={cn(buttonVariants.primary, spacing.buttonPadding, accessibility.focusRing, 'flex items-center justify-center gap-2')}
+              >
+                {isSendingReset ? 'Sending…' : 'Send reset link'}
+              </button>
+            </form>
+          </div>
+        )}
       </div>
     </div>
   );

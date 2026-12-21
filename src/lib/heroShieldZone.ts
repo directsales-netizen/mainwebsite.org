@@ -72,3 +72,37 @@ export function shieldDistance(z: ShieldZone, x: number, y: number): number {
   const ny = (y - z.cy) / z.ry;
   return Math.sqrt(nx * nx + ny * ny);
 }
+
+export interface ShieldImageRect {
+  /** Rendered image box in viewport CSS px. */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Viewport rect of the rendered hero-shield-logo.jpeg, derived from the shield layer's
+ * current bounding box (which already includes the scroll parallax transform and the
+ * reduced-motion layout, where the layer is inset-0 instead of extended 10%).
+ * Returns null when the hero shield is not on the page.
+ */
+export function getShieldImageRect(): ShieldImageRect | null {
+  if (typeof document === 'undefined') return null;
+  const img = document.querySelector<HTMLImageElement>('img[src*="hero-shield-logo"]');
+  const layer = img?.parentElement?.parentElement;
+  if (!layer) return null;
+  const box = layer.getBoundingClientRect();
+  if (box.width <= 0 || box.height <= 0) return null;
+  const scale = Math.max(box.width / SHIELD_IMAGE_W, box.height / SHIELD_IMAGE_H);
+  const width = SHIELD_IMAGE_W * scale;
+  const height = SHIELD_IMAGE_H * scale;
+  return {
+    left: box.left + (box.width - width) * 0.5,
+    top: box.top + (box.height - height) * SHIELD_OBJECT_POS_Y,
+    width,
+    height,
+  };
+}
+
+export const SHIELD_KEEPOUT_MASK = '/images/hero-shield-keepout.png';

@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { registerGsap } from '@/lib/animationConfig';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { getShieldImageRect, SHIELD_KEEPOUT_MASK } from '@/lib/heroShieldZone';
 
 interface Particle {
   x: number; y: number; depth: number; phase: number; size: number;
@@ -126,6 +127,31 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
         }
       }
       ctx.globalAlpha = 1;
+      eraseShield();
+    }
+
+    // Shield keep-out (Dec 21, 2026, v2): this site-wide constellation sits in the fixed
+    // backdrop BEHIND the hero, but the hero shield image uses mix-blend-screen, so every
+    // bright spark and link behind it shows straight through the shield. Erase the shield
+    // silhouette (plus a margin, baked into the mask PNG) from this canvas each frame, so
+    // the constellation surrounds the shield instead of appearing on top of it.
+    const keepout = new Image();
+    let keepoutReady = false;
+    keepout.onload = () => {
+      keepoutReady = true;
+      draw(performance.now());
+    };
+    keepout.src = SHIELD_KEEPOUT_MASK;
+    function eraseShield() {
+      if (!ctx || !canvas || !keepoutReady) return;
+      const rect = getShieldImageRect();
+      if (!rect) return;
+      const cr = canvas.getBoundingClientRect();
+      if (rect.top - cr.top > height || rect.top + rect.height - cr.top < 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.drawImage(keepout, rect.left - cr.left, rect.top - cr.top, rect.width, rect.height);
+      ctx.restore();
     }
 
     function resize() {
@@ -167,6 +193,11 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
       if (!touch) return;
       pointerMove({ clientX: touch.clientX, clientY: touch.clientY } as PointerEvent);
     }
+    // The backdrop canvas is fixed while the shield scrolls with the page, so under
+    // reduced motion (no animation loop) redraw on scroll to keep the cut-out aligned.
+    function onScrollKeepout() {
+      if (reduced) draw(performance.now());
+    }
     function visibilityChanged() {
       cancelAnimationFrame(frame);
       if (!document.hidden && !reduced) frame = requestAnimationFrame(tick);
@@ -174,6 +205,7 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
 
     resize();
     window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('scroll', onScrollKeepout, { passive: true });
     if (!reduced) {
       frame = requestAnimationFrame(tick);
       document.addEventListener('visibilitychange', visibilityChanged);
@@ -198,6 +230,7 @@ export default function CursorSparkParticles({ scrollContainer }: { scrollContai
       cancelAnimationFrame(frame);
       tween?.scrollTrigger?.kill(); tween?.kill();
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', onScrollKeepout);
       window.removeEventListener('pointermove', pointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', pointerLeave);

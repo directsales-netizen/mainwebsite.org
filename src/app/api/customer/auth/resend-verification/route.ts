@@ -3,9 +3,13 @@ import { requireCustomerSession } from '@/lib/customer/getSession';
 import { findCustomerAccountByEmail } from '@/lib/customer/store';
 import { issueVerificationEmail } from '@/lib/customer/sendVerification';
 import { DurableStoreUnavailable } from '@/lib/durable/errors';
+import { isSameOriginRequest } from '@/lib/security/sameOrigin';
 
 /** Signed-in customers only (proxy.ts gates /api/customer/**; checked again here). */
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
+  }
   const { session, response } = await requireCustomerSession();
   if (!session) return response;
 

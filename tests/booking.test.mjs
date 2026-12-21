@@ -5,6 +5,7 @@ import { generateSlotsForDate, isSlotBookable } from '../src/lib/booking/slots.t
 import { DEFAULT_AVAILABILITY } from '../src/lib/booking/defaults.ts';
 import { etWallTimeToUtc, formatEtDateTime, weekdayForEtDate } from '../src/lib/booking/timezone.ts';
 import { buildBookingIcs } from '../src/lib/booking/ics.ts';
+import { TOPIC_LABELS } from '../src/lib/booking/types.ts';
 import { buildOwnerEmailDraft } from '../src/lib/booking/emailDraft.ts';
 import { bookingsToCsv, bookingsToJson } from '../src/lib/booking/export.ts';
 import { resetMemoryBookingStore } from '../src/lib/booking/memoryStore.ts';
@@ -101,6 +102,20 @@ test('validation: email consultation requires topic details', () => {
     preferredResponseWindow: 'Weekday mornings Eastern Time',
   });
   assert.equal(ok.ok, true);
+});
+
+test('validation: accepts the Appointment Consultation booking type', () => {
+  const result = validateCreateBooking({
+    name: 'Alex Rivera',
+    email: 'alex@example.com',
+    format: 'video',
+    topic: 'appointment_consultation',
+    date: nextWeekdayDate(2),
+    time: '10:00',
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.value.topic, 'appointment_consultation');
+  assert.equal(TOPIC_LABELS.appointment_consultation, 'Appointment Consultation');
 });
 
 test('validation: rejects unverified topics', () => {

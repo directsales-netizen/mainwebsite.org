@@ -8,6 +8,7 @@ export const BOOKING_STATUSES = ['pending', 'confirmed', 'declined', 'completed'
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
 export const BOOKING_TOPICS = [
+  'appointment_consultation',
   'refurbished_electronics',
   'availability_pricing',
   'government_procurement',
@@ -84,6 +85,7 @@ export interface BookingListFilters {
 }
 
 export const TOPIC_LABELS: Record<BookingTopic, string> = {
+  appointment_consultation: 'Appointment Consultation',
   refurbished_electronics: 'Refurbished Electronics & Hardware Inquiry',
   availability_pricing: 'Product Availability & Pricing Question',
   government_procurement: 'Government Contracting / Procurement Inquiry',

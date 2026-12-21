@@ -166,7 +166,6 @@ export default function OrdersClient({ initialOrders, disputes }: { initialOrder
           ))}
         </select>
 
-        {/* CSV file response, not an app page — a plain navigation is what starts the download. */}
         {/* CSV download endpoint, not an App Router page — Link would client-navigate instead of downloading. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a

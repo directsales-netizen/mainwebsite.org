@@ -129,7 +129,6 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
           >
             <Search size={20} aria-hidden="true" />
             <span>Search inventory</span>
-            <span className="rounded-sm border border-neutral-titanium/20 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-neutral-silver">⌘K</span>
           </Link>
           <Link
             href="/search"

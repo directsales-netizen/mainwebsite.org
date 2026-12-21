@@ -26,6 +26,7 @@ import TechNoirCubeVisual from './TechNoirCubeVisual';
 // for LCP — the shader is purely decorative and paints in behind them).
 const HeroShaderBackground = dynamic(() => import('./HeroShaderBackground'), { ssr: false });
 
+// White sparks: drift, spiral away from a moving pointer, depth parallax. Not mounted under reduced motion.
 // Dimmed white sparks: idle drift, spiral away from a moving pointer. Client-only canvas.
 const HeroParticles = dynamic(() => import('./HeroParticles'), { ssr: false });
 
@@ -110,6 +111,7 @@ export default function Hero({
       {/* Scrim over the shader so headline/subheadline text keeps WCAG AA contrast regardless of what the gradient is doing underneath. */}
       <div className="absolute inset-0 bg-gradient-to-b from-bg-primary/30 via-bg-primary/20 to-bg-primary/90" />
 
+      {/* White glow particles — drift, pulled toward the pointer, parallax by depth. Skipped entirely under reduced motion. */}
       {/* Dimmed white sparks — idle drift, and a moving pointer spirals them away. Not mounted under reduced motion. */}
       {!prefersReducedMotion && <HeroParticles />}
 

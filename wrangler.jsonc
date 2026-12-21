@@ -26,6 +26,9 @@
   "vars": {
     "STOREFRONT_PUBLIC_BROWSE_ONLY": "0",
     "STOREFRONT_PREVIEW_ORDERS_PAUSED": "0",
+    // These three match the live Worker (browse-only off, orders open, prices shown).
+    // No source file in this repo reads them yet, so they do not change behavior here.
+    "STOREFRONT_SHOW_PRICES": "1",
     // "0" = every product shows "Price on request". Read by static pages at BUILD time (see plan section 5), so also
     // export STOREFRONT_SHOW_PRICES=0 in the shell that runs the build. Default with the var absent is also OFF.
     // 2026-12-20: set to "1" for live Stripe Checkout (build with STOREFRONT_SHOW_PRICES=1).
@@ -36,6 +39,16 @@
     "STRIPE_LIVE_CHECKOUT_ENABLED": "1",
     // Present on live v#6; purpose UNVERIFIED (appears in no source file). Keep only if Architect confirms.
     "CLOUDFLARE_STATIC_IMAGES": "1"
+  },
+  // Used by `wrangler preview` for pull request builds. No production data: add a separate test database here if needed.
+  "previews": {
+    "vars": {
+      "STOREFRONT_PUBLIC_BROWSE_ONLY": "0",
+      "STOREFRONT_PREVIEW_ORDERS_PAUSED": "0",
+      "STOREFRONT_SHOW_PRICES": "1",
+      "CLOUDFLARE_STATIC_IMAGES": "1"
+    },
+    "images": { "binding": "IMAGES" }
   }
   // Deliberately omitted: routes, workers_dev, preview_urls (custom domains already exist on this Worker; do not let
   // wrangler change them).

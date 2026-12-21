@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAdminOrAboveSessionWithOtp } from '@/lib/admin/getSession';
 import { logActivity } from '@/lib/admin/activityLog';
-import { deleteProduct, updateProduct, type ProductInput } from '@/lib/api';
+import { deleteProduct, updateProduct, InvalidProductPhoto, type ProductInput } from '@/lib/api';
 import { DurableStoreUnavailable } from '@/lib/durable/errors';
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -14,6 +14,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     product = await updateProduct(id, patch);
   } catch (error) {
+    if (error instanceof InvalidProductPhoto) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     if (error instanceof DurableStoreUnavailable) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }
@@ -32,7 +35,15 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   if (!session) return response;
 
   const { id } = await params;
-  const ok = await deleteProduct(id);
+  let ok;
+  try {
+    ok = await deleteProduct(id);
+  } catch (error) {
+    if (error instanceof DurableStoreUnavailable) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
+    throw error;
+  }
   if (!ok) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
 
   await logActivity({ actor: session.sub, action: 'delete', target: `product ${id}` });

@@ -4,6 +4,7 @@ import { getLoyaltyMemberByEmail } from '@/lib/admin/rewards';
 import { cardVariants, cn } from '@/design';
 import LogoutButton from './LogoutButton';
 import VerifiedBanner from './VerifiedBanner';
+import ResendVerificationButton from './ResendVerificationButton';
 
 export default async function AccountOverviewPage() {
   const session = await getCustomerSession();
@@ -23,7 +24,10 @@ export default async function AccountOverviewPage() {
           <p className="text-h5 font-heading font-semibold text-neutral-white">{account?.name ?? session.sub}</p>
           <p className="text-body-sm font-body text-neutral-silver">{session.sub}</p>
           {account && !account.emailVerified && (
-            <p className="mt-1 text-caption font-body text-warning">Email not verified yet — check your inbox for a verification link.</p>
+            <>
+              <p className="mt-1 text-caption font-body text-warning">Email not verified yet. Check your inbox for a verification link.</p>
+              <ResendVerificationButton />
+            </>
           )}
         </div>
         <LogoutButton />

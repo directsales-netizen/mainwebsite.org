@@ -2,6 +2,7 @@ import type { CustomerAccount, CustomerAuthProvider } from '@/types/customer';
 import { globalSingleton, globalBox } from '@/lib/globalStore';
 import { redis, isRedisConfigured } from '@/lib/redis';
 import { DurableStoreUnavailable, memoryFallbackAllowed } from '@/lib/durable/errors';
+import { d1InsertCustomerAccount, d1ReadCustomerAccount, d1UpdateCustomerAccount, getCustomerD1 } from './d1AccountStore';
 
 const ACCOUNTS = globalSingleton('customerAccounts', (): CustomerAccount[] => []);
 const nextIdBox = globalBox('nextCustomerAccountId', () => 1);
@@ -19,6 +20,10 @@ async function nextAccountId(): Promise<string> {
     const n = await redis.incr('customers:nextId');
     return `cust-acct-${n}`;
   }
+  if (await getCustomerD1()) {
+    // D1 has no shared counter here; a random suffix keeps ids unique across isolates.
+    return `cust-acct-${crypto.randomUUID().slice(0, 8)}`;
+  }
   return `cust-acct-${nextIdBox.current++}`;
 }
 
@@ -27,27 +32,47 @@ async function readAccount(email: string): Promise<CustomerAccount | null> {
   if (isRedisConfigured()) {
     return (await redis.get<CustomerAccount>(accountKey(normalized))) ?? null;
   }
+  const d1 = await getCustomerD1();
+  if (d1) return d1ReadCustomerAccount(d1, normalized);
   return ACCOUNTS.find((account) => account.email === normalized) ?? null;
 }
 
-async function writeAccount(account: CustomerAccount): Promise<void> {
+/**
+ * Storage order: Redis when configured, then Cloudflare D1 (BOOKING_DB) on the
+ * Worker, then process memory for local `next dev` only. Workers isolates don't
+ * share memory, so production must never fall through to the in-memory list.
+ */
+async function writeAccount(account: CustomerAccount, options: { isNew?: boolean } = {}): Promise<boolean> {
   if (isRedisConfigured()) {
+    if (options.isNew) {
+      const result = await redis.set(accountKey(account.email), account, { nx: true });
+      return result !== null;
+    }
     await redis.set(accountKey(account.email), account);
-    return;
+    return true;
+  }
+  const d1 = await getCustomerD1();
+  if (d1) {
+    if (options.isNew) return d1InsertCustomerAccount(d1, account);
+    await d1UpdateCustomerAccount(d1, account);
+    return true;
   }
   if (!memoryFallbackAllowed()) {
     throw new DurableStoreUnavailable('Customer accounts');
   }
   const index = ACCOUNTS.findIndex((existing) => existing.email === account.email);
   if (index === -1) ACCOUNTS.push(account);
+  else if (options.isNew) return false;
   else ACCOUNTS[index] = account;
+  return true;
 }
 
 export async function findCustomerAccountByEmail(email: string): Promise<CustomerAccount | null> {
   return readAccount(email);
 }
 
-export async function createCustomerAccount(input: { email: string; passwordHash: string; name: string }): Promise<CustomerAccount> {
+/** Creates a password account. Returns null when the email was taken in the meantime. */
+export async function createCustomerAccount(input: { email: string; passwordHash: string; name: string }): Promise<CustomerAccount | null> {
   const account: CustomerAccount = {
     id: await nextAccountId(),
     email: normalizeEmail(input.email),
@@ -56,8 +81,7 @@ export async function createCustomerAccount(input: { email: string; passwordHash
     emailVerified: false,
     createdAt: new Date().toISOString(),
   };
-  await writeAccount(account);
-  return account;
+  return (await writeAccount(account, { isNew: true })) ? account : null;
 }
 
 export async function markEmailVerified(email: string): Promise<void> {
@@ -95,7 +119,11 @@ export async function findOrCreateVerifiedCustomerAccount(input: {
     authProvider: input.provider,
     createdAt: new Date().toISOString(),
   };
-  await writeAccount(account);
+  if (!(await writeAccount(account, { isNew: true }))) {
+    // Another request created it first; use that record.
+    const winner = await readAccount(normalized);
+    if (winner) return { account: winner, created: false };
+  }
   return { account, created: true };
 }
 

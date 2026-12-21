@@ -31,7 +31,7 @@ export default function RegisterForm() {
       return;
     }
 
-    router.push('/account');
+    router.push('/account?registered=1');
     router.refresh();
   }
 

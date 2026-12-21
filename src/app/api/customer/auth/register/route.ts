@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { registerCustomer } from '@/lib/customer/auth';
 import { signCustomerSession, CUSTOMER_SESSION_COOKIE, CUSTOMER_SESSION_TTL_SECONDS } from '@/lib/customer/session';
-import { createVerificationToken } from '@/lib/customer/emailVerification';
-import { sendVerificationEmail } from '@/lib/email/resend';
+import { issueVerificationEmail } from '@/lib/customer/sendVerification';
 import { addCustomerRecord } from '@/lib/admin/customers';
 import { findOrCreateLoyaltyMember } from '@/lib/admin/rewards';
 import { createRateLimiter } from '@/lib/security/rateLimit';
@@ -45,23 +44,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'An account with that email already exists.' }, { status: 409 });
   }
 
-  // Registration signs the customer in immediately — email verification is
-  // informational only, never a login gate, so accounts never get stuck
-  // unverifiable if RESEND_API_KEY isn't configured.
+  // Registration signs the customer in immediately. Verification is confirmed
+  // from the emailed link, and is never a login gate, so an account is never
+  // stuck if RESEND_API_KEY isn't configured.
   await Promise.all([
     addCustomerRecord({ name, email }),
     findOrCreateLoyaltyMember(email, name),
   ]);
 
-  const token = createVerificationToken(email);
-  const origin = new URL(request.url).origin;
-  const emailResult = await sendVerificationEmail(email, token, origin);
-  if (!emailResult.sent) {
-    console.warn(`[register] verification email not sent to ${email}: ${emailResult.reason}`);
+  // A storage or delivery problem here must not undo a created account: the
+  // customer can resend the link from /account.
+  let verificationEmailSent = false;
+  try {
+    const issued = await issueVerificationEmail(result.account.email, new URL(request.url).origin);
+    verificationEmailSent = issued.status === 'sent';
+  } catch (error) {
+    console.error('[register] could not issue a verification link:', error);
   }
 
   const sessionToken = await signCustomerSession(result.account.email);
-  const response = NextResponse.json({ ok: true, email: result.account.email, name: result.account.name });
+  const response = NextResponse.json({
+    ok: true,
+    email: result.account.email,
+    name: result.account.name,
+    verificationEmailSent,
+  });
   response.cookies.set(CUSTOMER_SESSION_COOKIE, sessionToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

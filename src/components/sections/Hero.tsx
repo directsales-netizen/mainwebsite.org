@@ -117,7 +117,7 @@ export default function Hero({
       {!prefersReducedMotion && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-500"
+          className="hero-shield-cutout pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-500"
           style={{
             background: `radial-gradient(600px circle at ${50 + mouse.x * 25}% ${50 + mouse.y * 25}%, rgba(47,231,242,0.12), transparent 60%)`,
           }}
@@ -125,19 +125,23 @@ export default function Hero({
       )}
 
       {/* Ambient floating glow orbs — atmosphere only, never more than two. */}
+      {/* The wrapper stays untransformed and carries the shield cut-out mask; the scroll
+            parallax (0.15) moved onto a child wrapper so the mask stays aligned with the shield. */}
       {!prefersReducedMotion && (
-        <div data-parallax="0.15" aria-hidden="true" className="pointer-events-none absolute inset-0 will-change-transform">
-          <FloatingElement
-            distance={16}
-            duration={3}
-            className="pointer-events-none absolute -left-10 top-1/4 h-40 w-40 rounded-full bg-accent-primary/10 blur-3xl"
-          />
-          <FloatingElement
-            distance={22}
-            duration={2.4}
-            delay={0.6}
-            className="pointer-events-none absolute right-0 top-1/3 h-56 w-56 rounded-full bg-secondary-primary/10 blur-3xl desktop:right-10"
-          />
+        <div aria-hidden="true" className="hero-shield-cutout pointer-events-none absolute inset-0">
+          <div data-parallax="0.15" className="pointer-events-none absolute inset-0 will-change-transform">
+            <FloatingElement
+              distance={16}
+              duration={3}
+              className="pointer-events-none absolute -left-10 top-1/4 h-40 w-40 rounded-full bg-accent-primary/10 blur-3xl"
+            />
+            <FloatingElement
+              distance={22}
+              duration={2.4}
+              delay={0.6}
+              className="pointer-events-none absolute right-0 top-1/3 h-56 w-56 rounded-full bg-secondary-primary/10 blur-3xl desktop:right-10"
+            />
+          </div>
         </div>
       )}
 

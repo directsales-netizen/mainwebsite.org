@@ -140,6 +140,28 @@ body {
   }
 }
 
+/* Hero glow overlays (mouse-follow glow, ambient orbs): cut the shield emblem out so the
+   glow surrounds the shield instead of washing over it. HeroParticles publishes the
+   rendered shield ellipse as --hero-shield-* on the hero section. Until then (or under
+   reduced motion, when particles and these glows are not mounted) the zero-size default
+   ellipse placed far off-canvas cuts nothing. */
+.hero-shield-cutout {
+  -webkit-mask-image: radial-gradient(
+    ellipse var(--hero-shield-rx, 0px) var(--hero-shield-ry, 0px) at var(--hero-shield-cx, -9999px)
+      var(--hero-shield-cy, -9999px),
+    transparent 0,
+    transparent 94%,
+    #000 106%
+  );
+  mask-image: radial-gradient(
+    ellipse var(--hero-shield-rx, 0px) var(--hero-shield-ry, 0px) at var(--hero-shield-cx, -9999px)
+      var(--hero-shield-cy, -9999px),
+    transparent 0,
+    transparent 94%,
+    #000 106%
+  );
+}
+
 .hero-shield-breathe {
   animation: hero-shield-breathe 10s ease-in-out infinite;
 }

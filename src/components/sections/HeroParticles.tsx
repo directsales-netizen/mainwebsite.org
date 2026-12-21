@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { computeShieldZone, shieldDistance, type ShieldZone } from '@/lib/heroShieldZone';
 
 /**
  * Dimmed white sparks for the hero. Additive layer between the shader and the content.
@@ -16,6 +17,17 @@ import { useEffect, useRef } from 'react';
  *    undisturbed drift (exponential, no snap);
  *  - touch drags use the same path. Listeners are passive and never call
  *    preventDefault, so the page still scrolls.
+ *
+ * Shield exclusion (Dec 21, 2026): the shield emblem must stay clear of sparks.
+ * An ellipse fitted to the rendered shield (src/lib/heroShieldZone.ts, recomputed on
+ * resize and scroll) is a keep-out zone: sparks spawn outside it, their resting
+ * drift is pushed out to its edge, and pointer-driven offsets are clamped so the
+ * drawn spark never crosses it. A soft outward + tangential force in a band just
+ * outside the edge makes sparks slide around the shield instead of stopping.
+ * After drawing, the zone is erased from the canvas with a soft edge, so neither
+ * spark glow nor the pointer halo paints over the shield. The same ellipse is
+ * published as CSS variables on the hero section so the glow overlays in Hero.tsx
+ * can cut the shield out too.
  *
  * One rAF loop. Paused while the hero is off-screen or the tab is hidden.
  * The parent does not mount this at all when the user prefers reduced motion.
@@ -69,6 +81,19 @@ const SPEED_GATE = 1.6;
 const MAX_OFFSET = 120;
 /** Separation distance that keeps sparks from stacking on top of each other. */
 const SEPARATION = 16;
+
+/** Resting spark centres are kept at least this far (normalised) outside the shield edge. */
+const SHIELD_HOME_EDGE = 1.03;
+/** Drawn spark centres are never allowed closer than this (normalised) to the shield centre. */
+const SHIELD_DRAW_EDGE = 1.0;
+/** Width (normalised) of the soft deflection band outside SHIELD_HOME_EDGE. */
+const SHIELD_BAND = 0.22;
+/** Outward / tangential deflection strength (px per 60fps frame) at the inner edge of the band. */
+const SHIELD_OUT_FORCE = 0.55;
+const SHIELD_TANGENT_FORCE = 0.75;
+/** Mask: fully erased up to this normalised distance, fading to untouched at SHIELD_MASK_OUTER. */
+const SHIELD_MASK_INNER = 0.97;
+const SHIELD_MASK_OUTER = 1.05;
 
 function makeSprite(cssSize: number, dpr: number, stops: Array<[number, number]>): HTMLCanvasElement {
   const px = Math.max(2, Math.round(cssSize * dpr));
@@ -159,11 +184,84 @@ export default function HeroParticles() {
       ]);
     };
 
+    // Shield keep-out zone in canvas CSS px. Recomputed on resize and scroll.
+    let zone: ShieldZone = computeShieldZone(1, 1);
+    const refreshZone = () => {
+      // Match useScrollParallax: scrolled = how far the section top has passed the viewport top.
+      const scrolled = Math.min(Math.max(-host.getBoundingClientRect().top, 0), height);
+      zone = computeShieldZone(width, height, scrolled);
+      // Publish for the glow overlays in Hero.tsx (CSS mask cut-out).
+      host.style.setProperty('--hero-shield-cx', zone.cx.toFixed(1) + 'px');
+      host.style.setProperty('--hero-shield-cy', zone.cy.toFixed(1) + 'px');
+      host.style.setProperty('--hero-shield-rx', zone.rx.toFixed(1) + 'px');
+      host.style.setProperty('--hero-shield-ry', zone.ry.toFixed(1) + 'px');
+    };
+
+    const outsideShield = (x: number, y: number, edge: number) => shieldDistance(zone, x, y) >= edge;
+
+    /** Random point on the canvas that is outside the shield zone (falls back to a canvas corner). */
+    const randomOutside = (): { x: number; y: number } => {
+      for (let i = 0; i < 24; i++) {
+        const x = Math.random() * width;
+        const y = Math.random() * height;
+        if (outsideShield(x, y, SHIELD_HOME_EDGE)) return { x, y };
+      }
+      const corners = [
+        [4, 4],
+        [width - 4, 4],
+        [4, height - 4],
+        [width - 4, height - 4],
+      ];
+      for (const [x, y] of corners) if (outsideShield(x, y, SHIELD_HOME_EDGE)) return { x, y };
+      return { x: 2, y: height - 2 };
+    };
+
+    /**
+     * Outward unit normal of the shield ellipse at (x, y), written into normalOut.
+     * Gradient of ((x-cx)/rx)^2 + ((y-cy)/ry)^2 is (dx/rx^2, dy/ry^2).
+     */
+    const normalOut = { x: 0, y: 1 };
+    const shieldNormal = (x: number, y: number) => {
+      let nx = (x - zone.cx) / (zone.rx * zone.rx);
+      let ny = (y - zone.cy) / (zone.ry * zone.ry);
+      const len = Math.hypot(nx, ny);
+      if (len < 1e-6) {
+        nx = 0;
+        ny = 1;
+      } else {
+        nx /= len;
+        ny /= len;
+      }
+      normalOut.x = nx;
+      normalOut.y = ny;
+    };
+
+    /**
+     * Moves a resting home position that sits inside the zone out to SHIELD_HOME_EDGE along the
+     * ray from the shield centre. Called every frame, so drift and edge-wrapping never leave a
+     * resting spark inside the shield.
+     */
+    const pushHomeOutside = (p: Particle, parallax: number) => {
+      const vy = p.y - parallax;
+      const d = shieldDistance(zone, p.x, vy);
+      if (d >= SHIELD_HOME_EDGE) return;
+      let dx = p.x - zone.cx;
+      let dy = vy - zone.cy;
+      if (d < 1e-4) {
+        dx = 0;
+        dy = 1;
+      }
+      const k = SHIELD_HOME_EDGE / Math.max(d, 1e-4);
+      p.x = zone.cx + dx * k;
+      p.y = zone.cy + dy * k + parallax;
+    };
+
     const seed = (): Particle => {
       const depth = 0.3 + Math.random() * 0.7;
+      const pos = randomOutside();
       return {
-        x: Math.random() * width,
-        y: Math.random() * height,
+        x: pos.x,
+        y: pos.y,
         driftX: (Math.random() - 0.5) * 0.22 * depth,
         driftY: (Math.random() - 0.5) * 0.22 * depth,
         ox: 0,
@@ -192,12 +290,35 @@ export default function HeroParticles() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const target = Math.min(MAX_PARTICLES, Math.max(12, Math.round((width * height) / AREA_PER_PARTICLE)));
+      refreshZone();
+      // Keep the original spark density in the area OUTSIDE the shield zone, so the sparks that
+      // used to sit over the shield reappear spread around it instead of crowding the margins.
+      let freeSamples = 0;
+      const GRID = 24;
+      for (let gy = 0; gy < GRID; gy++) {
+        for (let gx = 0; gx < GRID; gx++) {
+          const sx = ((gx + 0.5) / GRID) * width;
+          const sy = ((gy + 0.5) / GRID) * height;
+          if (shieldDistance(zone, sx, sy) >= SHIELD_HOME_EDGE) freeSamples++;
+        }
+      }
+      const freeArea = (width * height * freeSamples) / (GRID * GRID);
+      const target = Math.min(MAX_PARTICLES, Math.max(12, Math.round(freeArea / AREA_PER_PARTICLE)));
       if (particles.length > target) particles.length = target;
       while (particles.length < target) particles.push(seed());
       for (const p of particles) {
         if (p.x > width + 20) p.x = Math.random() * width;
         if (p.y > height + 20) p.y = Math.random() * height;
+      }
+      // A resize can move the shield over existing sparks; re-seat those outside it.
+      for (const p of particles) {
+        if (!outsideShield(p.x, p.y, SHIELD_HOME_EDGE)) {
+          const pos = randomOutside();
+          p.x = pos.x;
+          p.y = pos.y;
+          p.ox = 0;
+          p.oy = 0;
+        }
       }
     };
 
@@ -253,6 +374,7 @@ export default function HeroParticles() {
     };
     const onScroll = () => {
       scrollOffset = Math.max(0, Math.min(window.scrollY, height));
+      if (width > 0) refreshZone();
     };
 
     // Unwrapped screen position. Drawing uses the same coordinates and lets the
@@ -284,6 +406,34 @@ export default function HeroParticles() {
         p.y += (p.driftY + Math.cos(t / 2800 + p.phase) * 0.06 * p.depth) * dt;
         p.x = wrap(p.x, width);
         p.y = wrap(p.y, height);
+        const parallax = scrollOffset * SCROLL_PARALLAX * p.depth;
+        pushHomeOutside(p, parallax);
+
+        // Soft deflection band just outside the shield: outward push grows toward the edge,
+        // plus a tangential slide in the direction the spark is already travelling, so
+        // sparks flow around the shield rather than stopping at it.
+        {
+          const hx = p.x;
+          const hy = p.y - parallax;
+          const d = shieldDistance(zone, hx, hy);
+          if (d < SHIELD_HOME_EDGE + SHIELD_BAND) {
+            const t = Math.max(0, Math.min(1, 1 - (d - SHIELD_HOME_EDGE) / SHIELD_BAND));
+            const soft = t * t * (3 - 2 * t);
+            shieldNormal(hx, hy);
+            const nx = normalOut.x;
+            const ny = normalOut.y;
+            let tx = -ny;
+            let ty = nx;
+            const mvx = p.driftX + p.ovx;
+            const mvy = p.driftY + p.ovy;
+            if (mvx * tx + mvy * ty < 0) {
+              tx = -tx;
+              ty = -ty;
+            }
+            p.ovx += (nx * SHIELD_OUT_FORCE + tx * SHIELD_TANGENT_FORCE) * soft * dt;
+            p.ovy += (ny * SHIELD_OUT_FORCE + ty * SHIELD_TANGENT_FORCE) * soft * dt;
+          }
+        }
 
         let influence = 0;
         if (pushing) {
@@ -354,6 +504,31 @@ export default function HeroParticles() {
           p.ovx *= 0.55;
           p.ovy *= 0.55;
         }
+
+        // Hard guarantee: a pointer swipe or separation push can shove the drawn spark
+        // toward the shield. Clamp the drawn position to the shield edge along the ray
+        // from the shield centre, and drop the inward part of its offset velocity.
+        const parallax = scrollOffset * SCROLL_PARALLAX * p.depth;
+        const vx = p.x + p.ox;
+        const vy = p.y + p.oy - parallax;
+        const d = shieldDistance(zone, vx, vy);
+        if (d < SHIELD_DRAW_EDGE) {
+          let dx = vx - zone.cx;
+          let dy = vy - zone.cy;
+          if (d < 1e-4) {
+            dx = 0;
+            dy = 1;
+          }
+          const k = SHIELD_DRAW_EDGE / Math.max(d, 1e-4);
+          p.ox += zone.cx + dx * k - vx;
+          p.oy += zone.cy + dy * k - vy;
+          shieldNormal(vx, vy);
+          const inward = p.ovx * normalOut.x + p.ovy * normalOut.y;
+          if (inward < 0) {
+            p.ovx -= inward * normalOut.x;
+            p.ovy -= inward * normalOut.y;
+          }
+        }
       }
 
       ctx.globalCompositeOperation = 'source-over';
@@ -386,7 +561,24 @@ export default function HeroParticles() {
         ctx.drawImage(spark, drawX - glowR, drawY - glowR, glowR * 2, glowR * 2);
       }
 
+      // Erase everything drawn inside the shield zone, with a soft edge, so no spark
+      // glow or pointer halo ever paints over the shield. destination-out removes
+      // colour in proportion to the mask alpha.
       ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.save();
+      ctx.translate(zone.cx, zone.cy);
+      ctx.scale(zone.rx, zone.ry);
+      const mask = ctx.createRadialGradient(0, 0, 0, 0, 0, SHIELD_MASK_OUTER);
+      mask.addColorStop(0, 'rgba(0,0,0,1)');
+      mask.addColorStop(SHIELD_MASK_INNER / SHIELD_MASK_OUTER, 'rgba(0,0,0,1)');
+      mask.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = mask;
+      ctx.beginPath();
+      ctx.arc(0, 0, SHIELD_MASK_OUTER, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.globalCompositeOperation = 'source-over';
       raf = requestAnimationFrame(frame);
     };

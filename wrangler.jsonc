@@ -36,6 +36,25 @@
     "STRIPE_LIVE_CHECKOUT_ENABLED": "1",
     // Present on live v#6; purpose UNVERIFIED (appears in no source file). Keep only if Architect confirms.
     "CLOUDFLARE_STATIC_IMAGES": "1"
+  },
+  // Branch previews (Workers Builds runs `wrangler preview` off main). Same settings and booking database as
+  // production, so a preview can test checkout end to end; the Stripe keys stay Worker secrets.
+  "previews": {
+    "vars": {
+      "STOREFRONT_PUBLIC_BROWSE_ONLY": "0",
+      "STOREFRONT_PREVIEW_ORDERS_PAUSED": "0",
+      "STOREFRONT_SHOW_PRICES": "1",
+      "STRIPE_LIVE_CHECKOUT_ENABLED": "1",
+      "CLOUDFLARE_STATIC_IMAGES": "1"
+    },
+    "d1_databases": [
+      {
+        "binding": "BOOKING_DB",
+        "database_name": "premium-technoir-booking-preview",
+        "database_id": "878e2022-a9a7-44a7-9f7f-b9cc664fc399"
+      }
+    ],
+    "images": { "binding": "IMAGES" }
   }
   // Deliberately omitted: routes, workers_dev, preview_urls (custom domains already exist on this Worker; do not let
   // wrangler change them).

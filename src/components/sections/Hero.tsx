@@ -4,14 +4,9 @@ import { useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ChevronDown, ShieldCheck } from 'lucide-react';
 import { buttonVariants, cn, flex, spacing } from '@/design';
-import { adminFetch, extractAdminErrorMessage } from '@/lib/admin/adminFetch';
-import { useEditMode } from '@/components/EditModeProvider';
-import InlineEditableText from '@/components/InlineEditableText';
-import type { SiteContentSettings } from '@/types/admin';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useMousePosition } from '@/hooks/useMousePosition';
 import { useMagnetic } from '@/hooks/useMagnetic';
@@ -28,8 +23,6 @@ const HeroShaderBackground = dynamic(() => import('./HeroShaderBackground'), { s
 
 // Dimmed white sparks: idle drift, spiral away from a moving pointer. Client-only canvas.
 const HeroParticles = dynamic(() => import('./HeroParticles'), { ssr: false });
-
-type EditableHeroField = Extract<keyof SiteContentSettings, 'heroHeadline' | 'heroSubheadline' | 'heroCtaLabel' | 'promoBannerText'>;
 
 interface HeroProps {
   headline?: string;
@@ -55,23 +48,11 @@ export default function Hero({
   promoBannerText,
 }: HeroProps) {
   const prefersReducedMotion = useReducedMotion();
-  const router = useRouter();
-  const { editModeOn } = useEditMode();
   const sectionRef = useRef<HTMLElement>(null);
   const mouse = useMousePosition(sectionRef);
   const magneticCtaRef = useMagnetic<HTMLAnchorElement>();
   // Scroll parallax on the backdrop / orbs / content layers (data-parallax). Off under reduced motion.
   useScrollParallax(sectionRef, !prefersReducedMotion);
-
-  async function saveField(field: EditableHeroField, value: string) {
-    const response = await adminFetch('/api/admin/content', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ [field]: value }),
-    });
-    if (!response.ok) throw new Error(await extractAdminErrorMessage(response, 'Unable to save.'));
-    router.refresh();
-  }
 
   return (
     <section ref={sectionRef} className="relative min-h-[calc(100svh-5rem)] overflow-hidden">
@@ -143,11 +124,7 @@ export default function Hero({
 
       {promoBannerEnabled && promoBannerText && (
         <div className="relative bg-accent-primary px-4 py-2 text-center text-caption font-body font-semibold text-bg-primary">
-          <InlineEditableText
-            value={promoBannerText}
-            onSave={(v) => saveField('promoBannerText', v)}
-            className="text-caption font-body font-semibold text-bg-primary"
-          />
+          {promoBannerText}
         </div>
       )}
       <div data-parallax="-0.12" className={cn(spacing.containerPadding, 'relative mx-auto grid min-h-[calc(100svh-5rem)] max-w-[1440px] grid-cols-1 items-center gap-12 py-20 tablet:py-24 desktop:grid-cols-[1.1fr_0.9fr] desktop:py-24')}>
@@ -158,39 +135,23 @@ export default function Hero({
           </HeroRevealItem>
 
           <HeroRevealItem>
-            <InlineEditableText
-              as="h1"
-              value={headline}
-              onSave={(v) => saveField('heroHeadline', v)}
-              multiline
-              className="mt-7 max-w-5xl text-[clamp(3.2rem,8vw,7rem)] font-heading font-bold leading-none text-neutral-white"
-            />
+            <h1 className="mt-7 max-w-5xl text-[clamp(3.2rem,8vw,7rem)] font-heading font-bold leading-none text-neutral-white">
+              {headline}
+            </h1>
           </HeroRevealItem>
 
           <HeroRevealItem>
-            <InlineEditableText
-              as="p"
-              value={subheadline}
-              onSave={(v) => saveField('heroSubheadline', v)}
-              multiline
-              className="mt-7 max-w-xl text-body-lg font-body leading-8 text-neutral-silver"
-            />
+            <p className="mt-7 max-w-xl text-body-lg font-body leading-8 text-neutral-silver">{subheadline}</p>
           </HeroRevealItem>
 
           <HeroRevealItem className="mt-10 flex flex-col gap-4 tablet:flex-row">
-            {editModeOn ? (
-              <span className={cn(buttonVariants.primary, 'inline-flex items-center justify-center rounded-full px-8 py-4 text-body-md')}>
-                <InlineEditableText value={ctaLabel} onSave={(v) => saveField('heroCtaLabel', v)} className="text-body-md" />
-              </span>
-            ) : (
-              <Link
-                ref={magneticCtaRef}
-                href="/shop"
-                className={cn(buttonVariants.primary, 'inline-flex items-center justify-center rounded-full px-8 py-4 text-body-md will-change-transform')}
-              >
-                {ctaLabel}
-              </Link>
-            )}
+            <Link
+              ref={magneticCtaRef}
+              href="/shop"
+              className={cn(buttonVariants.primary, 'inline-flex items-center justify-center rounded-full px-8 py-4 text-body-md will-change-transform')}
+            >
+              {ctaLabel}
+            </Link>
             <Link
               href="/sustainability"
               className={cn(buttonVariants.ghost, 'inline-flex items-center justify-center rounded-full px-8 py-4 text-body-md')}

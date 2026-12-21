@@ -16,6 +16,11 @@ export function requireStripeConfigured(): { stripe: Stripe; response: null } | 
     return { stripe: null, response: NextResponse.json({ error: 'Payments are not configured yet.' }, { status: 503 }) };
   }
 
+  if (secretKey.startsWith('pk_')) {
+    console.error('[stripe] STRIPE_SECRET_KEY holds a publishable key (pk_…). Replace it with the secret key (sk_…) from Stripe → Developers → API keys.');
+    return { stripe: null, response: NextResponse.json({ error: "Online card payment isn't available right now. No charge was made. Please contact us to complete your order." }, { status: 503 }) };
+  }
+
   // Fetch transport keeps Checkout calls working on the OpenNext Cloudflare
   // Worker, where Node's http client is not the runtime's network stack.
   if (!client) {

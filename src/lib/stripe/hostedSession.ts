@@ -59,17 +59,32 @@ export async function openHostedCheckout(input: {
     };
   }
 
-  const session = await input.stripe.checkout.sessions.create({
-    mode: 'payment',
-    line_items: input.lineItems,
-    success_url: `${input.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${input.origin}/checkout/cancel`,
-    billing_address_collection: 'auto',
-    ...(input.collectShipping ? { shipping_address_collection: { allowed_countries: ['US'] } } : {}),
-    ...(input.customerEmail ? { customer_email: input.customerEmail } : {}),
-    metadata: input.metadata,
-    integration_identifier: integrationIdentifier(input.flow),
-  });
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await input.stripe.checkout.sessions.create({
+      mode: 'payment',
+      line_items: input.lineItems,
+      success_url: `${input.origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${input.origin}/checkout/cancel`,
+      billing_address_collection: 'auto',
+      ...(input.collectShipping ? { shipping_address_collection: { allowed_countries: ['US'] } } : {}),
+      ...(input.customerEmail ? { customer_email: input.customerEmail } : {}),
+      metadata: input.metadata,
+      integration_identifier: integrationIdentifier(input.flow),
+    });
+  } catch (error) {
+    console.error(`[stripe checkout] Stripe refused the Checkout Session: ${describeStripeError(error)}`);
+    return {
+      ok: false,
+      response: stripeJson(
+        {
+          error: "We couldn't open the secure payment page. No charge was made. Please try again, or contact us to complete your order.",
+          code: 'stripe_error',
+        },
+        502
+      ),
+    };
+  }
 
   if (!session.url) {
     await input.stripe.checkout.sessions.expire(session.id).catch(() => undefined);
@@ -99,4 +114,23 @@ export async function openHostedCheckout(input: {
   }
 
   return { ok: true, url: session.url, id: session.id };
+}
+
+/**
+ * One line naming why Stripe refused a call: its error type, code, HTTP status,
+ * request id and message. Stripe masks API keys in its own messages, and any
+ * key-shaped text is masked again here, so this is safe to log.
+ */
+export function describeStripeError(error: unknown): string {
+  if (!error || typeof error !== 'object') return String(error);
+  const e = error as { type?: unknown; code?: unknown; statusCode?: unknown; requestId?: unknown; param?: unknown; message?: unknown };
+  const parts = [
+    e.type && `type=${String(e.type)}`,
+    e.code && `code=${String(e.code)}`,
+    e.statusCode && `status=${String(e.statusCode)}`,
+    e.param && `param=${String(e.param)}`,
+    e.requestId && `request=${String(e.requestId)}`,
+    e.message && `message=${String(e.message)}`,
+  ].filter(Boolean);
+  return parts.join(' ').replace(/\b(sk|rk|pk)_(live|test)_[A-Za-z0-9*]+/g, '$1_$2_[masked]');
 }

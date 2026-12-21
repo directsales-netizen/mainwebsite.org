@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { auth, type ConfiguredOAuthProvider } from '@/lib/auth/config';
+import { auth } from '@/lib/auth/config';
+import { decideOAuthCompletion } from '@/lib/auth/oauthCompletion';
 import { findOrCreateVerifiedCustomerAccount } from '@/lib/customer/store';
 import { signCustomerSession, CUSTOMER_SESSION_COOKIE, CUSTOMER_SESSION_TTL_SECONDS } from '@/lib/customer/session';
 import { addCustomerRecord } from '@/lib/admin/customers';
@@ -10,37 +11,29 @@ import { safeInternalPath } from '@/lib/security/safeRedirect';
 export const runtime = 'nodejs';
 
 /**
- * Where every OAuth provider's callbackUrl points (see SocialLoginButtons).
+ * Where the Google OAuth callbackUrl points (see SocialLoginButtons).
  * Auth.js has already exchanged the provider's code for an email and name
- * by the time this runs. Google sign-in is accepted only when that login
- * carried email_verified. This route then hands off into the app session
- * — see src/lib/auth/config.ts.
+ * by the time this runs. The provider is read from the Auth.js session
+ * (signed JWT), not from the ?provider= query parameter, and Google
+ * sign-in is accepted only when that login carried email_verified === true.
+ * This route then hands off into the app session — see src/lib/auth/config.ts.
  */
 export async function GET(request: NextRequest) {
   const origin = new URL(request.url).origin;
   const from = request.nextUrl.searchParams.get('from');
-  const provider = request.nextUrl.searchParams.get('provider') as ConfiguredOAuthProvider | null;
 
   const oauthSession = await auth();
-  const email = oauthSession?.user?.email;
-  if (!email) {
+  const decision = decideOAuthCompletion(oauthSession);
+  if (!decision.ok) {
     return NextResponse.redirect(`${origin}/login?error=oauth`);
   }
-  // Google must present email_verified. A missing flag (older session, or a
-  // query param that claims Google without a verified Google login) fails closed.
-  if ((provider ?? 'google') === 'google' && oauthSession.googleEmailVerified !== true) {
-    return NextResponse.redirect(`${origin}/login?error=oauth`);
-  }
-  const name = oauthSession.user?.name ?? email.split('@')[0];
+  const { email, provider } = decision;
+  const name = oauthSession?.user?.name ?? email.split('@')[0];
 
   let account;
   let created: boolean;
   try {
-    const result = await findOrCreateVerifiedCustomerAccount({
-      email,
-      name,
-      provider: provider ?? 'google',
-    });
+    const result = await findOrCreateVerifiedCustomerAccount({ email, name, provider });
     account = result.account;
     created = result.created;
   } catch (error) {

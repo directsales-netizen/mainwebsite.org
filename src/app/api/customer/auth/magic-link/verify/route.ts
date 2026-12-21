@@ -14,7 +14,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=expired-link`);
   }
 
-  const claim = consumeMagicLinkToken(token);
+  let claim;
+  try {
+    claim = await consumeMagicLinkToken(token);
+  } catch {
+    claim = null;
+  }
   if (!claim) {
     return NextResponse.redirect(`${origin}/login?error=expired-link`);
   }

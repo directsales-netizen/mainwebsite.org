@@ -1,29 +1,16 @@
-import { randomUUID } from 'node:crypto';
-import { globalSingleton } from '@/lib/globalStore';
+import { consumeCustomerToken, storeCustomerToken } from '@/lib/customer/authTokens';
 
 // Shorter TTL than email-verification tokens (24h) since redeeming this one
 // grants a live session directly rather than just flipping a flag.
 const TOKEN_TTL_MS = 15 * 60 * 1000;
 
-interface TokenEntry {
-  email: string;
-  name: string;
-  expiresAt: number;
+/** Creates a 15-minute magic-link token, persisted in D1 (BOOKING_DB) when available. */
+export async function createMagicLinkToken(email: string, name: string): Promise<string> {
+  return storeCustomerToken('magic_link', { email, name, ttlMs: TOKEN_TTL_MS });
 }
 
-const TOKENS = globalSingleton('customerMagicLinkTokens', (): Map<string, TokenEntry> => new Map());
-
-export function createMagicLinkToken(email: string, name: string): string {
-  const token = randomUUID();
-  TOKENS.set(token, { email: email.trim().toLowerCase(), name, expiresAt: Date.now() + TOKEN_TTL_MS });
-  return token;
-}
-
-/** One-time use — consumes (deletes) the token if valid. */
-export function consumeMagicLinkToken(token: string): { email: string; name: string } | null {
-  const entry = TOKENS.get(token);
-  if (!entry) return null;
-  TOKENS.delete(token);
-  if (entry.expiresAt < Date.now()) return null;
-  return { email: entry.email, name: entry.name };
+/** One-time use — consumes the token if valid. */
+export async function consumeMagicLinkToken(token: string): Promise<{ email: string; name: string } | null> {
+  const entry = await consumeCustomerToken('magic_link', token);
+  return entry ? { email: entry.email, name: entry.name ?? '' } : null;
 }

@@ -3,6 +3,7 @@ import { createMagicLinkToken } from '@/lib/customer/magicLink';
 import { sendMagicLinkEmail } from '@/lib/email/resend';
 import { createRateLimiter } from '@/lib/security/rateLimit';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
+import { DurableStoreUnavailable } from '@/lib/durable/errors';
 
 export const runtime = 'nodejs';
 
@@ -27,7 +28,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'A valid email is required.' }, { status: 400 });
   }
 
-  const token = createMagicLinkToken(email, body.name?.trim() ?? '');
+  let token: string;
+  try {
+    token = await createMagicLinkToken(email, body.name?.trim() ?? '');
+  } catch (error) {
+    if (error instanceof DurableStoreUnavailable) {
+      return NextResponse.json({ error: 'Email sign-in is not available yet. Please use a password instead.' }, { status: 503 });
+    }
+    throw error;
+  }
   const origin = new URL(request.url).origin;
   const result = await sendMagicLinkEmail(email, token, origin);
 

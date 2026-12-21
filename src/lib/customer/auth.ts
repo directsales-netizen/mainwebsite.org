@@ -1,5 +1,5 @@
 import { hashPassword, verifyPasswordHash } from '@/lib/security/password';
-import { createCustomerAccount, findCustomerAccountByEmail } from './store';
+import { createCustomerAccount, findCustomerAccountByEmail, CustomerEmailTakenError } from './store';
 import type { CustomerAccount } from '@/types/customer';
 
 export type RegisterResult =
@@ -10,8 +10,14 @@ export async function registerCustomer(email: string, password: string, name: st
   const existing = await findCustomerAccountByEmail(email);
   if (existing) return { ok: false, error: 'email-taken' };
 
-  const account = await createCustomerAccount({ email, name, passwordHash: hashPassword(password) });
-  return { ok: true, account };
+  try {
+    const account = await createCustomerAccount({ email, name, passwordHash: hashPassword(password) });
+    return { ok: true, account };
+  } catch (error) {
+    // Concurrent registration for the same email lost the insert race.
+    if (error instanceof CustomerEmailTakenError) return { ok: false, error: 'email-taken' };
+    throw error;
+  }
 }
 
 export async function authenticateCustomer(email: string, password: string): Promise<CustomerAccount | null> {

@@ -4,14 +4,15 @@ import { getConfiguredOAuthProviders } from '@/lib/auth/config';
 import SocialLoginButtons from '@/components/auth/SocialLoginButtons';
 import EmailMagicLinkForm from '@/components/auth/EmailMagicLinkForm';
 import LoginForm from './LoginForm';
+import LoginErrorBanner from '@/components/auth/LoginErrorBanner';
 
 export const metadata: Metadata = {
   title: 'Log In — Premium TechNoir',
   description: 'Log in to your Premium TechNoir account.',
 };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
-  const { from } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ from?: string; error?: string | string[] }> }) {
+  const { from, error } = await searchParams;
   const providers = getConfiguredOAuthProviders();
 
   return (
@@ -20,6 +21,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <p className="mt-2 text-body-md font-body text-neutral-light-gray">
         Access your order history, saved addresses, and rewards.
       </p>
+
+      <LoginErrorBanner error={error} />
 
       <div className="mt-8 flex flex-col gap-5">
         <SocialLoginButtons providers={providers} from={from} />

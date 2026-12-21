@@ -53,11 +53,18 @@ export async function POST(request: NextRequest) {
     findOrCreateLoyaltyMember(email, name),
   ]);
 
-  const token = createVerificationToken(email);
-  const origin = new URL(request.url).origin;
-  const emailResult = await sendVerificationEmail(email, token, origin);
-  if (!emailResult.sent) {
-    console.warn(`[register] verification email not sent to ${email}: ${emailResult.reason}`);
+  // Verification is informational only, so a token-storage or email failure
+  // must never fail a registration whose account was already created.
+  try {
+    const token = await createVerificationToken(email);
+    const origin = new URL(request.url).origin;
+    const emailResult = await sendVerificationEmail(email, token, origin);
+    if (!emailResult.sent) {
+      console.warn(`[register] verification email not sent to ${email}: ${emailResult.reason}`);
+    }
+
+  } catch (error) {
+    console.warn('[register] verification token not created: ' + (error instanceof Error ? error.name : 'unknown error'));
   }
 
   const sessionToken = await signCustomerSession(result.account.email);

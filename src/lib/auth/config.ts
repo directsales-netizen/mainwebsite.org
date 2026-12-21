@@ -1,12 +1,11 @@
 
 import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
-import Apple from 'next-auth/providers/apple';
-import MicrosoftEntraID from 'next-auth/providers/microsoft-entra-id';
 import { isGoogleEmailVerified } from '@/lib/auth/googleEmail';
 
 /**
- * "Continue with Google/Apple/Microsoft" on /login and /register. Auth.js is
+ * "Continue with Google" on /login and /register. Only free Google OAuth is
+ * offered; Apple and Microsoft sign-in are not enabled. Auth.js is
  * used purely as the OAuth handshake engine here — it never becomes this
  * app's session system. After a provider redirects back, the signIn
  * callback below hands off to src/app/api/customer/auth/oauth-complete,
@@ -29,25 +28,6 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
   );
 }
 
-if (process.env.APPLE_CLIENT_ID && process.env.APPLE_CLIENT_SECRET) {
-  providers.push(
-    Apple({ clientId: process.env.APPLE_CLIENT_ID, clientSecret: process.env.APPLE_CLIENT_SECRET })
-  );
-}
-
-if (process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET) {
-  providers.push(
-    MicrosoftEntraID({
-      clientId: process.env.MICROSOFT_CLIENT_ID,
-      clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
-      // 'common' accepts both personal Microsoft accounts and work/school
-      // accounts, matching what a storefront "Sign in with Microsoft"
-      // button implies. Set MICROSOFT_TENANT_ID to restrict to one tenant.
-      issuer: `https://login.microsoftonline.com/${process.env.MICROSOFT_TENANT_ID ?? 'common'}/v2.0`,
-    })
-  );
-}
-
 export const { handlers, auth } = NextAuth({
   providers,
   session: { strategy: 'jwt' },
@@ -58,11 +38,15 @@ export const { handlers, auth } = NextAuth({
       return true;
     },
     async jwt({ token, account, profile }) {
+      // Record which provider actually completed the handshake so
+      // oauth-complete never has to trust a ?provider= query parameter.
+      if (account?.provider) token.oauthProvider = account.provider;
       if (account?.provider === 'google') token.googleEmailVerified = isGoogleEmailVerified(profile);
       return token;
     },
     async session({ session, token }) {
       session.googleEmailVerified = token.googleEmailVerified === true;
+      session.oauthProvider = typeof token.oauthProvider === 'string' ? token.oauthProvider : undefined;
       return session;
     },
   },
@@ -73,13 +57,12 @@ export const { handlers, auth } = NextAuth({
   secret: process.env.AUTH_SECRET ?? process.env.SESSION_SECRET,
 });
 
-export type ConfiguredOAuthProvider = 'google' | 'apple' | 'microsoft';
+/** Only free Google OAuth is offered to buyers. */
+export type ConfiguredOAuthProvider = 'google';
 
-/** Server-only — read by /login and /register to decide which buttons render enabled vs. disabled. */
+/** Server-only — read by /login and /register to decide whether the Google button renders enabled vs. disabled. */
 export function getConfiguredOAuthProviders(): Record<ConfiguredOAuthProvider, boolean> {
   return {
     google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    apple: Boolean(process.env.APPLE_CLIENT_ID && process.env.APPLE_CLIENT_SECRET),
-    microsoft: Boolean(process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET),
   };
 }

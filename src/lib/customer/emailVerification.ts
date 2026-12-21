@@ -1,26 +1,14 @@
-import { randomUUID } from 'node:crypto';
-import { globalSingleton } from '@/lib/globalStore';
+import { consumeCustomerToken, storeCustomerToken } from '@/lib/customer/authTokens';
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
-interface TokenEntry {
-  email: string;
-  expiresAt: number;
+/** Creates a 24-hour email-verification token, persisted in D1 (BOOKING_DB) when available. */
+export async function createVerificationToken(email: string): Promise<string> {
+  return storeCustomerToken('email_verification', { email, ttlMs: TOKEN_TTL_MS });
 }
 
-const TOKENS = globalSingleton('customerVerificationTokens', (): Map<string, TokenEntry> => new Map());
-
-export function createVerificationToken(email: string): string {
-  const token = randomUUID();
-  TOKENS.set(token, { email: email.trim().toLowerCase(), expiresAt: Date.now() + TOKEN_TTL_MS });
-  return token;
-}
-
-/** One-time use — consumes (deletes) the token if valid, returns the associated email. */
-export function consumeVerificationToken(token: string): string | null {
-  const entry = TOKENS.get(token);
-  if (!entry) return null;
-  TOKENS.delete(token);
-  if (entry.expiresAt < Date.now()) return null;
-  return entry.email;
+/** One-time use — consumes the token if valid, returns the associated email. */
+export async function consumeVerificationToken(token: string): Promise<string | null> {
+  const entry = await consumeCustomerToken('email_verification', token);
+  return entry ? entry.email : null;
 }

@@ -1,6 +1,8 @@
 import type { OrderSummary } from '@/types/chat';
 import type { AdminOrderSummary, PaymentProvider, ShippingAddress, ReturnStatus, WarrantyStatus } from '@/types/admin';
 import type { ReviewStatus, RiskLevel } from '@/types/fraud';
+import { resolveStore, type StoreId } from '@/types/store';
+import type { FulfillmentType, ShippingOptionId } from '@/lib/clearbloom/fulfillment';
 import { globalSingleton, globalBox } from '@/lib/globalStore';
 import { redis, isRedisConfigured } from '@/lib/redis';
 import { DurableStoreUnavailable, memoryFallbackAllowed } from '@/lib/durable/errors';
@@ -43,6 +45,10 @@ export interface OrderRecord extends OrderSummary {
   warrantyStatus: WarrantyStatus;
   /** Set after stock/rewards/email side effects run, so a webhook retry does not run them twice. */
   sideEffectsApplied?: boolean;
+  store?: StoreId;
+  fulfillmentType?: FulfillmentType;
+  shippingOption?: ShippingOptionId;
+  containsLiveFish?: boolean;
 }
 
 function toAdminSummary(order: OrderRecord): AdminOrderSummary {
@@ -68,6 +74,10 @@ function toAdminSummary(order: OrderRecord): AdminOrderSummary {
     internalNotes: order.internalNotes,
     returnStatus: order.returnStatus,
     warrantyStatus: order.warrantyStatus,
+    store: resolveStore(order.store),
+    fulfillmentType: order.fulfillmentType ?? 'shipping',
+    shippingOption: order.shippingOption,
+    containsLiveFish: order.containsLiveFish,
   };
 }
 
@@ -99,6 +109,8 @@ const SEED_ORDERS: Omit<OrderRecord, 'reviewStatus' | 'returnStatus' | 'warranty
     email: 'priya.r@example.com',
     shippingAddress: { line1: '300 N Michigan Ave', city: 'Chicago', state: 'IL', zip: '60601' },
     status: 'processing',
+    store: 'technoir',
+    fulfillmentType: 'shipping',
     items: [{ title: 'iPad Air (5th Gen)', price: 429 }],
     placedDate: '2026-07-05',
     estimatedDelivery: '2026-07-12',
@@ -116,6 +128,68 @@ const SEED_ORDERS: Omit<OrderRecord, 'reviewStatus' | 'returnStatus' | 'warranty
     estimatedDelivery: '2026-07-07',
     trackingNumber: '772819200145',
     carrier: 'FedEx',
+  },
+  {
+    id: 'CB-SAMPLE-1001',
+    email: 'sample.clearbloom@example.com',
+    name: 'SAMPLE ClearBloom order',
+    shippingAddress: { line1: 'SAMPLE address', city: 'Hialeah', state: 'FL', zip: '33010' },
+    status: 'processing',
+    store: 'clearbloom',
+    fulfillmentType: 'local_delivery',
+    containsLiveFish: true,
+    items: [{ title: 'SAMPLE — Betta, male, single (placeholder)', price: 0, quantity: 1, productId: 'cb-fish-betta-male' }],
+    placedDate: '2026-12-20',
+    estimatedDelivery: '2026-12-22',
+    customerNotes: 'SAMPLE order for the shipping dashboard. Not a real customer purchase.',
+  },
+  {
+    id: 'CB-SAMPLE-1002',
+    email: 'sample.clearbloom@example.com',
+    name: 'SAMPLE ClearBloom order',
+    shippingAddress: { line1: 'SAMPLE address', city: 'Miami', state: 'FL', zip: '33130' },
+    status: 'out-for-delivery',
+    store: 'clearbloom',
+    fulfillmentType: 'local_delivery',
+    containsLiveFish: false,
+    items: [{ title: 'SAMPLE — Amazon sword (placeholder)', price: 0, quantity: 1, productId: 'cb-plant-amazon-sword' }],
+    placedDate: '2026-12-21',
+    estimatedDelivery: '2026-12-22',
+    customerNotes: 'SAMPLE order for the shipping dashboard. Not a real customer purchase.',
+  },
+  {
+    id: 'CB-SAMPLE-1003',
+    email: 'sample.clearbloom@example.com',
+    name: 'SAMPLE ClearBloom order',
+    shippingAddress: { line1: 'SAMPLE address', city: 'Orlando', state: 'FL', zip: '32801' },
+    status: 'shipped',
+    store: 'clearbloom',
+    fulfillmentType: 'shipping',
+    shippingOption: 'live-overnight',
+    containsLiveFish: true,
+    items: [{ title: 'SAMPLE — Guppy, male, single (placeholder)', price: 0, quantity: 1, productId: 'cb-fish-guppy-male' }],
+    placedDate: '2026-12-18',
+    estimatedDelivery: '2026-12-20',
+    trackingNumber: 'SAMPLE-TRACKING',
+    carrier: 'SAMPLE carrier',
+    customerNotes: 'SAMPLE order for the shipping dashboard. Not a real customer purchase.',
+  },
+  {
+    id: 'CB-SAMPLE-1004',
+    email: 'sample.clearbloom@example.com',
+    name: 'SAMPLE ClearBloom order',
+    shippingAddress: { line1: 'SAMPLE address', city: 'Tampa', state: 'FL', zip: '33602' },
+    status: 'delivered',
+    store: 'clearbloom',
+    fulfillmentType: 'shipping',
+    shippingOption: 'standard',
+    containsLiveFish: false,
+    items: [{ title: 'SAMPLE — Driftwood decoration (placeholder)', price: 0, quantity: 1, productId: 'cb-decor-driftwood' }],
+    placedDate: '2026-12-10',
+    estimatedDelivery: '2026-12-16',
+    trackingNumber: 'SAMPLE-TRACKING-2',
+    carrier: 'SAMPLE carrier',
+    customerNotes: 'SAMPLE order for the shipping dashboard. Not a real customer purchase.',
   },
 ];
 
@@ -137,17 +211,21 @@ function orderProviderKey(providerReference: string): string {
   return `orders:by-provider:${providerReference}`;
 }
 
-async function allocateOrderId(): Promise<string> {
+async function allocateOrderId(store: StoreId = 'technoir'): Promise<string> {
+  const prefix = store === 'clearbloom' ? 'CB' : 'PTN';
   if (!isRedisConfigured()) {
     const d1 = await getCheckoutD1();
-    if (d1) return d1AllocateOrderId(d1);
+    if (d1) {
+      const allocated = await d1AllocateOrderId(d1);
+      return store === 'clearbloom' ? allocated.replace(/^PTN-/, 'CB-') : allocated;
+    }
   }
   if (isRedisConfigured()) {
     await redis.set('orders:nextId', 48599, { nx: true });
     const n = await redis.incr('orders:nextId');
-    return `PTN-${n}`;
+    return `${prefix}-${n}`;
   }
-  return `PTN-${nextOrderIdBox.current++}`;
+  return `${prefix}-${nextOrderIdBox.current++}`;
 }
 
 async function readStoredOrders(): Promise<OrderRecord[]> {
@@ -237,6 +315,10 @@ function toCustomerSummary(order: OrderRecord): OrderSummary {
     estimatedDelivery: order.estimatedDelivery,
     trackingNumber: order.trackingNumber,
     carrier: order.carrier,
+    store: resolveStore(order.store),
+    fulfillmentType: order.fulfillmentType ?? 'shipping',
+    shippingOption: order.shippingOption,
+    containsLiveFish: order.containsLiveFish,
   };
 }
 
@@ -255,6 +337,10 @@ export async function createOrder(input: {
   clientIp?: string;
   sourceInquiryId?: string;
   customerNotes?: string;
+  store?: StoreId;
+  fulfillmentType?: FulfillmentType;
+  shippingOption?: ShippingOptionId;
+  containsLiveFish?: boolean;
 }): Promise<OrderSummary & { alreadyExisted: boolean }> {
   if (input.providerReference) {
     const existing = await findRecordByProvider(input.providerReference);
@@ -265,8 +351,9 @@ export async function createOrder(input: {
   const estimated = new Date(placed);
   estimated.setDate(estimated.getDate() + 7);
 
+  const store = resolveStore(input.store);
   const record: OrderRecord = {
-    id: await allocateOrderId(),
+    id: await allocateOrderId(store),
     email: input.email,
     name: input.name,
     shippingAddress: input.shippingAddress,
@@ -285,6 +372,10 @@ export async function createOrder(input: {
     customerNotes: input.customerNotes,
     returnStatus: 'none',
     warrantyStatus: 'none',
+    store,
+    fulfillmentType: input.fulfillmentType ?? 'shipping',
+    shippingOption: input.shippingOption,
+    containsLiveFish: input.containsLiveFish,
   };
   await saveOrder(record);
   return { ...toCustomerSummary(record), alreadyExisted: false };

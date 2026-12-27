@@ -1,5 +1,7 @@
 import type { ChatRole, OrderSummary } from './chat';
 import type { ReviewStatus, RiskLevel } from './fraud';
+import type { StoreId } from './store';
+import type { FulfillmentType, ShippingOptionId } from '@/lib/clearbloom/fulfillment';
 
 export type PaymentProvider = 'stripe' | 'paypal' | 'paysafe';
 
@@ -33,6 +35,10 @@ export interface AdminOrderSummary extends OrderSummary {
   internalNotes?: string;
   returnStatus: ReturnStatus;
   warrantyStatus: WarrantyStatus;
+  store?: StoreId;
+  fulfillmentType?: FulfillmentType;
+  shippingOption?: ShippingOptionId;
+  containsLiveFish?: boolean;
 }
 
 export interface ActivityLogEntry {

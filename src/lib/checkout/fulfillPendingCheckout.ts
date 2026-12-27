@@ -107,6 +107,10 @@ export async function fulfillPendingCheckout(pending: PendingCheckout, providerR
     riskReasons: risk.reasons,
     clientIp: pending.clientIp,
     customerNotes: pending.notes,
+    store: pending.store,
+    fulfillmentType: pending.fulfillmentType,
+    shippingOption: pending.shippingOption,
+    containsLiveFish: pending.containsLiveFish,
   });
 
   if (order.alreadyExisted) {

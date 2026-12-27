@@ -8,6 +8,8 @@ import {
   d1DeletePendingCheckout,
 } from '@/lib/checkout/d1CheckoutStore';
 import type { PaymentProvider } from '@/types/admin';
+import type { StoreId } from '@/types/store';
+import type { FulfillmentType, ShippingOptionId } from '@/lib/clearbloom/fulfillment';
 
 export interface PendingCheckoutItem {
   productId: string;
@@ -48,6 +50,10 @@ export interface PendingCheckout {
   /** Captured once at checkout-creation time — carried through to the order record for the fraud review queue. */
   clientIp?: string;
   phone?: string;
+  store?: StoreId;
+  fulfillmentType?: FulfillmentType;
+  shippingOption?: ShippingOptionId;
+  containsLiveFish?: boolean;
 }
 
 /**

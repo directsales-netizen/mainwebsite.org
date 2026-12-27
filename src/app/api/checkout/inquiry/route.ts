@@ -7,6 +7,8 @@ import { createPurchaseInquiry } from '@/lib/checkout/inquiries';
 import { dispatchInquirySubmittedNotification } from '@/lib/checkout/notifyInquiry';
 import { createRateLimiter } from '@/lib/security/rateLimit';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
+import { resolveStore } from '@/types/store';
+import { validateFulfillment } from '@/lib/clearbloom/fulfillment';
 
 export const runtime = 'nodejs';
 
@@ -21,6 +23,9 @@ interface InquiryRequestBody {
   /** Guest checkout only — see resolveIdentity in prepareCheckout.ts for the equivalent logic on the direct-checkout path. */
   email?: string;
   name?: string;
+  store?: string;
+  fulfillmentType?: string;
+  shippingOption?: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -81,9 +86,21 @@ export async function POST(request: NextRequest) {
     name = guestName;
   }
 
-  const validation = await validateCartItems(items);
+  const store = resolveStore(body.store);
+  const validation = await validateCartItems(items, { store, rejectSample: store === 'clearbloom' });
   if (!validation.ok) {
     return NextResponse.json({ error: validation.error }, { status: validation.status });
+  }
+
+  const fulfillment = validateFulfillment({
+    store,
+    fulfillmentType: body.fulfillmentType,
+    shippingOption: body.shippingOption,
+    zip: body.shippingAddress.zip,
+    containsLiveFish: validation.containsLiveFish,
+  });
+  if (!fulfillment.ok) {
+    return NextResponse.json({ error: fulfillment.error }, { status: 400 });
   }
 
   const inquiry = await createPurchaseInquiry({

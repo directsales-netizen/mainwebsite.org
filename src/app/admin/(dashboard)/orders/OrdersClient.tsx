@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { adminFetch, extractAdminErrorMessage } from '@/lib/admin/adminFetch';
 import { useRouter } from 'next/navigation';
 import type { AdminOrderSummary, PaymentProvider, PaymentStatus } from '@/types/admin';
+import { STORE_LABELS, resolveStore, type StoreId } from '@/types/store';
+import { FULFILLMENT_LABELS } from '@/lib/clearbloom/fulfillment';
 import type { DisputeRecord } from '@/types/fraud';
 import type { OrderSummary } from '@/types/chat';
 import { accessibility, buttonVariants, cardVariants, cn, inputVariants } from '@/design';
@@ -23,6 +25,7 @@ export default function OrdersClient({ initialOrders, disputes }: { initialOrder
   const [statusFilter, setStatusFilter] = useState<OrderSummary['status'] | 'all'>('all');
   const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | 'all'>('all');
   const [providerFilter, setProviderFilter] = useState<PaymentProvider | 'all'>('all');
+  const [storeFilter, setStoreFilter] = useState<StoreId | 'all'>('all');
 
   async function updateStatus(order: AdminOrderSummary, status: OrderSummary['status']) {
     setError(null);
@@ -52,9 +55,10 @@ export default function OrdersClient({ initialOrders, disputes }: { initialOrder
         if (statusFilter !== 'all' && o.status !== statusFilter) return false;
         if (paymentFilter !== 'all' && getPaymentStatus(o, disputes) !== paymentFilter) return false;
         if (providerFilter !== 'all' && o.paymentProvider !== providerFilter) return false;
+        if (storeFilter !== 'all' && resolveStore(o.store) !== storeFilter) return false;
         return true;
       }),
-    [orders, disputes, statusFilter, paymentFilter, providerFilter]
+    [orders, disputes, statusFilter, paymentFilter, providerFilter, storeFilter]
   );
 
   const analytics = useMemo(() => {
@@ -80,6 +84,21 @@ export default function OrdersClient({ initialOrders, disputes }: { initialOrder
       ),
     },
     { key: 'email', header: 'Customer', render: (o) => <span className="text-neutral-silver">{o.email}</span> },
+    {
+      key: 'store',
+      header: 'Store',
+      sortValue: (o) => resolveStore(o.store),
+      render: (o) => <span className="text-neutral-silver">{STORE_LABELS[resolveStore(o.store)]}</span>,
+    },
+    {
+      key: 'fulfillment',
+      header: 'Fulfillment',
+      render: (o) => (
+        <span className="text-neutral-silver">
+          {o.fulfillmentType ? FULFILLMENT_LABELS[o.fulfillmentType] : 'Shipping'}
+        </span>
+      ),
+    },
     {
       key: 'items',
       header: 'Items',
@@ -158,6 +177,11 @@ export default function OrdersClient({ initialOrders, disputes }: { initialOrder
           {(Object.keys(PAYMENT_STATUS_LABEL) as PaymentStatus[]).map((s) => (
             <option key={s} value={s}>{PAYMENT_STATUS_LABEL[s]}</option>
           ))}
+        </select>
+        <select value={storeFilter} onChange={(e) => setStoreFilter(e.target.value as typeof storeFilter)} className={`${inputVariants.base} w-auto`} aria-label="Filter by store">
+          <option value="all">All stores</option>
+          <option value="technoir">Premium TechNoir</option>
+          <option value="clearbloom">ClearBloom Aquatics</option>
         </select>
         <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value as typeof providerFilter)} className={`${inputVariants.base} w-auto`} aria-label="Filter by payment provider">
           <option value="all">All providers</option>

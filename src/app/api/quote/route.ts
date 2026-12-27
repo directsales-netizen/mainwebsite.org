@@ -48,6 +48,9 @@ export async function POST(request: NextRequest) {
   for (const item of parsed.value.items) {
     const product = await getProductById(item.productId);
     if (!product) return NextResponse.json({ error: `Product ${item.productId} not found.` }, { status: 400 });
+    if ((product.store ?? 'technoir') !== 'technoir') {
+      return NextResponse.json({ error: `${product.title} is not sold in this store.` }, { status: 400 });
+    }
     // Out-of-stock (or short-stock) items are accepted and labelled as availability requests.
     lines.push({
       productId: product.id,

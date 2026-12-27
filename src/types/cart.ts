@@ -1,4 +1,5 @@
-import type { ProductCategory, ProductGrade, StockAvailability } from './product';
+import type { CatalogCategory, FishSex, ProductGrade, SaleUnit, StockAvailability } from './product';
+import type { StoreId } from './store';
 
 /**
  * `price` here is a display cache only, populated from the PublicProduct at
@@ -19,5 +20,10 @@ export interface CartItem {
   quantity: number;
   availability: StockAvailability;
   grade: ProductGrade;
-  category: ProductCategory;
+  category: CatalogCategory;
+  store?: StoreId;
+  liveAnimal?: boolean;
+  sample?: boolean;
+  fishSex?: FishSex;
+  saleUnit?: SaleUnit;
 }

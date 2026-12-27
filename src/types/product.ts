@@ -1,3 +1,5 @@
+import type { StoreId } from './store';
+
 export type ProductGrade = 'A' | 'B' | 'C' | 'D';
 
 export type ProductCategory =
@@ -8,6 +10,14 @@ export type ProductCategory =
   | 'Windows PCs'
   | 'Accessories';
 
+export type ClearBloomCategory = 'Plants' | 'Fish' | 'Decorations';
+
+export type CatalogCategory = ProductCategory | ClearBloomCategory;
+
+export type FishSex = 'male' | 'female' | 'unspecified';
+export type SaleUnit = 'single' | 'bundle';
+export type FishSpecies = 'guppy' | 'koi-goldfish' | 'betta';
+
 export const PRODUCT_CATEGORIES: ProductCategory[] = [
   'MacBooks',
   'iMacs',
@@ -16,6 +26,8 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
   'Windows PCs',
   'Accessories',
 ];
+
+export const CLEARBLOOM_CATEGORIES: ClearBloomCategory[] = ['Plants', 'Fish', 'Decorations'];
 
 export const PRODUCT_GRADE_LABELS: Record<ProductGrade, string> = {
   A: 'Grade A · Like New',
@@ -37,7 +49,7 @@ export interface Product {
   id: string;
   slug: string;
   title: string;
-  category: ProductCategory;
+  category: CatalogCategory;
   grade: ProductGrade;
   price: number;
   originalPrice?: number;
@@ -48,6 +60,16 @@ export interface Product {
   popularity: number;
   stock: number;
   lowStockThreshold: number;
+  /** Defaults to technoir when omitted so existing catalog rows stay tagged. */
+  store?: StoreId;
+  aquaticCategory?: ClearBloomCategory;
+  fishSpecies?: FishSpecies;
+  fishSex?: FishSex;
+  saleUnit?: SaleUnit;
+  liveAnimal?: boolean;
+  /** SAMPLE / placeholder listing — not a real product. */
+  sample?: boolean;
+  description?: string;
 }
 
 export type StockAvailability = 'in-stock' | 'low-stock' | 'out-of-stock';
@@ -62,7 +84,8 @@ export type PublicProduct = Omit<Product, 'stock' | 'lowStockThreshold'> & {
 };
 
 export interface ProductFilters {
-  category?: ProductCategory;
+  category?: CatalogCategory;
+  aquaticCategory?: ClearBloomCategory;
   grade?: ProductGrade;
   priceMin?: number;
   priceMax?: number;
@@ -70,4 +93,8 @@ export interface ProductFilters {
   search?: string;
   sort?: ProductSortOption;
   page?: number;
+  /** Defaults to technoir so the existing shop, search, and chat stay on TechNoir inventory. */
+  store?: StoreId;
+  fishSex?: FishSex;
+  saleUnit?: SaleUnit;
 }

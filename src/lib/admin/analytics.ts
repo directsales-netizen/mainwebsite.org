@@ -64,9 +64,10 @@ export async function getAnalyticsOverview(): Promise<AnalyticsOverview> {
   const visitorSeries = generateSeries(3, DAYS, 620, 180).map((v) => Math.max(0, v));
   const conversionSeries = generateSeries(4, DAYS, 3.2, 0.8).map((v) => Math.max(0.5, Math.round(v * 10) / 10));
 
-  const products = await getAllProductsAdmin();
+  const products = (await getAllProductsAdmin()).filter((product) => (product.store ?? 'technoir') === 'technoir');
   const byCategory = new Map<ProductCategory, number>();
   for (const product of products) {
+    if (product.category === 'Plants' || product.category === 'Fish' || product.category === 'Decorations') continue;
     const demandProxy = Math.max(1, Math.round(product.popularity / 8));
     byCategory.set(product.category, (byCategory.get(product.category) ?? 0) + product.price * demandProxy);
   }

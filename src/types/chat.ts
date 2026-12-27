@@ -1,4 +1,6 @@
 import type { PublicProduct } from './product';
+import type { StoreId } from './store';
+import type { FulfillmentType, ShippingOptionId } from '@/lib/clearbloom/fulfillment';
 
 export type ChatRole = 'user' | 'assistant';
 
@@ -10,6 +12,10 @@ export interface OrderSummary {
   estimatedDelivery: string;
   trackingNumber?: string;
   carrier?: string;
+  store?: StoreId;
+  fulfillmentType?: FulfillmentType;
+  shippingOption?: ShippingOptionId;
+  containsLiveFish?: boolean;
 }
 
 export type AppointmentStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';

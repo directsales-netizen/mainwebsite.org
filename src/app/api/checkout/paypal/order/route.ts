@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   const configured = requirePayPalConfigured();
   if (!configured.ok) return configured.response;
 
-  const { email, name, items: verifiedItems, subtotal, notes, phone, shippingAddress, clientIp } = prepared;
+  const { email, name, items: verifiedItems, subtotal, notes, phone, shippingAddress, clientIp, store, fulfillmentType, shippingOption, containsLiveFish } = prepared;
 
   try {
     const order = await createPayPalOrder({ amount: subtotal, shippingAddress });
@@ -38,6 +38,10 @@ export async function POST(request: NextRequest) {
         paymentProvider: 'paypal',
         clientIp,
         phone,
+        store,
+        fulfillmentType,
+        shippingOption,
+        containsLiveFish,
       });
     } catch (stashError) {
       console.error('[paypal] Failed to store the pending checkout:', stashError);

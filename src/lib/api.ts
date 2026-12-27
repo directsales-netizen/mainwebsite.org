@@ -1,4 +1,16 @@
-import type { Product, ProductCategory, ProductFilters, ProductGrade, PublicProduct } from '@/types/product';
+import type {
+  CatalogCategory,
+  ClearBloomCategory,
+  FishSex,
+  FishSpecies,
+  Product,
+  ProductFilters,
+  ProductGrade,
+  PublicProduct,
+  SaleUnit,
+} from '@/types/product';
+import { resolveStore, type StoreId } from '@/types/store';
+import { CLEARBLOOM_SAMPLE_PRODUCTS, CLEARBLOOM_SAMPLE_STOCK } from '@/lib/clearbloom/catalog';
 import type { Testimonial } from '@/types/testimonial';
 import { globalBox, globalSingleton } from '@/lib/globalStore';
 import { redis, isRedisConfigured } from '@/lib/redis';
@@ -71,7 +83,10 @@ const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 // Stored via globalSingleton/globalBox (see src/lib/globalStore.ts) so
 // admin API route writes are visible to page reads within the same process.
 const STOCK_KEY = 'catalog:stock';
-const stockOverrides = globalSingleton('stockOverrides', () => new Map<string, number>(Object.entries(REAL_INVENTORY_STOCK)));
+const stockOverrides = globalSingleton(
+  'stockOverrides',
+  () => new Map<string, number>([...Object.entries(REAL_INVENTORY_STOCK), ...Object.entries(CLEARBLOOM_SAMPLE_STOCK)])
+);
 const lowStockThresholdOverrides = globalSingleton('lowStockThresholdOverrides', () => new Map<string, number>());
 const productOverrides = globalSingleton('productOverrides', () => new Map<string, Partial<ProductRecord>>());
 const createdProducts = globalSingleton('createdProducts', (): ProductRecord[] => []);
@@ -87,7 +102,7 @@ function deriveDefaultStock(record: ProductRecord): number {
 }
 
 async function loadStockMap(): Promise<Map<string, number>> {
-  const map = new Map<string, number>(Object.entries(REAL_INVENTORY_STOCK));
+  const map = new Map<string, number>([...Object.entries(REAL_INVENTORY_STOCK), ...Object.entries(CLEARBLOOM_SAMPLE_STOCK)]);
   if (isRedisConfigured()) {
     const stored = await redis.hgetall<Record<string, number | string>>(STOCK_KEY);
     if (stored) {
@@ -119,6 +134,7 @@ function withStock(record: ProductRecord, stocks: Map<string, number>): Product 
   const merged = overrides ? { ...record, ...overrides } : record;
   return {
     ...merged,
+    store: resolveStore(merged.store),
     imageUrl: merged.imageUrl ?? PRODUCT_IMAGE_URLS[record.id],
     stock: stocks.get(record.id) ?? deriveDefaultStock(record),
     lowStockThreshold: lowStockThresholdOverrides.get(record.id) ?? DEFAULT_LOW_STOCK_THRESHOLD,
@@ -126,7 +142,13 @@ function withStock(record: ProductRecord, stocks: Map<string, number>): Product 
 }
 
 function allRecords(): ProductRecord[] {
-  return [...ALL_PRODUCTS, ...createdProducts].filter((record) => !deletedProductIds.has(record.id));
+  return [...ALL_PRODUCTS, ...CLEARBLOOM_SAMPLE_PRODUCTS, ...createdProducts].filter(
+    (record) => !deletedProductIds.has(record.id)
+  );
+}
+
+function recordStore(record: { store?: StoreId }): StoreId {
+  return resolveStore(record.store);
 }
 
 /**
@@ -191,6 +213,7 @@ export async function getProducts(filters: ProductFilters = {}): Promise<{
 }> {
   const {
     category,
+    aquaticCategory,
     grade,
     priceMin,
     priceMax,
@@ -198,12 +221,20 @@ export async function getProducts(filters: ProductFilters = {}): Promise<{
     search,
     sort = 'newest',
     page: requestedPage,
+    store = 'technoir',
+    fishSex,
+    saleUnit,
   } = filters;
 
-  let results = allRecords();
+  let results = allRecords().filter((product) => recordStore(product) === store);
 
   if (category) results = results.filter((product) => product.category === category);
-  if (grade) results = results.filter((product) => product.grade === grade);
+  if (aquaticCategory) {
+    results = results.filter((product) => (product.aquaticCategory ?? product.category) === aquaticCategory);
+  }
+  if (fishSex) results = results.filter((product) => product.fishSex === fishSex);
+  if (saleUnit) results = results.filter((product) => product.saleUnit === saleUnit);
+  if (grade && store === 'technoir') results = results.filter((product) => product.grade === grade);
   if (priceMin !== undefined) results = results.filter((product) => product.price >= priceMin);
   if (priceMax !== undefined) results = results.filter((product) => product.price <= priceMax);
   if (discounted) {
@@ -246,12 +277,20 @@ export async function getProducts(filters: ProductFilters = {}): Promise<{
 
 export interface ProductInput {
   title: string;
-  category: ProductCategory;
+  category: CatalogCategory;
   grade: ProductGrade;
   price: number;
   originalPrice?: number;
   stock: number;
   lowStockThreshold?: number;
+  store?: StoreId;
+  aquaticCategory?: ClearBloomCategory;
+  fishSpecies?: FishSpecies;
+  fishSex?: FishSex;
+  saleUnit?: SaleUnit;
+  liveAnimal?: boolean;
+  sample?: boolean;
+  description?: string;
 }
 
 function slugify(title: string): string {
@@ -272,9 +311,17 @@ export async function getProductById(id: string): Promise<Product | null> {
   return withStock(record, await loadStockMap());
 }
 
-export async function getAllProductsAdmin(): Promise<Product[]> {
+export async function getProductBySlug(slug: string, store: StoreId = 'technoir'): Promise<PublicProduct | null> {
+  const record = allRecords().find((product) => product.slug === slug && recordStore(product) === store);
+  if (!record) return null;
+  return toPublicProduct(withStock(record, await loadStockMap()));
+}
+
+export async function getAllProductsAdmin(store?: StoreId): Promise<Product[]> {
   const stocks = await loadStockMap();
-  return allRecords().map((record) => withStock(record, stocks));
+  return allRecords()
+    .filter((record) => (store ? recordStore(record) === store : true))
+    .map((record) => withStock(record, stocks));
 }
 
 export async function getLowStockProducts(): Promise<Product[]> {
@@ -286,8 +333,9 @@ export async function getLowStockProducts(): Promise<Product[]> {
 
 export async function createProduct(input: ProductInput): Promise<Product> {
   const id = String(nextProductIdBox.current++);
+  const store = resolveStore(input.store);
   const record: ProductRecord = {
-    id,
+    id: store === 'clearbloom' ? `cb-${id}` : id,
     slug: `${slugify(input.title)}-${id}`,
     title: input.title,
     category: input.category,
@@ -295,13 +343,21 @@ export async function createProduct(input: ProductInput): Promise<Product> {
     price: input.price,
     originalPrice: input.originalPrice,
     imageAlt: input.title,
-    imageColor: 'from-accent-primary/30 to-bg-tertiary',
+    imageColor: store === 'clearbloom' ? 'from-emerald-800/50 to-emerald-950' : 'from-accent-primary/30 to-bg-tertiary',
     dateAdded: new Date().toISOString().slice(0, 10),
     popularity: 0,
+    store,
+    aquaticCategory: input.aquaticCategory,
+    fishSpecies: input.fishSpecies,
+    fishSex: input.fishSex,
+    saleUnit: input.saleUnit,
+    liveAnimal: input.liveAnimal,
+    sample: input.sample,
+    description: input.description,
   };
-  await writeStock(id, input.stock);
+  await writeStock(record.id, input.stock);
   createdProducts.push(record);
-  if (input.lowStockThreshold !== undefined) lowStockThresholdOverrides.set(id, input.lowStockThreshold);
+  if (input.lowStockThreshold !== undefined) lowStockThresholdOverrides.set(record.id, input.lowStockThreshold);
   return withStock(record, await loadStockMap());
 }
 

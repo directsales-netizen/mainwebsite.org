@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   const prepared = await prepareDirectCheckout(request, body);
   if (!prepared.ok) return prepared.response;
 
-  const { email, name, items, subtotal, notes, phone, shippingAddress, clientIp } = prepared;
+  const { email, name, items, subtotal, notes, phone, shippingAddress, clientIp, store, fulfillmentType, shippingOption, containsLiveFish } = prepared;
   const amount = Math.round(subtotal * 100);
   if (amount <= 0) {
     return NextResponse.json({ error: 'Order total must be greater than zero.' }, { status: 400 });
@@ -48,6 +48,10 @@ export async function POST(request: NextRequest) {
     paymentProvider: 'paysafe',
     clientIp,
     phone,
+    store,
+    fulfillmentType,
+    shippingOption,
+    containsLiveFish,
   });
 
   return NextResponse.json({

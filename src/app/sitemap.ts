@@ -29,6 +29,8 @@ const STATIC_PAGES: Entry[] = [
   { path: '/returns-policy', priority: 0.2, changeFrequency: 'yearly' },
   { path: '/warranty-policy', priority: 0.2, changeFrequency: 'yearly' },
   { path: '/accessibility', priority: 0.2, changeFrequency: 'yearly' },
+  { path: '/clearbloom', priority: 0.8, changeFrequency: 'weekly' },
+  { path: '/clearbloom/shop', priority: 0.8, changeFrequency: 'daily' },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

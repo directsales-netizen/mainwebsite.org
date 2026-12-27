@@ -11,6 +11,8 @@ import { recordAttempt } from '@/lib/fraud/velocity';
 import { fingerprintCheckout, recordCheckoutFingerprint } from '@/lib/fraud/duplicateDetection';
 import type { CustomerAccount } from '@/types/customer';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
+import { resolveStore, type StoreId } from '@/types/store';
+import { validateFulfillment, type FulfillmentType, type ShippingOptionId } from '@/lib/clearbloom/fulfillment';
 
 const checkoutLimiter = createRateLimiter(10, 10 * 60 * 1000);
 
@@ -26,6 +28,9 @@ export interface CheckoutRequestBody {
   shippingAddress?: { line1: string; line2?: string; city: string; state: string; zip: string };
   notes?: string;
   phone?: string;
+  store?: StoreId;
+  fulfillmentType?: FulfillmentType;
+  shippingOption?: ShippingOptionId;
 }
 
 export type PrepareCheckoutResult =
@@ -41,6 +46,10 @@ export type PrepareCheckoutResult =
       phone?: string;
       shippingAddress: NonNullable<CheckoutRequestBody['shippingAddress']>;
       clientIp: string;
+      store: StoreId;
+      fulfillmentType: FulfillmentType;
+      shippingOption?: ShippingOptionId;
+      containsLiveFish: boolean;
     }
   | { ok: false; response: NextResponse };
 
@@ -109,9 +118,21 @@ export async function prepareDirectCheckout(request: NextRequest, body: Checkout
   // --- The entire tamper-prevention mechanism lives here: every
   // price/title/stock check comes from a fresh server-side catalog lookup,
   // never from anything the client sent. ---
-  const validation = await validateCartItems(items);
+  const store = resolveStore(body.store);
+  const validation = await validateCartItems(items, { store, rejectSample: store === 'clearbloom' });
   if (!validation.ok) {
     return { ok: false, response: NextResponse.json({ error: validation.error }, { status: validation.status }) };
+  }
+
+  const fulfillment = validateFulfillment({
+    store,
+    fulfillmentType: body.fulfillmentType,
+    shippingOption: body.shippingOption,
+    zip: body.shippingAddress.zip,
+    containsLiveFish: validation.containsLiveFish,
+  });
+  if (!fulfillment.ok) {
+    return { ok: false, response: NextResponse.json({ error: fulfillment.error }, { status: 400 }) };
   }
 
   // Recorded on every attempt (not just successful payments) so velocity
@@ -133,6 +154,10 @@ export async function prepareDirectCheckout(request: NextRequest, body: Checkout
     phone: body.phone?.trim().slice(0, 30) || undefined,
     shippingAddress: body.shippingAddress,
     clientIp: ip,
+    store: fulfillment.store,
+    fulfillmentType: fulfillment.fulfillmentType,
+    shippingOption: fulfillment.shippingOption,
+    containsLiveFish: validation.containsLiveFish,
   };
 }
 

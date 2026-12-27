@@ -9,6 +9,7 @@ import { ADDRESS_COLLECTED_AT_CHECKOUT, checkoutOrigin, openHostedCheckout } fro
 import { catalogUnitAmountCents } from '@/lib/stripe/money';
 import type { PendingCheckout } from '@/lib/checkout/pendingCheckouts';
 import { isLiveStripeCheckoutEnabled } from '@/lib/stripe/mode';
+import { validateFulfillment } from '@/lib/clearbloom/fulfillment';
 
 export const runtime = 'nodejs';
 
@@ -30,6 +31,9 @@ interface CheckoutBody {
     state?: unknown;
     zip?: unknown;
   };
+  store?: unknown;
+  fulfillmentType?: unknown;
+  shippingOption?: unknown;
 }
 
 /**
@@ -53,7 +57,8 @@ export async function POST(request: NextRequest) {
     productId: typeof item.productId === 'string' ? item.productId : '',
     quantity: typeof item.quantity === 'number' ? item.quantity : Number.NaN,
   }));
-  const validation = await validateCartItems(requested);
+  const store = body.store === 'clearbloom' ? 'clearbloom' : 'technoir';
+  const validation = await validateCartItems(requested, { store, rejectSample: store === 'clearbloom' });
   if (!validation.ok) {
     return stripeJson({ error: validation.error, code: 'invalid_cart' }, validation.status);
   }
@@ -89,6 +94,16 @@ export async function POST(request: NextRequest) {
   if (!identity.ok) return identity.response;
 
   const shipping = readShipping(body.shippingAddress);
+  const fulfillment = validateFulfillment({
+    store,
+    fulfillmentType: body.fulfillmentType,
+    shippingOption: body.shippingOption,
+    zip: shipping?.zip,
+    containsLiveFish: validation.containsLiveFish,
+  });
+  if (!fulfillment.ok) {
+    return stripeJson({ error: fulfillment.error, code: 'invalid_fulfillment' }, 400);
+  }
   const { stripe, response } = requireStripeConfigured();
   if (!stripe) return response;
 
@@ -103,6 +118,10 @@ export async function POST(request: NextRequest) {
     createdAt: new Date().toISOString(),
     paymentProvider: 'stripe',
     clientIp: guard.ip,
+    store: fulfillment.store,
+    fulfillmentType: fulfillment.fulfillmentType,
+    shippingOption: fulfillment.shippingOption,
+    containsLiveFish: validation.containsLiveFish,
   };
 
   const opened = await openHostedCheckout({

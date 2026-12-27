@@ -3,8 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CartItem } from '@/types/cart';
 import type { PublicProduct } from '@/types/product';
-
-const STORAGE_KEY = 'ptn_cart';
+import { cartStorageKey, resolveStore, type StoreId } from '@/lib/stores';
 
 interface CartContextValue {
   items: CartItem[];
@@ -15,11 +14,21 @@ interface CartContextValue {
   subtotal: number;
   count: number;
   ordersPaused: boolean;
+  store: StoreId;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-export function CartProvider({ children, ordersPaused = false }: { children: ReactNode; ordersPaused?: boolean }) {
+export function CartProvider({
+  children,
+  ordersPaused = false,
+  store = 'technoir',
+}: {
+  children: ReactNode;
+  ordersPaused?: boolean;
+  store?: StoreId;
+}) {
+  const storageKey = cartStorageKey(store);
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
@@ -27,23 +36,27 @@ export function CartProvider({ children, ordersPaused = false }: { children: Rea
   // SSR/client markup mismatch (the server always renders an empty cart).
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey);
       // Hydration must happen after mount so the server and first client render both start empty.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setItems(JSON.parse(raw));
+      if (raw) {
+        const parsed = JSON.parse(raw) as CartItem[];
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setItems(parsed.filter((item) => resolveStore(item.store) === store));
+      }
     } catch {
       // Corrupt/inaccessible storage — start with an empty cart.
     }
     setHydrated(true);
-  }, []);
+  }, [storageKey, store]);
 
   useEffect(() => {
     if (!hydrated) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items, hydrated]);
+    localStorage.setItem(storageKey, JSON.stringify(items));
+  }, [items, hydrated, storageKey]);
 
   function addItem(product: PublicProduct, quantity = 1) {
     if (ordersPaused) return;
+    if (resolveStore(product.store) !== store) return;
     setItems((prev) => {
       const existing = prev.find((item) => item.productId === product.id);
       if (existing) {
@@ -63,6 +76,11 @@ export function CartProvider({ children, ordersPaused = false }: { children: Rea
           availability: product.availability,
           grade: product.grade,
           category: product.category,
+          store: resolveStore(product.store),
+          liveAnimal: product.liveAnimal,
+          sample: product.sample,
+          fishSex: product.fishSex,
+          saleUnit: product.saleUnit,
         },
       ];
     });
@@ -85,8 +103,8 @@ export function CartProvider({ children, ordersPaused = false }: { children: Rea
   const count = useMemo(() => items.reduce((sum, item) => sum + item.quantity, 0), [items]);
 
   const value = useMemo(
-    () => ({ items, addItem, removeItem, setQuantity, clear, subtotal, count, ordersPaused }),
-    [items, subtotal, count, ordersPaused]
+    () => ({ items, addItem, removeItem, setQuantity, clear, subtotal, count, ordersPaused, store }),
+    [items, subtotal, count, ordersPaused, store]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

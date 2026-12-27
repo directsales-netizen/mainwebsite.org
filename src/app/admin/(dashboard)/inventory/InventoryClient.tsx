@@ -54,7 +54,7 @@ export default function InventoryClient({ initialProducts }: { initialProducts: 
     setEditingId(product.id);
     setForm({
       title: product.title,
-      category: product.category,
+      category: product.category as ProductCategory,
       grade: product.grade,
       price: String(product.price),
       originalPrice: product.originalPrice ? String(product.originalPrice) : '',

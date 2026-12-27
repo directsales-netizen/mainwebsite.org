@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   const prepared = await prepareDirectCheckout(request, body);
   if (!prepared.ok) return prepared.response;
 
-  const { email, name, account, items: verifiedItems, subtotal, notes, phone, shippingAddress, clientIp } = prepared;
+  const { email, name, account, items: verifiedItems, subtotal, notes, phone, shippingAddress, clientIp, store, fulfillmentType, shippingOption, containsLiveFish } = prepared;
 
   const { stripe, response } = requireStripeConfigured();
   if (!stripe) return response;
@@ -60,6 +60,10 @@ export async function POST(request: NextRequest) {
       paymentProvider: 'stripe',
       clientIp,
       phone,
+      store,
+      fulfillmentType,
+      shippingOption,
+      containsLiveFish,
     });
   } catch (error) {
     console.error('[checkout] Failed to store the pending checkout; cancelling the PaymentIntent:', error);

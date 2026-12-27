@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-md')}>
       <h1 className="text-h2 font-heading font-bold text-neutral-white">Log In</h1>
       <p className="mt-2 text-body-md font-body text-neutral-light-gray">
-        Access your order history, saved addresses, and rewards.
+        Sign in to request quotes, track orders, and manage saved addresses. Email and password accounts are free.
       </p>
 
       <LoginErrorBanner error={error} />

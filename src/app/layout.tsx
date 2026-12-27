@@ -18,9 +18,9 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'Premium TechNoir — Premium Technology. Smarter Value. Sustainable Impact.',
+  title: 'Premium TechNoir — Procurement and Government Supply',
   description:
-    'Shop professionally tested, responsibly sourced refurbished MacBooks, iPhones, iPads, and more — backed by honest grading and a 30-day warranty.',
+    'Premium TechNoir LLC in Hialeah, Florida supplies government and institutional buyers. Request a quote for drug-screening supplies, lab supplies, teaching specimens, and general supplies.',
   openGraph: { siteName: 'Premium TechNoir', type: 'website', locale: 'en_US' },
   twitter: { card: 'summary_large_image' },
 };

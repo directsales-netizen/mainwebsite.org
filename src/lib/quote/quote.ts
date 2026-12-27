@@ -4,18 +4,23 @@
  * Pure + dependency-injected; no real email is sent from here.
  *
  * Handlers (env QUOTE_HANDLER):
- *   d1            (default when Cloudflare D1 is bound) stores the quote
+ *   d1            default when Cloudflare D1 is bound. Stores the quote
  *                 durably in the `quote_requests` table and returns stored: true.
+ *                 An unset QUOTE_HANDLER uses this path whenever D1 is available.
  *   request-queue stores a 'quote' VisitorRequest via the existing
  *                 createVisitorRequest and fires the existing notification.
  *   stub          validates and returns a reference; stores and sends NOTHING.
- *                 Safe for local dev/test when no durable store is bound.
+ *                 Local/dev only. Production refuses stub when D1 is bound,
+ *                 and refuses stub entirely in production.
  */
+
+import { getCatalogItem } from '@/lib/procurement/catalog';
 
 export const SUPPORT_EMAIL_DEFAULT = 'directsales@premiumtechnoir.org';
 
 export interface QuoteItemInput {
-  productId: string;
+  productId?: string;
+  catalogItemId?: string;
   quantity: number;
 }
 
@@ -24,6 +29,10 @@ export interface QuoteInput {
   email: string;
   phone?: string;
   notes?: string;
+  organization?: string;
+  solicitationNumber?: string;
+  deliveryLocation?: string;
+  neededBy?: string;
   items: QuoteItemInput[];
 }
 
@@ -31,11 +40,14 @@ export type QuoteValidation = { ok: true; value: QuoteInput } | { ok: false; err
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function clip(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
 export function validateQuoteInput(body: unknown): QuoteValidation {
   if (!body || typeof body !== 'object') return { ok: false, error: 'Invalid request.' };
   const b = body as Record<string, unknown>;
 
-  // Honeypot: real users never fill this hidden field.
   if (typeof b.website === 'string' && b.website.trim() !== '') return { ok: false, error: 'Invalid request.' };
 
   const name = typeof b.name === 'string' ? b.name.trim() : '';
@@ -44,19 +56,33 @@ export function validateQuoteInput(body: unknown): QuoteValidation {
   const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
   if (!EMAIL_PATTERN.test(email) || email.length > 254) return { ok: false, error: 'A valid email address is required.' };
 
-  const phone = typeof b.phone === 'string' ? b.phone.trim().slice(0, 30) : '';
-  const notes = typeof b.notes === 'string' ? b.notes.trim().slice(0, 1000) : '';
+  const phone = clip(b.phone, 30);
+  const notes = clip(b.notes, 2000);
+  const organization = clip(b.organization, 160);
+  const solicitationNumber = clip(b.solicitationNumber, 80);
+  const deliveryLocation = clip(b.deliveryLocation, 240);
+  const neededBy = clip(b.neededBy, 40);
 
-  if (!Array.isArray(b.items) || b.items.length === 0) return { ok: false, error: 'Your cart is empty.' };
+  if (!Array.isArray(b.items) || b.items.length === 0) return { ok: false, error: 'Add at least one item.' };
   if (b.items.length > 50) return { ok: false, error: 'Too many line items.' };
 
-  const merged = new Map<string, number>();
+  const merged = new Map<string, QuoteItemInput>();
   for (const raw of b.items) {
     const item = raw as Record<string, unknown> | null;
-    const id = item && typeof item.productId === 'string' ? item.productId.trim() : '';
+    const productId = item && typeof item.productId === 'string' ? item.productId.trim() : '';
+    const catalogItemId = item && typeof item.catalogItemId === 'string' ? item.catalogItemId.trim() : '';
     const qty = item && typeof item.quantity === 'number' ? item.quantity : NaN;
-    if (id === '' || !Number.isInteger(qty) || qty < 1 || qty > 99) return { ok: false, error: 'Invalid line item.' };
-    merged.set(id, Math.min(99, (merged.get(id) ?? 0) + qty));
+    const maxQty = catalogItemId ? 10000 : 99;
+    if ((!productId && !catalogItemId) || !Number.isInteger(qty) || qty < 1 || qty > maxQty) {
+      return { ok: false, error: 'Invalid line item.' };
+    }
+    if (catalogItemId && !getCatalogItem(catalogItemId)) {
+      return { ok: false, error: 'Unknown catalog item.' };
+    }
+    const key = catalogItemId ? `catalog:${catalogItemId}` : `product:${productId}`;
+    const existing = merged.get(key);
+    const nextQty = Math.min(maxQty, (existing?.quantity ?? 0) + qty);
+    merged.set(key, catalogItemId ? { catalogItemId, quantity: nextQty } : { productId, quantity: nextQty });
   }
 
   return {
@@ -66,17 +92,21 @@ export function validateQuoteInput(body: unknown): QuoteValidation {
       email,
       phone: phone || undefined,
       notes: notes || undefined,
-      items: [...merged.entries()].map(([productId, quantity]) => ({ productId, quantity })),
+      organization: organization || undefined,
+      solicitationNumber: solicitationNumber || undefined,
+      deliveryLocation: deliveryLocation || undefined,
+      neededBy: neededBy || undefined,
+      items: [...merged.values()],
     },
   };
 }
 
 export interface QuoteLine {
   productId?: string;
+  catalogItemId?: string;
   title: string;
   price: number;
   quantity: number;
-  /** True when the requested quantity is not currently in stock: the line is an availability request, not a purchase. */
   availabilityRequest?: boolean;
 }
 
@@ -86,24 +116,35 @@ export function quoteSubtotalCents(lines: QuoteLine[]): number {
   return lines.reduce((sum, l) => sum + Math.round(l.price * 100) * l.quantity, 0);
 }
 
-/** Plain-text cart summary (used in the staff message and the mailto body). */
 export function formatQuoteLines(lines: QuoteLine[]): string {
-  const rows = lines.map(
-    (l) =>
-      `- ${l.quantity} x ${l.title} @ ${money(Math.round(l.price * 100))} = ${money(Math.round(l.price * 100) * l.quantity)}${l.availabilityRequest ? ' [availability request]' : ''}`
-  );
+  const priced = lines.some((l) => l.price > 0);
+  const rows = lines.map((l) => {
+    if (!priced || l.catalogItemId) {
+      return `- ${l.quantity} x ${l.title} (price on quote)`;
+    }
+    return `- ${l.quantity} x ${l.title} @ ${money(Math.round(l.price * 100))} = ${money(Math.round(l.price * 100) * l.quantity)}${l.availabilityRequest ? ' [availability request]' : ''}`;
+  });
+  if (!priced) return rows.join('\n');
   const totalCents = quoteSubtotalCents(lines);
   return `${rows.join('\n')}\nEstimated subtotal: ${money(totalCents)} (confirmed on quote)`;
 }
 
-export function formatQuoteMessage(input: Pick<QuoteInput, 'notes'>, lines: QuoteLine[]): string {
-  const header = lines.some((l) => l.availabilityRequest)
-    ? 'Quote request from the website cart (includes availability request items: not currently in stock).'
-    : 'Quote request from the website cart.';
-  return `${header}\n\n${formatQuoteLines(lines)}${input.notes ? `\n\nCustomer notes: ${input.notes}` : ''}`;
+export function formatQuoteMessage(input: Pick<QuoteInput, 'notes' | 'organization' | 'solicitationNumber' | 'deliveryLocation' | 'neededBy'>, lines: QuoteLine[]): string {
+  const catalogOnly = lines.every((l) => Boolean(l.catalogItemId) || l.price === 0);
+  const header = catalogOnly
+    ? 'Procurement quote request from the website.'
+    : lines.some((l) => l.availabilityRequest)
+      ? 'Quote request from the website cart (includes availability request items: not currently in stock).'
+      : 'Quote request from the website cart.';
+  const extras = [
+    input.organization ? `Organization: ${input.organization}` : null,
+    input.solicitationNumber ? `Solicitation: ${input.solicitationNumber}` : null,
+    input.deliveryLocation ? `Delivery location: ${input.deliveryLocation}` : null,
+    input.neededBy ? `Needed by: ${input.neededBy}` : null,
+  ].filter(Boolean);
+  return `${header}\n\n${formatQuoteLines(lines)}${extras.length ? `\n\n${extras.join('\n')}` : ''}${input.notes ? `\n\nCustomer notes: ${input.notes}` : ''}`;
 }
 
-/** Client-usable: opens the customer's own mail app; needs no backend and sends nothing by itself. */
 export function buildMailtoLink(lines: QuoteLine[], supportEmail = SUPPORT_EMAIL_DEFAULT): string {
   const subject = 'Quote request from premiumtechnoir.org cart';
   const body = `Hello,\n\nI would like a quote for:\n\n${formatQuoteLines(lines)}\n\nThank you.`;
@@ -112,19 +153,13 @@ export function buildMailtoLink(lines: QuoteLine[], supportEmail = SUPPORT_EMAIL
 
 export type QuoteHandlerMode = 'd1' | 'request-queue' | 'stub';
 
-/**
- * Whether a quote can be accepted in this environment.
- * - `d1` requires a bound Cloudflare D1 database.
- * - `request-queue` requires durable storage (Redis) in production.
- * - `stub` always works (it makes no delivery claim).
- */
 export function quoteStorageReady(
   mode: QuoteHandlerMode,
   env: { production: boolean; durableStorage: boolean; d1Available?: boolean }
 ): boolean {
   if (mode === 'd1') return Boolean(env.d1Available);
   if (mode === 'request-queue') return !env.production || env.durableStorage;
-  return true;
+  return !env.production;
 }
 
 export function resolveQuoteHandlerMode(
@@ -132,10 +167,14 @@ export function resolveQuoteHandlerMode(
   options: { d1Available?: boolean } = {}
 ): QuoteHandlerMode {
   const normalized = (value ?? '').trim().toLowerCase();
+  if (options.d1Available) {
+    if (normalized === 'request-queue') return 'request-queue';
+    return 'd1';
+  }
   if (normalized === 'd1') return 'd1';
   if (normalized === 'request-queue') return 'request-queue';
   if (normalized === 'stub') return 'stub';
-  return options.d1Available ? 'd1' : 'stub';
+  return 'stub';
 }
 
 export interface D1QuoteStoreInput {
@@ -143,6 +182,11 @@ export interface D1QuoteStoreInput {
   email: string;
   phone?: string;
   notes?: string;
+  organization?: string;
+  solicitationNumber?: string;
+  deliveryLocation?: string;
+  neededBy?: string;
+  customerEmail?: string;
   items: QuoteLine[];
   subtotalCents: number;
   message: string;
@@ -151,11 +195,8 @@ export interface D1QuoteStoreInput {
 
 export interface QuoteSubmitDeps {
   mode: QuoteHandlerMode;
-  /** d1 only: persist to Cloudflare D1; returns the stored reference id. */
   storeInD1?: (data: D1QuoteStoreInput) => Promise<{ id: string; reference: string }>;
-  /** request-queue only: persist; returns the new reference id. */
   createRequest?: (data: { name: string; email: string; phone?: string; message: string }) => Promise<{ id: string }>;
-  /** optional staff notification (must not throw). */
   notify?: (request: { id: string }) => Promise<void>;
   randomId?: () => string;
 }
@@ -163,14 +204,14 @@ export interface QuoteSubmitDeps {
 export interface QuoteSubmitResult {
   reference: string;
   mode: QuoteHandlerMode;
-  /** True only when the request was stored durably for staff. False for stub: UI must not claim the team received it. */
   stored: boolean;
 }
 
 export async function submitQuote(
   deps: QuoteSubmitDeps,
   input: QuoteInput,
-  lines: QuoteLine[]
+  lines: QuoteLine[],
+  extras: { customerEmail?: string } = {}
 ): Promise<QuoteSubmitResult> {
   if (deps.mode === 'd1') {
     if (!deps.storeInD1) throw new Error('d1 handler requires storeInD1.');
@@ -179,6 +220,11 @@ export async function submitQuote(
       email: input.email,
       phone: input.phone,
       notes: input.notes,
+      organization: input.organization,
+      solicitationNumber: input.solicitationNumber,
+      deliveryLocation: input.deliveryLocation,
+      neededBy: input.neededBy,
+      customerEmail: extras.customerEmail,
       items: lines,
       subtotalCents: quoteSubtotalCents(lines),
       message: formatQuoteMessage(input, lines),

@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { IMPACT_METRICS, REFURBISHMENT_STEPS } from '@/lib/sustainability';
+import { REFURBISHMENT_STEPS } from '@/lib/sustainability';
 import { PRODUCT_GRADE_DESCRIPTIONS, PRODUCT_GRADE_LABELS, type ProductGrade } from '@/types/product';
 import { buttonVariants, cn, grid, spacing } from '@/design';
 import Fade from '@/components/animations/Fade';
 import GlassCard from '@/components/animations/GlassCard';
 import GlassReveal from '@/components/animations/GlassReveal';
-import ImpactCounter from '@/components/animations/ImpactCounter';
 import ParallaxLayer from '@/components/animations/ParallaxLayer';
 import RefurbishmentPinSection from './RefurbishmentPinSection';
 
@@ -39,13 +38,12 @@ export default function SustainabilityPage() {
           <div className="mx-auto h-full w-full max-w-3xl rounded-full bg-accent-primary/10 blur-[120px]" />
         </ParallaxLayer>
 
-        <div className={cn(grid.threeCol, 'relative')}>
-          {IMPACT_METRICS.map((metric) => (
-            <GlassReveal key={metric.label} className="p-6 text-center">
-              <ImpactCounter value={metric.value} format={metric.format} className="text-h3 font-heading font-bold text-accent-primary" />
-              <p className="mt-2 text-body-sm font-body text-neutral-silver">{metric.label}</p>
-            </GlassReveal>
-          ))}
+        <div className="relative mx-auto max-w-2xl">
+          <GlassReveal className="p-6 text-center">
+            <p className="text-body-md font-body text-neutral-light-gray">
+              Refurbished devices are tested and repaired rather than discarded. Verified impact totals will be published when measured figures are available.
+            </p>
+          </GlassReveal>
         </div>
       </section>
 

@@ -7,7 +7,13 @@ type Entry = { path: string; priority: number; changeFrequency: NonNullable<Meta
 /** Public, indexable pages only — account, checkout, cart, admin and API routes are excluded (see robots.ts). */
 const STATIC_PAGES: Entry[] = [
   { path: '/', priority: 1, changeFrequency: 'weekly' },
-  { path: '/shop', priority: 0.9, changeFrequency: 'daily' },
+  { path: '/capabilities', priority: 0.9, changeFrequency: 'monthly' },
+  { path: '/catalog', priority: 0.9, changeFrequency: 'weekly' },
+  { path: '/how-to-buy', priority: 0.8, changeFrequency: 'monthly' },
+  { path: '/quote', priority: 0.8, changeFrequency: 'monthly' },
+  { path: '/contact', priority: 0.7, changeFrequency: 'yearly' },
+  { path: '/technology', priority: 0.7, changeFrequency: 'weekly' },
+  { path: '/shop', priority: 0.6, changeFrequency: 'daily' },
   { path: '/collections', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/services', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/repairs', priority: 0.8, changeFrequency: 'monthly' },

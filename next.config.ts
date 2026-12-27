@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+initOpenNextCloudflareForDev();
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -54,6 +57,9 @@ const nextConfig: NextConfig = {
         destination: "https://premiumtechnoir.org/:path*",
         permanent: true,
       },
+      { source: "/store", destination: "/technology", permanent: true },
+      { source: "/procurement", destination: "/", permanent: false },
+      { source: "/capabilities/statement", destination: "/capabilities", permanent: false },
     ];
   },
 

@@ -14,6 +14,11 @@ export interface QuoteRequestRecord {
   source: string;
   status: string;
   createdAt: string;
+  organization: string | null;
+  solicitationNumber: string | null;
+  deliveryLocation: string | null;
+  neededBy: string | null;
+  customerEmail: string | null;
 }
 
 interface QuoteRequestRow {
@@ -29,6 +34,11 @@ interface QuoteRequestRow {
   source: string;
   status: string;
   created_at: string;
+  organization?: string | null;
+  solicitation_number?: string | null;
+  delivery_location?: string | null;
+  needed_by?: string | null;
+  customer_email?: string | null;
 }
 
 const QUOTE_SCHEMA_STATEMENTS = [
@@ -44,10 +54,23 @@ const QUOTE_SCHEMA_STATEMENTS = [
     message TEXT NOT NULL,
     source TEXT NOT NULL DEFAULT '/api/quote',
     status TEXT NOT NULL DEFAULT 'pending',
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    organization TEXT,
+    solicitation_number TEXT,
+    delivery_location TEXT,
+    needed_by TEXT,
+    customer_email TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS quote_requests_created_at_idx
     ON quote_requests(created_at DESC)`,
+];
+
+const QUOTE_ALTER_STATEMENTS = [
+  'ALTER TABLE quote_requests ADD COLUMN organization TEXT',
+  'ALTER TABLE quote_requests ADD COLUMN solicitation_number TEXT',
+  'ALTER TABLE quote_requests ADD COLUMN delivery_location TEXT',
+  'ALTER TABLE quote_requests ADD COLUMN needed_by TEXT',
+  'ALTER TABLE quote_requests ADD COLUMN customer_email TEXT',
 ];
 
 const initializedDbs = new WeakSet<D1DatabaseLike>();
@@ -56,6 +79,13 @@ export async function ensureQuoteSchema(db: D1DatabaseLike): Promise<void> {
   if (initializedDbs.has(db)) return;
   for (const statement of QUOTE_SCHEMA_STATEMENTS) {
     await db.prepare(statement).run();
+  }
+  for (const statement of QUOTE_ALTER_STATEMENTS) {
+    try {
+      await db.prepare(statement).run();
+    } catch {
+      // Column already exists on databases created by the earlier schema.
+    }
   }
   initializedDbs.add(db);
 }
@@ -79,6 +109,28 @@ export async function getQuotesD1(): Promise<D1DatabaseLike | null> {
   }
 }
 
+function mapRow(row: QuoteRequestRow): QuoteRequestRecord {
+  return {
+    id: row.id,
+    reference: row.reference_id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    notes: row.notes,
+    items: JSON.parse(row.items_json) as QuoteLine[],
+    subtotalCents: row.subtotal_cents,
+    message: row.message,
+    source: row.source,
+    status: row.status,
+    createdAt: row.created_at,
+    organization: row.organization ?? null,
+    solicitationNumber: row.solicitation_number ?? null,
+    deliveryLocation: row.delivery_location ?? null,
+    neededBy: row.needed_by ?? null,
+    customerEmail: row.customer_email ?? null,
+  };
+}
+
 export async function d1InsertQuoteRequest(
   db: D1DatabaseLike,
   input: D1QuoteStoreInput,
@@ -96,8 +148,9 @@ export async function d1InsertQuoteRequest(
     .prepare(
       `INSERT INTO quote_requests (
         id, reference_id, name, email, phone, notes, items_json,
-        subtotal_cents, message, source, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        subtotal_cents, message, source, status, created_at,
+        organization, solicitation_number, delivery_location, needed_by, customer_email
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       id,
@@ -111,7 +164,12 @@ export async function d1InsertQuoteRequest(
       input.message,
       source,
       status,
-      createdAt
+      createdAt,
+      input.organization ?? null,
+      input.solicitationNumber ?? null,
+      input.deliveryLocation ?? null,
+      input.neededBy ?? null,
+      input.customerEmail ?? null
     )
     .run();
 
@@ -128,6 +186,11 @@ export async function d1InsertQuoteRequest(
     source,
     status,
     createdAt,
+    organization: input.organization ?? null,
+    solicitationNumber: input.solicitationNumber ?? null,
+    deliveryLocation: input.deliveryLocation ?? null,
+    neededBy: input.neededBy ?? null,
+    customerEmail: input.customerEmail ?? null,
   };
 }
 
@@ -137,7 +200,8 @@ export async function d1ListQuoteRequests(db: D1DatabaseLike, limit = 50): Promi
   const { results } = await db
     .prepare(
       `SELECT id, reference_id, name, email, phone, notes, items_json,
-              subtotal_cents, message, source, status, created_at
+              subtotal_cents, message, source, status, created_at,
+              organization, solicitation_number, delivery_location, needed_by, customer_email
        FROM quote_requests
        ORDER BY created_at DESC
        LIMIT ?`
@@ -145,18 +209,5 @@ export async function d1ListQuoteRequests(db: D1DatabaseLike, limit = 50): Promi
     .bind(safeLimit)
     .all<QuoteRequestRow>();
 
-  return results.map((row) => ({
-    id: row.id,
-    reference: row.reference_id,
-    name: row.name,
-    email: row.email,
-    phone: row.phone,
-    notes: row.notes,
-    items: JSON.parse(row.items_json) as QuoteLine[],
-    subtotalCents: row.subtotal_cents,
-    message: row.message,
-    source: row.source,
-    status: row.status,
-    createdAt: row.created_at,
-  }));
+  return results.map(mapRow);
 }

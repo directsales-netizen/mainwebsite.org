@@ -19,7 +19,7 @@ import JsonLd, { breadcrumbJsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = {
   title: 'Capabilities — Premium TechNoir',
   description:
-    'Premium TechNoir LLC capabilities for government and institutional supply: drug-screening supplies, partner-lab screening coordination, lab supplies, teaching specimens, and general supplies.',
+    'Premium TechNoir LLC procurement and supply chain capabilities: drug-screening supplies, partner-lab screening coordination, lab supplies, teaching specimens, and general supplies for businesses, labs, clinics, and institutions.',
   alternates: { canonical: '/capabilities' },
 };
 
@@ -34,9 +34,9 @@ export default function CapabilitiesPage() {
       />
       <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-[1440px]')}>
         <p className="text-label-sm font-body font-semibold uppercase tracking-[0.2em] text-accent-primary">Capabilities</p>
-        <h1 className="mt-3 max-w-3xl text-h1 font-heading font-bold text-neutral-white">Supply for government and institutional buyers</h1>
+        <h1 className="mt-3 max-w-3xl text-h1 font-heading font-bold text-neutral-white">Procurement &amp; Supply Chain capabilities</h1>
         <p className="mt-4 max-w-2xl text-body-lg font-body text-neutral-light-gray">
-          {COMPANY_LEGAL_NAME} is based in {COMPANY_CITY}. We quote and fulfill supply requests to the buyer’s specification and deliver to the designated address.
+          {COMPANY_LEGAL_NAME} is based in {COMPANY_CITY}. We quote and fulfill supply requests for businesses, labs, clinics, and institutions, then deliver to the designated address.
         </p>
 
         <div className="mt-10 grid grid-cols-1 gap-6 tablet:grid-cols-2">
@@ -60,28 +60,20 @@ export default function CapabilitiesPage() {
               <dd className="text-neutral-white">{COMPANY_CITY}</dd>
             </div>
             <div>
-              <dt className="text-neutral-silver">UEI</dt>
-              <dd>Not shown. SAM registration is not active.</dd>
+              <dt className="text-neutral-silver">How to buy</dt>
+              <dd>Written quote, then purchase order or approved payment.</dd>
             </div>
             <div>
-              <dt className="text-neutral-silver">CAGE</dt>
-              <dd>Not issued. Not shown.</dd>
-            </div>
-            <div>
-              <dt className="text-neutral-silver">SBE certification</dt>
-              <dd>Not certified. Not shown as active.</dd>
-            </div>
-            <div>
-              <dt className="text-neutral-silver">Contract vehicles</dt>
-              <dd>None listed. No GSA Schedule is on file.</dd>
+              <dt className="text-neutral-silver">Public agencies</dt>
+              <dd>Public agencies can request quotes too. Registration identifiers are not shown as active.</dd>
             </div>
           </dl>
         </GlassCard>
 
         <GlassCard className="mt-6 overflow-x-auto p-6 tablet:p-8">
-          <h2 className="text-h4 font-heading font-bold text-neutral-white">Proposed NAICS alignment</h2>
+          <h2 className="text-h4 font-heading font-bold text-neutral-white">Supply classifications</h2>
           <p className="mt-3 text-body-sm font-body text-neutral-light-gray">
-            These codes describe the work. They are not presented as an active SAM listing.
+            These NAICS codes describe the supply lines. They are not presented as an active registration listing.
           </p>
           <table className="mt-6 w-full min-w-[36rem] text-left text-body-sm font-body">
             <caption className="sr-only">Proposed NAICS codes</caption>

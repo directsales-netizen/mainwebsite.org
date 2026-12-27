@@ -81,12 +81,12 @@ export default function ProcurementHero() {
           </HeroRevealItem>
           <HeroRevealItem>
             <h1 className="mt-7 max-w-5xl text-[clamp(2.6rem,6vw,5.4rem)] font-heading font-bold leading-none text-neutral-white">
-              Procurement and government supply
+              Procurement &amp; Supply Chain
             </h1>
           </HeroRevealItem>
           <HeroRevealItem>
             <p className="mt-7 max-w-xl text-body-lg font-body leading-8 text-neutral-silver">
-              Premium TechNoir LLC supplies institutional buyers with drug-screening supplies, lab and cleanroom supplies, biological teaching specimens, and general supplies quoted to your specification.
+              Premium TechNoir LLC sources and delivers supplies for businesses, labs, clinics, and institutions: drug-screening supplies, lab and cleanroom supplies, teaching specimens, and general supplies quoted to your specification.
             </p>
           </HeroRevealItem>
           <HeroRevealItem className="mt-10 flex flex-col gap-4 tablet:flex-row">

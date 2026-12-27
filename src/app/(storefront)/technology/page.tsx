@@ -24,7 +24,7 @@ export default async function TechnologyPage() {
       <div className={cn(spacing.containerPadding, 'mx-auto max-w-[1440px] pt-8')}>
         <p className="text-label-sm font-body font-semibold uppercase tracking-[0.2em] text-accent-primary">Secondary line</p>
         <p className="mt-2 max-w-2xl text-body-md font-body text-neutral-light-gray">
-          Refurbished devices, repairs, cart, and checkout live here. Procurement and government supply are on the{' '}
+          Refurbished devices, repairs, cart, and checkout live here. Procurement and supply chain services are on the{' '}
           <Link href="/" className="font-semibold text-accent-primary hover:underline">
             homepage
           </Link>

@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Pay an Approved Quote — Premium TechNoir',
   description:
-    'Pay a custom, government, or business invoice that Premium TechNoir has already approved. Listed shop prices are not used.',
+    'Pay a custom or business invoice that Premium TechNoir has already approved. Listed shop prices are not used.',
   alternates: { canonical: '/pay' },
   openGraph: { title: 'Pay an Approved Quote — Premium TechNoir', url: '/pay', type: 'website' },
 };
@@ -27,10 +27,10 @@ export default function PayQuotePage() {
         ])}
       />
       <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-3xl')}>
-        <p className="text-label-sm font-body font-semibold uppercase text-accent-primary">Business & government</p>
+        <p className="text-label-sm font-body font-semibold uppercase text-accent-primary">Approved quotes</p>
         <h1 className="mt-3 text-h1 font-heading font-bold text-neutral-white">Pay an approved quote</h1>
         <p className="mt-4 max-w-2xl text-body-lg font-body text-neutral-light-gray">
-          Use this page when Premium TechNoir has already approved a quote. Government purchase-card payments under $15,000 use this same Stripe path after approval.
+          Use this page when Premium TechNoir has already approved a quote. Purchase-card payments under $15,000 can use this same Stripe path after approval.
           You do not enter an amount. The total on the secure payment page is the quote we issued, and it does not change any price in the shop.
         </p>
 

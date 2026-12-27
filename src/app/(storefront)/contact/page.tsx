@@ -6,7 +6,7 @@ import GlassCard from '@/components/animations/GlassCard';
 
 export const metadata: Metadata = {
   title: 'Contact — Premium TechNoir',
-  description: 'Contact Premium TechNoir LLC for government quotes, purchase orders, and solicitation questions.',
+  description: 'Contact Premium TechNoir LLC for procurement quotes, purchase orders, and supply questions.',
   alternates: { canonical: '/contact' },
 };
 
@@ -15,7 +15,7 @@ export default function ContactPage() {
     <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-3xl')}>
       <h1 className="text-h1 font-heading font-bold text-neutral-white">Contact</h1>
       <p className="mt-4 text-body-lg font-body text-neutral-light-gray">
-        For a government quote, purchase order, or solicitation question, use the quote form so the request is stored for our team.
+        For a quote, purchase order, or supply question, use the quote form so the request is stored for our team.
       </p>
       <GlassCard className="mt-8 p-6">
         <p className="text-body-md font-body text-neutral-white">{COMPANY_OWNER}</p>

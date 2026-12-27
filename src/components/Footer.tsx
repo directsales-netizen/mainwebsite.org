@@ -5,7 +5,7 @@ import Fade from '@/components/animations/Fade';
 
 const FOOTER_COLUMNS = [
   {
-    heading: 'Government and procurement',
+    heading: 'Procurement & supply chain',
     links: [
       { label: 'Capabilities', href: '/capabilities' },
       { label: 'Catalog', href: '/catalog' },
@@ -58,7 +58,7 @@ export default function Footer() {
               <Logo variant="lockup" />
             </Link>
             <p className="mt-3 max-w-xs text-body-sm font-body text-neutral-light-gray">
-              Procurement and government supply from Hialeah, Florida. Refurbished technology remains available in the technology store.
+              Procurement and supply chain services from Hialeah, Florida for businesses, labs, clinics, and institutions. Refurbished technology remains available in the technology store.
             </p>
           </div>
 

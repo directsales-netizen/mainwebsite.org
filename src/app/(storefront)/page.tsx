@@ -10,14 +10,14 @@ import { absoluteUrl } from '@/lib/site';
 import { accessibility, buttonVariants, cn, spacing } from '@/design';
 
 export const metadata: Metadata = {
-  title: 'Procurement and Government Supply — Premium TechNoir',
+  title: 'Procurement & Supply Chain — Premium TechNoir',
   description:
-    'Premium TechNoir LLC in Hialeah, Florida supplies government and institutional buyers with drug-screening supplies, lab and cleanroom supplies, teaching specimens, and general supplies. Request a quote.',
+    'Premium TechNoir LLC in Hialeah, Florida provides procurement and supply chain services for businesses, labs, clinics, and institutions. Request a quote for drug-screening supplies, lab and cleanroom supplies, teaching specimens, and general supplies.',
   alternates: { canonical: '/' },
 };
 
 const STEPS = [
-  { title: 'Send specs or a solicitation', body: 'Share item details, quantities, delivery address, and needed-by date, or reference a solicitation number.' },
+  { title: 'Send specs or a request', body: 'Share item details, quantities, delivery address, and needed-by date.' },
   { title: 'Receive a written quote', body: 'We reply with a written quote. Procurement catalog items are priced per request, not listed with public prices.' },
   { title: 'Issue a purchase order', body: 'After you accept the quote, issue a purchase order. Delivery goes to your designated address.' },
 ];
@@ -57,7 +57,7 @@ export default function HomePage() {
           <p className="text-label-sm font-body font-semibold uppercase tracking-[0.2em] text-accent-primary">Company</p>
           <h2 className="mt-3 text-h3 font-heading font-bold text-neutral-white">{COMPANY_LEGAL_NAME}</h2>
           <p className="mt-3 max-w-3xl text-body-md font-body text-neutral-light-gray">
-            Based in {COMPANY_CITY}. UEI, CAGE, and SBE certification are not shown because those registrations are not active on this site.
+            Based in {COMPANY_CITY}. We quote supply for businesses, labs, clinics, and institutions, then deliver to the buyer’s designated address.
           </p>
           <p className="mt-4 max-w-3xl text-body-md font-body text-neutral-light-gray">{PAST_PERFORMANCE_STATEMENT}</p>
         </GlassCard>

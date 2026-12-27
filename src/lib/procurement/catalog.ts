@@ -33,7 +33,7 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
     id: 'drug-screening',
     slug: 'drug-screening',
     title: 'Drug screening supplies',
-    summary: 'Integrated urine cups and related screening supplies for agencies and institutions.',
+    summary: 'Integrated urine cups and related screening supplies for clinics, labs, workplaces, and institutions.',
   },
   {
     id: 'lab-screening',

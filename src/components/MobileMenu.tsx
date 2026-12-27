@@ -63,7 +63,7 @@ export default function MobileMenu({ links, activeHref, isOpen, onClose }: Mobil
         <div className="mb-5 flex items-center justify-between rounded-lg border border-neutral-titanium/15 bg-bg-primary/70 px-3 py-3">
           <div>
             <span className="block text-label-md font-body font-semibold text-neutral-white">Navigation</span>
-            <span className="text-label-xs font-body uppercase tracking-[0.18em] text-accent-primary">Procurement supply</span>
+            <span className="text-label-xs font-body uppercase tracking-[0.18em] text-accent-primary">Procurement & supply chain</span>
           </div>
           <button
             type="button"
@@ -143,7 +143,7 @@ export default function MobileMenu({ links, activeHref, isOpen, onClose }: Mobil
         </div>
 
         <p className="mt-auto rounded-lg border border-neutral-titanium/10 bg-bg-primary/50 px-3 py-3 text-caption font-body text-neutral-silver">
-          Government and institutional supply from Hialeah, Florida. Request a quote for catalog items.
+          Procurement and supply chain services from Hialeah, Florida. Request a quote for catalog items.
         </p>
       </div>
     </div>

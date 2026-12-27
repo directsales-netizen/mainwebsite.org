@@ -18,9 +18,9 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'Premium TechNoir — Procurement and Government Supply',
+  title: 'Premium TechNoir — Procurement & Supply Chain',
   description:
-    'Premium TechNoir LLC in Hialeah, Florida supplies government and institutional buyers. Request a quote for drug-screening supplies, lab supplies, teaching specimens, and general supplies.',
+    'Premium TechNoir LLC in Hialeah, Florida provides procurement and supply chain services for businesses, labs, clinics, and institutions. Request a quote for lab, clinic, and general supplies.',
   openGraph: { siteName: 'Premium TechNoir', type: 'website', locale: 'en_US' },
   twitter: { card: 'summary_large_image' },
 };

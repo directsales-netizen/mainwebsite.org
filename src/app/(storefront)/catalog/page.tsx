@@ -10,7 +10,7 @@ import JsonLd, { breadcrumbJsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = {
   title: 'Procurement Catalog — Premium TechNoir',
   description:
-    'Request a quote for drug screening supplies, partner-lab screening coordination, lab and cleanroom supplies, teaching specimens, and general supplies. No public prices.',
+    'Request a quote for drug screening supplies, partner-lab screening coordination, lab and cleanroom supplies, teaching specimens, and general supplies for businesses, labs, clinics, and institutions. No public prices.',
   alternates: { canonical: '/catalog' },
 };
 

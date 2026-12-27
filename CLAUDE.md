@@ -67,7 +67,8 @@ All of these sit behind the existing admin session gate in `src/proxy.ts`.
 
 - `/admin/login` — admin sign-in
 - `/admin/orders` — orders, filterable by store
-- `/admin/clearbloom` — ClearBloom product management
+- `/admin/clearbloom` — ClearBloom dashboard (KPIs, 7-day sales, recent orders, inventory alerts)
+- `/admin/clearbloom/products` — ClearBloom product management
 - `/admin/clearbloom/shipping` — shipping and delivery dashboard (pending, out for delivery, shipped, delivered) with status updates
 - `/admin/inventory` — TechNoir inventory
 
@@ -105,28 +106,35 @@ ClearBloom-specific:
 
 ## ClearBloom design tokens
 
-Scoped under `.cb-root` in `src/app/clearbloom/clearbloom.css`. These do not replace TechNoir tokens.
+Scoped under `.cb-root` in `src/app/clearbloom/clearbloom.css`. These do not replace TechNoir tokens. The palette is leaf, moss, and aqua-green on light mint backgrounds.
 
-- Background: `#07140F`
-- Elevated: `#0E241C`
-- Surface: `#123026`
-- Text: `#F3FBF6`
-- Muted: `#C5DDD0`
-- Accent: `#7DFFB3`
-- Accent ink: `#062016`
-- Warning: `#FFE08A`
-- Danger: `#FFB4A8`
+- Background: `#F3FBF4`
+- Elevated: `#E7F6EC`
+- Surface: `#FFFFFF`
+- Text: `#123226`
+- Muted: `#2F5A45`
+- Accent / leaf: `#1F7A4D`
+- Aqua-green: `#2F9D86`
+- Deep water: `#0F3D2C`
+- Accent ink: `#F4FFF8`
+- Warning: `#7A4D00`
+- Danger: `#9B2C2C`
 
-Aquatic motion (waves, bubbles, plant sway, scroll reveals, page transitions) is transform/opacity only, capped for mobile, and fully disabled under `prefers-reduced-motion`.
+Fonts, self-hosted with `next/font`: Poppins for body text, Playfair Display for display headings.
+
+The landing page is a five-section scroll story: Surface, Shallow, Ecosystem, Deep Water, Discovery. The Surface hero uses the owner underwater loop (`public/clearbloom/hero-underwater-loop.mp4`) with a poster fallback. Owner photos live in `public/clearbloom/`. Motion is transform/opacity only and fully disabled under `prefers-reduced-motion`.
 
 ## Sample data and incomplete work
 
 Still sample or incomplete:
 
-- All ClearBloom catalog rows in `src/lib/clearbloom/catalog.ts` are SAMPLE placeholders with price `0` and no real photos
+- All ClearBloom catalog rows in `src/lib/clearbloom/catalog.ts` are SAMPLE placeholders with price `0` and no product photos
 - SAMPLE ClearBloom orders `CB-SAMPLE-1001` … `CB-SAMPLE-1004` exist so the owner dashboard is not empty
 - SAMPLE listings cannot be purchased; checkout refuses them until real prices are added
-- Real photos, prices, livestock notes, and policy copy still need to come from the catalog team
+- Owner pond and guppy photos, plus the underwater hero loop, are real media. They are not product listing photos
+- ClearBloom dashboard revenue, orders, low stock, recent orders, top sellers, and customer growth come from store-tagged app data. SAMPLE order prices are `0`, so revenue can be `$0`
+- Live chats, support tickets, and traffic sources show “Not connected yet” because those sources are not tagged for ClearBloom and no tracker was added
+- Real listing photos, prices, livestock notes, and policy copy still need to come from the catalog team
 - Direct card payment stays behind the existing inquiry-only / storage / key gates; this draft does not enable real charges
 - Catalog product records created in admin still follow the existing in-memory/Redis catalog behavior
 - ClearBloom does not add analytics, trackers, or third-party scripts

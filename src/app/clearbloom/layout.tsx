@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Playfair_Display, Poppins } from 'next/font/google';
 import { CartProvider } from '@/lib/cart/CartContext';
 import { getCustomerSession } from '@/lib/customer/getSession';
 import { getBusinessSettings } from '@/lib/admin/settings';
@@ -6,6 +7,18 @@ import ClearBloomNav from '@/components/clearbloom/Nav';
 import ClearBloomFooter from '@/components/clearbloom/Footer';
 import ClearBloomPageTransition from '@/components/clearbloom/PageTransition';
 import './clearbloom.css';
+
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-cb-body',
+});
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-cb-display',
+});
 
 export const metadata: Metadata = {
   title: {
@@ -21,7 +34,7 @@ export default async function ClearBloomLayout({ children }: { children: React.R
 
   return (
     <CartProvider ordersPaused={settings.ordersPaused} store="clearbloom">
-      <div className="cb-root">
+      <div className={`cb-root ${poppins.variable} ${playfair.variable}`}>
         <a href="#cb-main" className="cb-skip">
           Skip to main content
         </a>

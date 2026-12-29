@@ -27,7 +27,7 @@ export default function ProcurementHero() {
   useScrollParallax(sectionRef, !prefersReducedMotion);
 
   return (
-    <section ref={sectionRef} className="relative min-h-[calc(100svh-5rem)] overflow-hidden">
+    <section ref={sectionRef} className="relative min-h-[calc(100svh-5rem)] overflow-x-hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-24 bg-gradient-to-b from-bg-primary/75 to-transparent"
@@ -49,7 +49,12 @@ export default function ProcurementHero() {
           prefersReducedMotion ? 'inset-y-0' : '-top-[10%] -bottom-[10%] will-change-transform',
         )}
       >
-        <div className={cn('absolute inset-0', !prefersReducedMotion && 'hero-shield-breathe')}>
+        <div
+          className={cn(
+            'absolute inset-0 [mask-image:linear-gradient(to_bottom,black_0%,black_58%,transparent_100%)]',
+            !prefersReducedMotion && 'hero-shield-breathe',
+          )}
+        >
           <Image
             src="/images/hero-shield-logo.jpeg"
             alt=""
@@ -63,7 +68,7 @@ export default function ProcurementHero() {
       <div className="absolute inset-0 bg-gradient-to-b from-bg-primary/45 via-bg-primary/20 to-transparent" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-b from-transparent via-bg-primary/55 to-bg-primary"
+        className="pointer-events-none absolute inset-x-0 -bottom-16 h-64 bg-gradient-to-b from-transparent via-bg-primary/25 to-transparent"
       />
       {!prefersReducedMotion && (
         <div

@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <div className="relative isolate overflow-hidden">
+    <div className="relative isolate overflow-x-hidden">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: 'Home', url: absoluteUrl('/') },
@@ -34,7 +34,7 @@ export default function HomePage() {
 
       <section
         aria-label="Buying terms"
-        className="relative bg-gradient-to-b from-bg-primary via-bg-primary/80 to-transparent"
+        className="relative -mt-16 bg-gradient-to-b from-transparent via-bg-primary/25 to-transparent pt-10"
       >
         <p className={cn(spacing.containerPadding, 'mx-auto max-w-[1440px] py-5 text-center text-body-sm font-body leading-7 tracking-[0.04em] text-neutral-silver tablet:text-body-md')}>
           Purchase Orders · Net 30 (Approved Accounts) · Purchase Cards up to $15K · 1-Business-Day Written Quotes
@@ -47,7 +47,7 @@ export default function HomePage() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-20 h-20 bg-gradient-to-b from-transparent to-bg-primary/40"
+          className="pointer-events-none absolute inset-x-0 -top-24 h-24 bg-gradient-to-b from-transparent via-bg-primary/20 to-transparent"
         />
         <div className={cn(spacing.containerPadding, 'relative mx-auto max-w-[1440px] py-10')}>
           <p className="text-center text-label-sm font-body font-semibold uppercase tracking-[0.2em] text-accent-primary">

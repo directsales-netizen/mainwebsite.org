@@ -78,7 +78,7 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
       >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+2.5rem)] bg-gradient-to-b from-bg-primary/80 via-bg-primary/35 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+4.5rem)] bg-gradient-to-b from-bg-primary/70 via-bg-primary/25 to-transparent"
       />
       <nav
         aria-label="Main"

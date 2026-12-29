@@ -140,7 +140,7 @@ export default function ProcurementQuoteForm({
 
       <div>
         <label htmlFor="pq-item" className="mb-1.5 block text-label-md font-body text-neutral-light-gray">
-          Item
+          Supply category
         </label>
         <select id="pq-item" value={catalogItemId} onChange={(e) => setCatalogItemId(e.target.value)} className={inputVariants.base}>
           {CATALOG_ITEMS.map((item) => (

@@ -1,11 +1,11 @@
 import { ClipboardList, FlaskConical, HardHat, Landmark, Package } from 'lucide-react';
 
 const LINES = [
-  { label: 'Laboratory & diagnostic', Icon: FlaskConical },
-  { label: 'Safety & deployment', Icon: HardHat },
-  { label: 'Industrial & facility', Icon: Package },
-  { label: 'Agency supply programs', Icon: Landmark },
-  { label: 'Written quotes & RFQs', Icon: ClipboardList },
+  { label: 'Laboratory & clinical consumables', Icon: FlaskConical },
+  { label: 'Cleanroom & controlled environments', Icon: HardHat },
+  { label: 'Diagnostic & screening supplies', Icon: Package },
+  { label: 'Commercial & institutional operations', Icon: Landmark },
+  { label: 'Custom multi-item sourcing', Icon: ClipboardList },
 ];
 
 /** Decorative procurement panel for the hero. No product photography. */

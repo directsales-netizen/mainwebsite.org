@@ -49,7 +49,7 @@ export default function AboutPage() {
           <div className={cardVariants.base}>
             <h2 className="text-h4 font-heading font-bold text-neutral-white">Our Vision</h2>
             <p className="mt-3 text-body-md font-body text-neutral-light-gray">
-              To be a reliable procurement partner for laboratory, safety, industrial, agency, and commercial supply programs.
+              To be a reliable procurement partner for laboratory, clinical, cleanroom, diagnostic, and institutional supply programs.
             </p>
           </div>
         </div>

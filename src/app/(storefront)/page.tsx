@@ -18,7 +18,7 @@ import { accessibility, buttonVariants, cn, spacing } from '@/design';
 export const metadata: Metadata = {
   title: 'Commercial & Institutional Procurement — Premium TechNoir',
   description:
-    'Premium TechNoir LLC is a commercial and institutional procurement and supply partner in Hialeah, Florida. Request a written quote for laboratory, safety, industrial, facility, and commercial supply programs.',
+    'Premium TechNoir LLC is a commercial and institutional procurement and supply partner in Hialeah, Florida. Request a written quote for laboratory, clinical, cleanroom, diagnostic, and operations supply programs.',
   alternates: { canonical: '/' },
 };
 
@@ -72,7 +72,7 @@ export default function HomePage() {
           <p className="text-label-sm font-body font-semibold uppercase tracking-[0.24em] text-accent-primary">Procurement &amp; supply</p>
           <h2 className="mt-3 text-h2 font-heading font-bold text-neutral-white">Quoted to your specification</h2>
           <p className="mx-auto mt-4 max-w-2xl text-body-md font-body leading-7 text-neutral-light-gray">
-            Laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, agency programs, and commercial equipment. Send a specification or supply list and we reply with a written quote.
+            Laboratory and clinical consumables, cleanroom supplies, diagnostic and screening supplies, operations supplies, and custom multi-item sourcing. Send a specification or supply list and we reply with a written quote.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-4 tablet:flex-row">
             <Link href="/quote" className={cn(buttonVariants.primary, 'inline-flex items-center justify-center px-8 py-4 text-body-md')}>

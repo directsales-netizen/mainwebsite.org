@@ -27,7 +27,7 @@ Comprehensive typography standards for Premium TechNoir. This guide defines font
 - **Characteristics:** Clean, highly readable, universal appeal, excellent screen rendering
 - **Use Cases:** Body copy, buttons, form labels, navigation, metadata
 - **License:** Open source (SIL Open Font License)
-- **Download:** https://fonts.google.com/specimen/Inter
+- **Download:** https://fonts.google.com/Inter
 
 ### Secondary Typeface (Headings): Space Grotesk
 - **Purpose:** All headings and display text
@@ -35,7 +35,7 @@ Comprehensive typography standards for Premium TechNoir. This guide defines font
 - **Characteristics:** Modern, geometric, tech-forward, distinctive personality
 - **Use Cases:** Page titles, section headings, hero text, emphasis
 - **License:** Open source (SIL Open Font License)
-- **Download:** https://fonts.google.com/specimen/Space+Grotesk
+- **Download:** https://fonts.google.com/Space+Grotesk
 
 ### Tertiary Typeface (Headings): Sora
 - **Purpose:** Alternative heading typeface when Space Grotesk doesn't fit
@@ -43,7 +43,7 @@ Comprehensive typography standards for Premium TechNoir. This guide defines font
 - **Characteristics:** Clean, geometric, slightly more approachable than Space Grotesk
 - **Use Cases:** Secondary headings, alternative heading hierarchy
 - **License:** Open source (SIL Open Font License)
-- **Download:** https://fonts.google.com/specimen/Sora
+- **Download:** https://fonts.google.com/Sora
 
 ### Font Loading Strategy
 
@@ -861,8 +861,8 @@ Caption: 12px/1.4/400
 
 ## References
 
-- [Google Fonts: Inter](https://fonts.google.com/specimen/Inter)
-- [Google Fonts: Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk)
+- [Google Fonts: Inter](https://fonts.google.com/Inter)
+- [Google Fonts: Space Grotesk](https://fonts.google.com/Space+Grotesk)
 - [WCAG 2.1 Text Readability](https://www.w3.org/WAI/WCAG21/Understanding/visual-presentation.html)
 - [WebAIM: Contrast Checker](https://webaim.org/resources/contrastchecker/)
 - [Tailwind CSS Typography Plugin](https://tailwindcss.com/docs/typography-plugin)

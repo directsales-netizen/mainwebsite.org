@@ -23,7 +23,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'What does Premium TechNoir supply?',
         answer:
-          'Premium TechNoir LLC is a commercial and institutional procurement and supply partner. We quote laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, municipal and agency programs, and commercial equipment.',
+          'Premium TechNoir LLC is a commercial and institutional procurement and supply partner. We quote laboratory and clinical consumables, cleanroom and controlled-environment supplies, diagnostic and screening supplies, commercial and institutional operations supplies, and custom multi-item sourcing.',
         link: { label: 'View capabilities', href: '/capabilities' },
         featured: true,
       },

@@ -14,7 +14,7 @@ export interface ImpactMetric {
 }
 
 // Placeholder figures — replace with verified sustainability metrics before launch.
-// (Display format preserved exactly from the previous string values — this is a
+// (Display format kept exactly from the previous string values — this is a
 // data-shape change to enable Counter's count-up animation, not a value change.)
 export const IMPACT_METRICS: ImpactMetric[] = [
   { value: 48000, label: 'Devices given a second life', format: 'count-plus' },

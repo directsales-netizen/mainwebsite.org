@@ -56,7 +56,7 @@ export default function Footer() {
               <Logo variant="lockup" />
             </Link>
             <p className="mt-3 max-w-xs text-body-sm font-body text-neutral-light-gray">
-              Commercial and institutional procurement and supply partner in Hialeah, Florida. Written quotes for laboratory, safety, industrial, facility, and commercial supply programs.
+              Commercial and institutional procurement and supply partner in Hialeah, Florida. Written quotes for laboratory, clinical, cleanroom, diagnostic, and operations supply programs.
             </p>
           </div>
 

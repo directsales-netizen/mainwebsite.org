@@ -92,7 +92,7 @@ export async function* generateBrandFallbackReply({
 
   if (/\b(quote|rfq|supply list|replenish|catalog|laboratory|diagnostic|safety|industrial|agency|equipment)\b/i.test(message)) {
     yield* complete(
-      'Premium TechNoir quotes laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, agency programs, and commercial equipment. Send the specification or supply list at /quote. Public prices are not listed.',
+      'Premium TechNoir quotes laboratory and clinical consumables, cleanroom and controlled-environment supplies, diagnostic and screening supplies, commercial and institutional operations supplies, and custom multi-item sourcing. Send the specification or supply list at /quote. Public prices are not listed.',
       context,
       signal,
       [{ type: 'quick-replies', options: ['Open the quote form', 'View the catalog'] }],

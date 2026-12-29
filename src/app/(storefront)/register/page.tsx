@@ -7,7 +7,7 @@ import RegisterForm from './RegisterForm';
 
 export const metadata: Metadata = {
   title: 'Create Account — Premium TechNoir',
-  description: 'Create a Premium TechNoir account to track orders and earn rewards.',
+  description: 'Create a free Premium TechNoir buyer account to submit procurement quote requests.',
 };
 
 export default function RegisterPage() {
@@ -17,7 +17,7 @@ export default function RegisterPage() {
     <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-md')}>
       <h1 className="text-h2 font-heading font-bold text-neutral-white">Create Account</h1>
       <p className="mt-2 text-body-md font-body text-neutral-light-gray">
-        Track orders, save addresses, and earn rewards points. Optional — you can also check out as a guest.
+        Create a free buyer account with email and password. No paid platform is required. You can also submit a quote as a guest.
       </p>
 
       <div className="mt-8 flex flex-col gap-5">

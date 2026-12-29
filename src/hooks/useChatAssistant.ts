@@ -13,13 +13,13 @@ import { createEmptyContext } from '@/types/chat';
 import { extractEvents } from '@/lib/chat/formatSSE';
 
 export const GREETING =
-  "Hi! Welcome to Premium TechNoir. I'm here to help you find the right device, answer questions about our inventory, or assist with your order. What can I help you with today?";
+  "Hi! Welcome to Premium TechNoir. I can help with government and commercial procurement, supply lists, and written quotes. What do you need sourced?";
 
 export const INITIAL_SUGGESTIONS = [
-  'Find a MacBook under $800',
-  'Track my order',
-  "What's your warranty?",
-  'Book a repair',
+  'Request a quote',
+  'Send a supply list',
+  'How do purchase cards work?',
+  'What documents can you provide?',
 ];
 
 function newId(): string {

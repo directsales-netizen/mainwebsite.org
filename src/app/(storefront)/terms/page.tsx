@@ -3,7 +3,7 @@ import { spacing, cn } from '@/design';
 
 export const metadata: Metadata = {
   title: 'Terms of Service — Premium TechNoir',
-  description: 'The terms that govern use of the Premium TechNoir website and purchases.',
+  description: 'Terms for using the Premium TechNoir procurement website and requesting quotes.',
 };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -20,39 +20,23 @@ export default function TermsOfServicePage() {
     <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-3xl')}>
       <h1 className="text-h1 font-heading font-bold text-neutral-white">Terms of Service</h1>
       <p className="mt-4 text-body-lg font-body text-neutral-light-gray">
-        These terms govern your use of the Premium TechNoir website and any devices you purchase from us.
+        These terms govern use of the Premium TechNoir website and procurement quote requests.
       </p>
 
-      <Section title="Product condition & grading">
+      <Section title="Quotes">
         <p>
-          Every device is professionally tested and assigned an honest condition grade (A–D) before listing.
-          Grading details are shown on each product page.
+          Catalog listings are request-a-quote only. A written quote states price, availability, delivery, and payment timing for that request.
         </p>
       </Section>
 
-      <Section title="Warranty">
+      <Section title="Orders and payment">
         <p>
-          Every device ships with a minimum 30-day warranty covering full functionality, unless a longer term is
-          stated on the product page.
+          After a quote is accepted, buyers may use a purchase order, invoice, or an approved purchase-card payment up to $15,000. Payment timing follows the written quote.
         </p>
       </Section>
 
-      <Section title="Orders & pricing">
-        <p>
-          Prices and availability are validated at the time of purchase. We reserve the right to correct listing
-          errors and to cancel orders affected by a pricing or inventory error, with a full refund.
-        </p>
-      </Section>
-
-      <Section title="Acceptable use">
-        <p>
-          You agree not to misuse this site — including attempting to access restricted admin systems, tampering
-          with checkout requests, or scraping data at a scale that disrupts the service for others.
-        </p>
-      </Section>
-
-      <Section title="Changes to these terms">
-        <p>We may update these terms as our services evolve. Continued use of the site after changes constitutes acceptance.</p>
+      <Section title="Delivery">
+        <p>Delivery destination and timing are confirmed on the written quote and go to the buyer’s designated address.</p>
       </Section>
     </section>
   );

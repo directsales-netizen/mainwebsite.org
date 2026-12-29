@@ -104,7 +104,7 @@ export default function ServicesPage() {
                 Pay an approved quote
               </h2>
               <p className="mt-3 text-body-md font-body text-neutral-light-gray">
-                Custom, government, and business work is priced per agreement. When your quote is approved, pay it here.
+                Custom and business work is priced per agreement. When your quote is approved, pay it here.
                 Listed device prices stay exactly as they are in the shop.
               </p>
             </div>

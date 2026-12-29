@@ -1,29 +1,26 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getProductById } from '@/lib/api';
-import { createVisitorRequest } from '@/lib/admin/requests';
-import { dispatchRequestNotification } from '@/lib/admin/notifyRequest';
 import { createRateLimiter } from '@/lib/security/rateLimit';
 import { isSameOriginRequest } from '@/lib/security/sameOrigin';
-import {
-  quoteStorageReady,
-  resolveQuoteHandlerMode,
-  submitQuote,
-  validateQuoteInput,
-  type QuoteLine,
-} from '@/lib/quote/quote';
-import { d1InsertQuoteRequest, getQuotesD1 } from '@/lib/quote/d1Store';
-import { isRedisConfigured } from '@/lib/redis';
+import { getCatalogItem } from '@/lib/procurement/catalog';
+import { submitQuote, validateQuoteInput, type QuoteLine } from '@/lib/quote/quote';
+import { storeQuoteRequest } from '@/lib/quote/store';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
+import { getCustomerSession } from '@/lib/customer/getSession';
+import { notifyQuoteRequest } from '@/lib/quote/notifyQuote';
 
 export const runtime = 'nodejs';
 
 const quoteLimiter = createRateLimiter(5, 10 * 60 * 1000);
 
 /**
- * Request/quote endpoint. Prices come from the server catalog, never the client.
- * When Cloudflare D1 is bound (`QUOTES_DB` or `BOOKING_DB`), quotes are stored
- * durably in `quote_requests` and return `stored: true, mode: 'd1'`.
- * No email is sent by this code directly.
+ * Request/quote endpoint. Shop prices come from the server catalog.
+ * Procurement catalog items are stored without a public price.
+ * Quotes persist in D1 (`quote_requests`) whenever BOOKING_DB is bound,
+ * including when QUOTE_HANDLER is unset. Local `next dev` uses a memory
+ * fallback. Production without D1 returns 503 rather than a stub success.
+ * After the request is stored, a notification email is sent to
+ * directsales@premiumtechnoir.org. Email failure does not undo the stored request.
  */
 export async function POST(request: NextRequest) {
   const ip = getRequestIp(request.headers) ?? 'unknown';
@@ -46,9 +43,19 @@ export async function POST(request: NextRequest) {
 
   const lines: QuoteLine[] = [];
   for (const item of parsed.value.items) {
-    const product = await getProductById(item.productId);
+    if (item.catalogItemId) {
+      const catalogItem = getCatalogItem(item.catalogItemId);
+      if (!catalogItem) return NextResponse.json({ error: 'Unknown catalog item.' }, { status: 400 });
+      lines.push({
+        catalogItemId: catalogItem.id,
+        title: catalogItem.name,
+        price: 0,
+        quantity: item.quantity,
+      });
+      continue;
+    }
+    const product = await getProductById(item.productId ?? '');
     if (!product) return NextResponse.json({ error: `Product ${item.productId} not found.` }, { status: 400 });
-    // Out-of-stock (or short-stock) items are accepted and labelled as availability requests.
     lines.push({
       productId: product.id,
       title: product.title,
@@ -58,42 +65,36 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const d1 = await getQuotesD1();
-  const mode = resolveQuoteHandlerMode(process.env.QUOTE_HANDLER, { d1Available: Boolean(d1) });
-  if (
-    !quoteStorageReady(mode, {
-      production: process.env.NODE_ENV === 'production',
-      durableStorage: isRedisConfigured(),
-      d1Available: Boolean(d1),
-    })
-  ) {
-    console.error(`[quote] Refusing ${mode} handler in production without durable storage.`);
+  const session = await getCustomerSession();
+
+  try {
+    const result = await submitQuote(
+      {
+        mode: 'd1',
+        storeInD1: async (data) => {
+          const stored = await storeQuoteRequest(data);
+          return { id: stored.id, reference: stored.reference };
+        },
+      },
+      parsed.value,
+      lines,
+      { customerEmail: session?.sub }
+    );
+
+    if (result.stored) {
+      await notifyQuoteRequest({
+        reference: result.reference,
+        quote: parsed.value,
+        lines,
+      });
+    }
+
+    return NextResponse.json(
+      { ok: true, reference: result.reference, stored: result.stored, mode: result.mode },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error('[quote] store failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json({ error: 'Quote requests are temporarily unavailable.' }, { status: 503 });
   }
-
-  const result = await submitQuote(
-    {
-      mode,
-      storeInD1: d1 ? (data) => d1InsertQuoteRequest(d1, data) : undefined,
-      createRequest: (data) =>
-        createVisitorRequest({
-          kind: 'quote',
-          clientName: data.name,
-          email: data.email,
-          phone: data.phone,
-          source: '/checkout (quote fallback)',
-          message: data.message,
-        }),
-      notify: async (created) => {
-        await dispatchRequestNotification(created as Parameters<typeof dispatchRequestNotification>[0]);
-      },
-    },
-    parsed.value,
-    lines
-  );
-
-  return NextResponse.json(
-    { ok: true, reference: result.reference, stored: result.stored, mode: result.mode },
-    { status: 201 }
-  );
 }

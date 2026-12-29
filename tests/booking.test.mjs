@@ -358,7 +358,7 @@ test('availability updates persist weekday hours and blocked dates', async () =>
   assert.equal((await getPublicAvailability(monday, 30)).length, 0);
 });
 
-test('email draft is signed by the Owner & Managing Member and is copyable', async () => {
+test('email draft is signed by Premium TechNoir LLC and is copyable', async () => {
   const booking = await createBookingRequest({
     name: 'Alex Rivera',
     email: 'alex@example.com',
@@ -367,9 +367,9 @@ test('email draft is signed by the Owner & Managing Member and is copyable', asy
     details: 'Need procurement contact details for a pending solicitation.',
   });
   const draft = buildOwnerEmailDraft(booking);
-  assert.match(draft.body, /Daniela Miranda/);
-  assert.match(draft.body, /Owner & Managing Member/);
+  assert.doesNotMatch(draft.body, /Daniela Miranda/);
   assert.match(draft.body, /Premium TechNoir LLC/);
+  assert.match(draft.body, /Hialeah, FL 33012/);
   assert.doesNotMatch(draft.body, /CEO|Chief Executive Officer|Officer/);
   assert.match(draft.mailto, /^mailto:/);
   assert.equal(isSafeMeetLink('https://meet.google.com/xyz-abcd-efg'), true);

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { CalendarClock, Headphones, Home, LayoutGrid, PackageSearch, Search, UserPlus, Wrench, X } from 'lucide-react';
+import { ClipboardList, FileText, Home, LayoutGrid, UserPlus, Wrench, X } from 'lucide-react';
 import type { NavLink } from '@/types/navigation';
 import { accessibility, cn } from '@/design';
 import useFocusTrap from '@/hooks/useFocusTrap';
@@ -15,12 +15,11 @@ interface MobileMenuProps {
 }
 
 const MOBILE_NAV_ICON_MAP: Record<string, typeof Home> = {
-  Shop: PackageSearch,
-  Services: LayoutGrid,
-  Repairs: Wrench,
+  Capabilities: ClipboardList,
+  Catalog: LayoutGrid,
+  'How to Buy': FileText,
   About: Home,
-  Support: Headphones,
-  Book: CalendarClock,
+  Contact: Wrench,
 };
 
 export default function MobileMenu({ links, activeHref, isOpen, onClose }: MobileMenuProps) {
@@ -64,7 +63,7 @@ export default function MobileMenu({ links, activeHref, isOpen, onClose }: Mobil
         <div className="mb-5 flex items-center justify-between rounded-lg border border-neutral-titanium/15 bg-bg-primary/70 px-3 py-3">
           <div>
             <span className="block text-label-md font-body font-semibold text-neutral-white">Navigation</span>
-            <span className="text-label-xs font-body uppercase tracking-[0.18em] text-accent-primary">Verified tech hub</span>
+            <span className="text-label-xs font-body uppercase tracking-[0.18em] text-accent-primary">Procurement & supply chain</span>
           </div>
           <button
             type="button"
@@ -77,19 +76,16 @@ export default function MobileMenu({ links, activeHref, isOpen, onClose }: Mobil
         </div>
 
         <Link
-          href="/shop"
+          href="/quote"
           onClick={onClose}
           className={cn(
-            'mb-4 flex items-center gap-3 rounded-lg border border-neutral-titanium/15 bg-bg-primary/70 px-3 py-3 text-body-sm font-body text-neutral-silver transition-colors duration-300 hover:border-accent-primary/30 hover:text-accent-primary',
+            'mb-3 flex items-center justify-center rounded-lg bg-accent-primary px-3 py-3 text-body-md font-body font-semibold text-bg-primary',
             accessibility.focusRing
           )}
         >
-          <Search size={18} aria-hidden="true" />
-          <span className="flex-1">Search inventory</span>
-          <span className="rounded-sm border border-neutral-titanium/20 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-neutral-titanium">Shop</span>
+          Request a Quote
         </Link>
-
-        <div className="flex flex-col gap-2">
+        <div className="mt-1 flex flex-col gap-2">
           {links.map((link, index) => {
             const isActive = link.href === activeHref;
             const Icon = getIcon(link);
@@ -135,7 +131,7 @@ export default function MobileMenu({ links, activeHref, isOpen, onClose }: Mobil
         </div>
 
         <p className="mt-auto rounded-lg border border-neutral-titanium/10 bg-bg-primary/50 px-3 py-3 text-caption font-body text-neutral-silver">
-          Professionally tested devices, transparent grading, and support when you need it.
+          Procurement and supply chain services from Hialeah, Florida. Request a quote for catalog items.
         </p>
       </div>
     </div>

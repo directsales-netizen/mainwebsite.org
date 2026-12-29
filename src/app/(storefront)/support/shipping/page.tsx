@@ -4,8 +4,8 @@ import { spacing, cardVariants, cn } from '@/design';
 import { getBusinessSettings } from '@/lib/admin/settings';
 
 export const metadata: Metadata = {
-  title: 'Shipping Info — Premium TechNoir',
-  description: 'Delivery timeframes, tracking, and shipping details for Premium TechNoir orders.',
+  title: 'Delivery — Premium TechNoir',
+  description: 'Delivery details for Premium TechNoir procurement orders, confirmed on the written quote.',
 };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -22,9 +22,9 @@ export default async function ShippingInfoPage() {
 
   return (
     <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-3xl')}>
-      <h1 className="text-h1 font-heading font-bold text-neutral-white">Shipping Info</h1>
+      <h1 className="text-h1 font-heading font-bold text-neutral-white">Delivery</h1>
       <p className="mt-4 text-body-lg font-body text-neutral-light-gray">
-        Here&apos;s what to expect once your order ships from our facility in Austin, TX.
+        Delivery timing, carrier, and destination are confirmed on the written quote and go to the buyer’s designated address.
       </p>
 
       <div className="mt-8 grid grid-cols-1 gap-4 tablet:grid-cols-3">

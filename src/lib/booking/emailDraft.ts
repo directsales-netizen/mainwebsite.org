@@ -2,9 +2,8 @@ import { FORMAT_LABELS, STATUS_LABELS, TOPIC_LABELS, type BookingRecord } from '
 import { formatEtDateTime } from './timezone';
 
 const SIGNATURE = `Warm regards,
-Daniela Miranda
-Owner & Managing Member
-Premium TechNoir LLC`;
+Premium TechNoir LLC
+Hialeah, FL 33012`;
 
 export function buildOwnerEmailDraft(booking: BookingRecord): { subject: string; body: string; mailto: string } {
   const when = booking.scheduledStartUtc

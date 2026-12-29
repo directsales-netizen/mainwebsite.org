@@ -142,11 +142,9 @@ function toPublicProduct(product: Product): PublicProduct {
   return { ...rest, availability };
 }
 
-const TESTIMONIALS = globalSingleton('testimonials', (): Testimonial[] => [
-  { id: '1', name: 'Maria S.', location: 'Austin, TX', quote: 'The MacBook Pro I bought looked and performed like new. Grading was spot on, and the 30-day warranty gave me real peace of mind.', rating: 5, device: 'MacBook Pro 14"' },
-  { id: '2', name: 'Devon K.', location: 'Portland, OR', quote: 'Every port worked, battery health was exactly as listed, and it shipped faster than expected. Easy way to save money without a compromise.', rating: 5, device: 'iPhone 14 Pro' },
-  { id: '3', name: 'Priya R.', location: 'Chicago, IL', quote: 'I liked knowing exactly what “Grade B” meant before I bought — no surprises when it arrived. Will buy from them again.', rating: 4, device: 'iPad Air' },
-]);
+// Public pages no longer render testimonials. The previous placeholder quotes
+// were not backed by customer records, so the default list is empty.
+const TESTIMONIALS = globalSingleton('testimonials', (): Testimonial[] => []);
 
 export async function getFeaturedProducts(): Promise<PublicProduct[]> {
   const stocks = await loadStockMap();

@@ -84,9 +84,9 @@ export interface BookingListFilters {
 }
 
 export const TOPIC_LABELS: Record<BookingTopic, string> = {
-  refurbished_electronics: 'Refurbished Electronics & Hardware Inquiry',
-  availability_pricing: 'Product Availability & Pricing Question',
-  government_procurement: 'Government Contracting / Procurement Inquiry',
+  refurbished_electronics: 'Supply inquiry',
+  availability_pricing: 'Quote and availability question',
+  government_procurement: 'Government and commercial procurement inquiry',
   general_business: 'General Business Consultation',
 };
 

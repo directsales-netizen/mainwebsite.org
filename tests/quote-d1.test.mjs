@@ -80,13 +80,26 @@ test('validateQuoteInput: accepts valid payload, merges duplicate items, and rej
   assert.equal(validateQuoteInput({ name: 'A', email: 'bad-email', items: [{ productId: '1', quantity: 1 }] }).ok, false);
   assert.equal(validateQuoteInput({ name: 'A', email: 'a@b.com', items: [] }).ok, false);
   assert.equal(validateQuoteInput({ name: 'A', email: 'a@b.com', items: [{ productId: '1', quantity: 0 }] }).ok, false);
+
+  const catalog = validateQuoteInput({
+    name: 'Buyer',
+    email: 'buyer@example.com',
+    organization: 'Example Agency',
+    items: [{ catalogItemId: 'cup-14-panel', quantity: 25 }],
+  });
+  assert.equal(catalog.ok, true);
+  if (catalog.ok) {
+    assert.equal(catalog.value.organization, 'Example Agency');
+    assert.deepEqual(catalog.value.items, [{ catalogItemId: 'cup-14-panel', quantity: 25 }]);
+  }
+  assert.equal(validateQuoteInput({ name: 'A', email: 'a@b.com', items: [{ catalogItemId: 'not-real', quantity: 1 }] }).ok, false);
 });
 
 test('resolveQuoteHandlerMode: defaults to d1 when D1 is bound and falls back to stub when unbound', () => {
   assert.equal(resolveQuoteHandlerMode(undefined, { d1Available: true }), 'd1');
   assert.equal(resolveQuoteHandlerMode('', { d1Available: true }), 'd1');
   assert.equal(resolveQuoteHandlerMode(undefined, { d1Available: false }), 'stub');
-  assert.equal(resolveQuoteHandlerMode('stub', { d1Available: true }), 'stub');
+  assert.equal(resolveQuoteHandlerMode('stub', { d1Available: true }), 'd1');
   assert.equal(resolveQuoteHandlerMode('request-queue', { d1Available: true }), 'request-queue');
   assert.equal(resolveQuoteHandlerMode('d1', { d1Available: false }), 'd1');
 });
@@ -96,7 +109,8 @@ test('quoteStorageReady: enforces d1 binding for d1 mode and durable storage for
   assert.equal(quoteStorageReady('d1', { production: true, durableStorage: true, d1Available: false }), false);
   assert.equal(quoteStorageReady('request-queue', { production: true, durableStorage: false }), false);
   assert.equal(quoteStorageReady('request-queue', { production: true, durableStorage: true }), true);
-  assert.equal(quoteStorageReady('stub', { production: true, durableStorage: false }), true);
+  assert.equal(quoteStorageReady('stub', { production: true, durableStorage: false }), false);
+  assert.equal(quoteStorageReady('stub', { production: false, durableStorage: false }), true);
 });
 
 test('d1InsertQuoteRequest & submitQuote(d1): creates schema, stores quote durably, and returns stored: true', async () => {
@@ -118,7 +132,7 @@ test('d1InsertQuoteRequest & submitQuote(d1): creates schema, stores quote durab
         }),
     },
     {
-      name: 'Daniela Miranda',
+      name: 'Alex Rivera',
       email: 'client@example.com',
       phone: '305-555-0199',
       notes: 'Urgent quote',

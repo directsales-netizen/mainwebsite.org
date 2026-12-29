@@ -43,6 +43,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: 'Orders', href: '/admin/orders', icon: ShoppingCart, section: 'Commerce' },
   { label: 'Customers', href: '/admin/customers', icon: Users, section: 'Commerce' },
   { label: 'Requests', href: '/admin/requests', icon: Inbox, section: 'Engagement' },
+  { label: 'Quote requests', href: '/admin/quote-requests', icon: Receipt, section: 'Engagement' },
   { label: 'AI Chatbot', href: '/admin/chatbot', icon: MessageSquare, section: 'Engagement' },
   { label: 'Appointments', href: '/admin/appointments', icon: CalendarClock, section: 'Engagement' },
   { label: 'Rewards', href: '/admin/rewards', icon: Gift, section: 'Engagement' },

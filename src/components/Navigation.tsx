@@ -4,22 +4,22 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { CalendarClock, Headphones, Home, LayoutGrid, Menu, PackageSearch, Search, ShoppingCart, User, Wrench } from 'lucide-react';
+import { ClipboardList, FileText, Home, LayoutGrid, Menu, User, Wrench } from 'lucide-react';
 import { NAV_LINKS, type NavLink } from '@/types/navigation';
-import { accessibility, cn, flex } from '@/design';
+import { accessibility, buttonVariants, cn, flex } from '@/design';
 import AnimatedLogo from '@/components/AnimatedLogo';
 import MobileMenu from '@/components/MobileMenu';
-import { useCart } from '@/lib/cart/CartContext';
 import { useHideOnScroll, useScrolled } from '@/components/animations/NavbarMotion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
+const buttonQuote = `${buttonVariants.primary} whitespace-nowrap`;
+
 const NAV_ICON_MAP: Record<string, typeof Home> = {
-  Shop: PackageSearch,
-  Services: LayoutGrid,
-  Repairs: Wrench,
+  Capabilities: ClipboardList,
+  Catalog: LayoutGrid,
+  'How to Buy': FileText,
   About: Home,
-  Support: Headphones,
-  Book: CalendarClock,
+  Contact: Wrench,
 };
 
 function getNavIcon(link: NavLink) {
@@ -29,7 +29,6 @@ function getNavIcon(link: NavLink) {
 export default function Navigation({ isAuthenticated = false }: { isAuthenticated?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { count } = useCart();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -91,7 +90,7 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
 
         <ul className="hidden items-center gap-1 rounded-md border border-neutral-titanium/10 bg-bg-secondary/60 p-1 tablet:flex">
           {NAV_LINKS.map((link) => {
-            const isActive = pathname === link.href;
+            const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
             const Icon = getNavIcon(link);
             return (
               <li key={link.href}>
@@ -121,41 +120,15 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
 
         <div className={cn(flex.center, 'gap-1')}>
           <Link
-            href="/search"
+            href="/quote"
             className={cn(
-              'hidden h-10 items-center gap-2 rounded-md border border-neutral-titanium/10 bg-bg-secondary/60 px-3 text-body-sm font-body text-neutral-silver transition-colors duration-300 hover:border-accent-primary/30 hover:text-accent-primary desktop:flex',
+              buttonQuote,
+              'hidden h-10 items-center rounded-md px-3 text-body-sm font-body font-semibold tablet:inline-flex',
               accessibility.focusRing
             )}
           >
-            <Search size={20} aria-hidden="true" />
-            <span>Search inventory</span>
-            <span className="rounded-sm border border-neutral-titanium/20 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-neutral-silver">⌘K</span>
+            Request a Quote
           </Link>
-          <Link
-            href="/search"
-            aria-label="Search inventory"
-            className={cn('flex h-10 w-10 items-center justify-center rounded-md text-neutral-light-gray transition-colors duration-300 hover:bg-bg-secondary hover:text-accent-primary desktop:hidden', accessibility.focusRing)}
-          >
-            <Search size={20} aria-hidden="true" />
-          </Link>
-
-          <Link
-            href="/cart"
-            aria-label={`Cart, ${count} items`}
-            className={cn('relative flex h-10 w-10 items-center justify-center rounded-md text-neutral-light-gray transition-colors duration-300 hover:bg-bg-secondary hover:text-accent-primary', accessibility.focusRing)}
-          >
-            <ShoppingCart size={20} aria-hidden="true" />
-            <span aria-live="polite" className="sr-only">{count} items in cart</span>
-            {count > 0 && (
-              <span
-                aria-hidden="true"
-                className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent-primary text-[10px] font-bold text-bg-primary"
-              >
-                {count}
-              </span>
-            )}
-          </Link>
-
           <div className="relative hidden tablet:block" ref={accountRef}>
             <button
               type="button"

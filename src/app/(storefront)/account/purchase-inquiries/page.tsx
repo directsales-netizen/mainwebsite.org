@@ -18,7 +18,7 @@ export default async function AccountPurchaseInquiriesPage() {
   const inquiries = await getPurchaseInquiriesByEmail(session.sub);
 
   if (inquiries.length === 0) {
-    return <EmptyState title="No purchase requests yet" description="Submit a purchase request at checkout and its status will show up here." />;
+    return <EmptyState title="No purchase requests yet" description="Procurement quote requests are handled from the quote page." />;
   }
 
   return (

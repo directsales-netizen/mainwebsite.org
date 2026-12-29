@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+initOpenNextCloudflareForDev();
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -54,6 +57,28 @@ const nextConfig: NextConfig = {
         destination: "https://premiumtechnoir.org/:path*",
         permanent: true,
       },
+      { source: "/store", destination: "/", permanent: true },
+      { source: "/procurement", destination: "/", permanent: false },
+      { source: "/capabilities/statement", destination: "/capabilities", permanent: false },
+      { source: "/shop", destination: "/catalog", permanent: true },
+      { source: "/shop/:path*", destination: "/catalog", permanent: true },
+      { source: "/cart", destination: "/quote", permanent: true },
+      { source: "/checkout", destination: "/quote", permanent: true },
+      { source: "/checkout/:path*", destination: "/quote", permanent: true },
+      { source: "/technology", destination: "/", permanent: true },
+      { source: "/collections", destination: "/catalog", permanent: true },
+      { source: "/collections/:path*", destination: "/catalog", permanent: true },
+      { source: "/search", destination: "/catalog", permanent: true },
+      { source: "/repairs", destination: "/capabilities", permanent: true },
+      { source: "/services", destination: "/capabilities", permanent: true },
+      { source: "/sustainability", destination: "/about", permanent: true },
+      { source: "/partnerships", destination: "/capabilities", permanent: true },
+      { source: "/support/returns", destination: "/how-to-buy", permanent: true },
+      { source: "/support/warranty", destination: "/how-to-buy", permanent: true },
+      { source: "/returns-policy", destination: "/how-to-buy", permanent: true },
+      { source: "/warranty-policy", destination: "/how-to-buy", permanent: true },
+      { source: "/careers", destination: "/about", permanent: true },
+      { source: "/blog", destination: "/", permanent: true },
     ];
   },
 

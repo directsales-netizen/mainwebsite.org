@@ -2,6 +2,7 @@ import type { VisitorRequest, NotificationDelivery, DeliveryStatus } from '@/typ
 import { sendEmail } from '@/lib/email/resend';
 import { sendSms } from '@/lib/sms/vonage';
 import { getChatbotSettings } from '@/lib/admin/chatbotSettings';
+import { COMPANY_EMAIL } from '@/lib/procurement/company';
 import { REQUEST_KIND_LABELS } from './requestLabels';
 import { recordDelivery } from './requests';
 
@@ -64,11 +65,13 @@ export async function dispatchRequestNotification(request: VisitorRequest): Prom
   const settings = await getChatbotSettings();
   const adminPhone = process.env.ADMIN_PHONE_NUMBER;
   const now = new Date().toISOString();
+  // Contact and other visitor requests notify the procurement inbox.
+  const notifyTo = COMPANY_EMAIL || settings.escalationEmail;
 
   const [emailResult, smsResult] = await Promise.allSettled([
     withRetry(() =>
       sendEmail({
-        to: settings.escalationEmail,
+        to: notifyTo,
         subject: `New ${REQUEST_KIND_LABELS[request.kind]} — ${request.id}`,
         html: buildEmailHtml(request),
       })

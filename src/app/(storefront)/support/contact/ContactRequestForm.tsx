@@ -14,7 +14,7 @@ const REQUEST_TYPE_OPTIONS: { value: string; label: string }[] = [
   { value: 'support', label: 'Customer Support' },
   { value: 'technical_support', label: 'Technical Support' },
   { value: 'service', label: 'Service Request' },
-  { value: 'warranty_repair', label: 'Warranty or Repair Request' },
+  { value: 'warranty_repair', label: 'Quote or supply question' },
   { value: 'complaint', label: 'Customer Complaint' },
   { value: 'partnership', label: 'Partnership or Vendor Inquiry' },
   { value: 'other', label: 'Other' },

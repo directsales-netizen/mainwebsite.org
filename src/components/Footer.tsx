@@ -1,42 +1,38 @@
 import Link from 'next/link';
-import { Instagram, Linkedin, Twitter, Youtube } from 'lucide-react';
 import Logo from '@/components/Logo';
 import { accessibility, cn } from '@/design';
 import Fade from '@/components/animations/Fade';
 
 const FOOTER_COLUMNS = [
   {
-    heading: 'Shop',
+    heading: 'Procurement & supply chain',
     links: [
-      { label: 'MacBooks', href: '/shop?category=MacBooks' },
-      { label: 'iPhones', href: '/shop?category=iPhones' },
-      { label: 'iPads', href: '/shop?category=iPads' },
-      { label: 'Clearance', href: '/shop?discounted=true' },
+      { label: 'Capabilities', href: '/capabilities' },
+      { label: 'Catalog', href: '/catalog' },
+      { label: 'How to Buy', href: '/how-to-buy' },
+      { label: 'Request a Quote', href: '/quote' },
+      { label: 'Pay a Quote', href: '/pay' },
+      { label: 'Contact', href: '/contact' },
     ],
   },
   {
-    heading: 'Support',
+    heading: 'Buying',
     links: [
-      { label: 'Help Center', href: '/support' },
-      { label: 'FAQ', href: '/faq' },
-      { label: 'Repairs', href: '/repairs' },
-      { label: 'Contact Us', href: '/support/contact' },
-      { label: 'Book a Consultation', href: '/book' },
+      { label: 'How to Buy', href: '/how-to-buy' },
+      { label: 'Request a Quote', href: '/quote' },
       { label: 'Pay a Quote', href: '/pay' },
-      { label: 'Shipping Info', href: '/support/shipping' },
-      { label: 'Returns', href: '/support/returns' },
-      { label: 'Warranty', href: '/support/warranty' },
+      { label: 'Delivery', href: '/support/shipping' },
     ],
   },
   {
     heading: 'Company',
     links: [
       { label: 'About Us', href: '/about' },
-      { label: 'Services', href: '/services' },
+      { label: 'Help Center', href: '/support' },
+      { label: 'FAQ', href: '/faq' },
+      { label: 'Book a Consultation', href: '/book' },
       { label: 'Sustainability', href: '/sustainability' },
       { label: 'Blog', href: '/blog' },
-      { label: 'Careers', href: '/careers' },
-      { label: 'Partnerships', href: '/partnerships' },
     ],
   },
 ];
@@ -50,13 +46,6 @@ const LEGAL_LINKS = [
   { label: 'Admin Login', href: '/admin/login' },
 ];
 
-const SOCIAL_LINKS = [
-  { label: 'LinkedIn', href: 'https://linkedin.com', Icon: Linkedin },
-  { label: 'Instagram', href: 'https://instagram.com', Icon: Instagram },
-  { label: 'Twitter/X', href: 'https://twitter.com', Icon: Twitter },
-  { label: 'YouTube', href: 'https://youtube.com', Icon: Youtube },
-];
-
 export default function Footer() {
   return (
     <footer className="border-t border-neutral-titanium/20 bg-bg-secondary">
@@ -67,22 +56,8 @@ export default function Footer() {
               <Logo variant="lockup" />
             </Link>
             <p className="mt-3 max-w-xs text-body-sm font-body text-neutral-light-gray">
-              Premium Technology. Smarter Value. Sustainable Impact.
+              Multi-category government and commercial procurement and supply partner in Hialeah, Florida. Written quotes for laboratory, safety, industrial, agency, and commercial supply programs.
             </p>
-            <div className="mt-5 flex items-center gap-1">
-              {SOCIAL_LINKS.map(({ label, href, Icon }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                  className={cn('flex h-11 w-11 items-center justify-center rounded-md text-neutral-light-gray transition-colors duration-300 hover:text-accent-primary', accessibility.focusRing)}
-                >
-                  <Icon size={18} aria-hidden="true" />
-                </a>
-              ))}
-            </div>
           </div>
 
           {FOOTER_COLUMNS.map((column) => (
@@ -105,7 +80,7 @@ export default function Footer() {
         </Fade>
 
         <div className="mt-12 flex flex-col gap-4 border-t border-neutral-titanium/20 pt-6 text-body-xs font-body text-neutral-light-gray tablet:flex-row tablet:items-center tablet:justify-between">
-          <p>&copy; {new Date().getFullYear()} Premium TechNoir. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} Premium TechNoir LLC. All rights reserved.</p>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {LEGAL_LINKS.map((link) => (
               <Link

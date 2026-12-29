@@ -11,7 +11,7 @@ import JsonLd, { breadcrumbJsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = {
   title: 'Frequently Asked Questions — Premium TechNoir',
   description:
-    'Answers about refurbished device grades, warranty, returns, shipping, orders, repairs, and support at Premium TechNoir.',
+    'Answers about government and commercial procurement quotes, purchase orders, purchase cards, supply lists, and company documents at Premium TechNoir.',
   alternates: { canonical: '/faq' },
   openGraph: { title: 'FAQ — Premium TechNoir', url: '/faq', type: 'website' },
 };
@@ -41,7 +41,7 @@ export default function FaqPage() {
           </nav>
           <h1 className="mt-4 text-h1 font-heading font-bold text-neutral-white">Frequently Asked Questions</h1>
           <p className="mt-4 max-w-2xl text-body-lg font-body text-neutral-light-gray">
-            Straight answers about our devices, orders, warranty, and repairs.
+            Straight answers about procurement quotes, purchase orders, supply lists, and company documents.
           </p>
         </Fade>
 

@@ -1,5 +1,5 @@
 /**
- * Shield exclusion zone for the hero (Daniela, Dec 21, 2026: "the shield should not be
+ * Shield exclusion zone for the hero (Dec 21, 2026: "the shield should not be
  * covered by the glowing motion activated particles, they should surround it").
  *
  * The shield mark is public/images/hero-shield-logo.jpeg (2094x1338), drawn by Hero.tsx with

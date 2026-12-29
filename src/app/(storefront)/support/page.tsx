@@ -6,13 +6,13 @@ import { FEATURED_FAQS } from '@/lib/faq';
 
 export const metadata: Metadata = {
   title: 'Help & FAQ — Premium TechNoir',
-  description: 'Answers to common questions about orders, shipping, returns, and warranty at Premium TechNoir.',
+  description: 'Answers about procurement quotes, purchase orders, delivery, and company documents at Premium TechNoir.',
 };
 
 const SUPPORT_LINKS = [
-  { title: 'Shipping Info', description: 'Delivery timeframes, tracking, and carriers.', href: '/support/shipping', Icon: Package },
-  { title: 'Returns', description: 'How to start a return and what to expect.', href: '/support/returns', Icon: RotateCcw },
-  { title: 'Warranty', description: 'What your warranty covers and how to file a claim.', href: '/support/warranty', Icon: ShieldCheck },
+  { title: 'Delivery', description: 'Delivery timing is confirmed on the written quote.', href: '/support/shipping', Icon: Package },
+  { title: 'How to Buy', description: 'Quotes, purchase orders, purchase cards, and invoices.', href: '/how-to-buy', Icon: RotateCcw },
+  { title: 'Capabilities', description: 'Laboratory, safety, industrial, agency, and commercial supply programs.', href: '/capabilities', Icon: ShieldCheck },
   { title: 'Contact Us', description: 'Reach our team by email, phone, or AI assistant.', href: '/support/contact', Icon: Mail },
   { title: 'Book a Consultation', description: 'Request a video call, phone call, or email consultation. All times are Eastern Time.', href: '/book', Icon: CalendarClock },
 ];
@@ -23,7 +23,7 @@ export default function SupportPage() {
     <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-[1440px]')}>
       <h1 className="text-h1 font-heading font-bold text-neutral-white">Help &amp; FAQ</h1>
       <p className="mt-4 max-w-2xl text-body-lg font-body text-neutral-light-gray">
-        Find answers below, or jump straight to shipping, returns, warranty, or our contact options.
+        Find answers below, or jump to delivery, how to buy, capabilities, or contact.
       </p>
 
       <div className={cn(grid.threeCol, 'mt-10')}>

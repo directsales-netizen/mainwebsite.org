@@ -51,7 +51,7 @@ function defaultBookingDate(): string {
 export default function BookingForm() {
   const router = useRouter();
   const [format, setFormat] = useState<BookingFormat>('video');
-  const [topic, setTopic] = useState<BookingTopic>('refurbished_electronics');
+  const [topic, setTopic] = useState<BookingTopic>('government_procurement');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');

@@ -5,11 +5,11 @@ import { getBusinessSettings } from '@/lib/admin/settings';
 
 export const metadata: Metadata = {
   title: 'Careers — Premium TechNoir',
-  description: 'Join the Premium TechNoir team and help make technology more accessible and sustainable.',
+  description: 'Careers at Premium TechNoir LLC, a government and commercial procurement and supply partner.',
 };
 
 const WHY_JOIN = [
-  { title: 'Mission-driven work', description: 'Every role directly supports keeping usable technology out of landfills.' },
+  { title: 'Mission-driven work', description: 'Every role supports accurate quoting and supply fulfillment for agencies and commercial buyers.' },
   { title: 'Room to grow', description: 'We’re a growing team, which means real ownership and new opportunities.' },
   { title: 'Community-first culture', description: 'We value transparency, honesty, and long-term relationships — with customers and with each other.' },
 ];

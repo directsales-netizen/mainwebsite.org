@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ClipboardList, FileText, Home, Laptop, LayoutGrid, Search, UserPlus, Wrench, X } from 'lucide-react';
+import { ClipboardList, FileText, Home, LayoutGrid, UserPlus, Wrench, X } from 'lucide-react';
 import type { NavLink } from '@/types/navigation';
 import { accessibility, cn } from '@/design';
 import useFocusTrap from '@/hooks/useFocusTrap';
@@ -18,7 +18,6 @@ const MOBILE_NAV_ICON_MAP: Record<string, typeof Home> = {
   Capabilities: ClipboardList,
   Catalog: LayoutGrid,
   'How to Buy': FileText,
-  Technology: Laptop,
   About: Home,
   Contact: Wrench,
 };
@@ -86,19 +85,7 @@ export default function MobileMenu({ links, activeHref, isOpen, onClose }: Mobil
         >
           Request a Quote
         </Link>
-        <Link
-          href="/technology"
-          onClick={onClose}
-          className={cn(
-            'mb-4 flex items-center gap-3 rounded-lg border border-neutral-titanium/15 bg-bg-primary/70 px-3 py-3 text-body-sm font-body text-neutral-silver transition-colors duration-300 hover:border-accent-primary/30 hover:text-accent-primary',
-            accessibility.focusRing
-          )}
-        >
-          <Search size={18} aria-hidden="true" />
-          <span className="flex-1">Technology store</span>
-        </Link>
-
-        <div className="flex flex-col gap-2">
+        <div className="mt-1 flex flex-col gap-2">
           {links.map((link, index) => {
             const isActive = link.href === activeHref;
             const Icon = getIcon(link);

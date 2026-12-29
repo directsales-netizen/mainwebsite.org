@@ -16,14 +16,12 @@ const FOOTER_COLUMNS = [
     ],
   },
   {
-    heading: 'Technology',
+    heading: 'Buying',
     links: [
-      { label: 'Technology store', href: '/technology' },
-      { label: 'Shop devices', href: '/shop' },
-      { label: 'Repairs', href: '/repairs' },
-      { label: 'Shipping Info', href: '/support/shipping' },
-      { label: 'Returns', href: '/support/returns' },
-      { label: 'Warranty', href: '/support/warranty' },
+      { label: 'How to Buy', href: '/how-to-buy' },
+      { label: 'Request a Quote', href: '/quote' },
+      { label: 'Pay a Quote', href: '/pay' },
+      { label: 'Delivery', href: '/support/shipping' },
     ],
   },
   {
@@ -58,7 +56,7 @@ export default function Footer() {
               <Logo variant="lockup" />
             </Link>
             <p className="mt-3 max-w-xs text-body-sm font-body text-neutral-light-gray">
-              Procurement and supply chain services from Hialeah, Florida for businesses, labs, clinics, and institutions. Refurbished technology remains available in the technology store.
+              Multi-category government and commercial procurement and supply partner in Hialeah, Florida. Written quotes for laboratory, safety, industrial, agency, and commercial supply programs.
             </p>
           </div>
 

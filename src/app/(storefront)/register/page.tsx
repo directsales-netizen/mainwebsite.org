@@ -7,7 +7,7 @@ import RegisterForm from './RegisterForm';
 
 export const metadata: Metadata = {
   title: 'Create Account — Premium TechNoir',
-  description: 'Create a Premium TechNoir account to track orders and earn rewards.',
+  description: 'Create a free Premium TechNoir buyer account to submit procurement quote requests.',
 };
 
 export default function RegisterPage() {

@@ -77,7 +77,7 @@ export default function Composer({ chat }: ComposerProps) {
             }
           }}
           rows={1}
-          placeholder="Ask about products, orders, warranty..."
+          placeholder="Ask about quotes, supply lists, or how to buy..."
           aria-label="Message"
           className={cn(inputVariants.base, 'max-h-32 resize-none py-2')}
         />

@@ -132,7 +132,7 @@ test('d1InsertQuoteRequest & submitQuote(d1): creates schema, stores quote durab
         }),
     },
     {
-      name: 'Daniela Miranda',
+      name: 'Alex Rivera',
       email: 'client@example.com',
       phone: '305-555-0199',
       notes: 'Urgent quote',

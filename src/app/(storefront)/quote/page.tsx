@@ -23,7 +23,7 @@ export default async function QuotePage({
       <p className="text-label-sm font-body font-semibold uppercase tracking-[0.2em] text-accent-primary">Procurement</p>
       <h1 className="mt-3 text-h1 font-heading font-bold text-neutral-white">Request a quote</h1>
       <p className="mt-4 text-body-lg font-body text-neutral-light-gray">
-        Tell us what you need. We store the request and reply with a written quote. Catalog items have no public prices.
+        Send a catalog item, a multi-item supply list, or a recurring replenishment request. We store the request and reply with a written quote. Catalog items have no public prices.
       </p>
       <div className="mt-8">
         <ProcurementQuoteForm

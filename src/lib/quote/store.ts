@@ -48,6 +48,8 @@ export async function storeQuoteRequest(input: D1QuoteStoreInput): Promise<Quote
     solicitationNumber: input.solicitationNumber ?? null,
     deliveryLocation: input.deliveryLocation ?? null,
     neededBy: input.neededBy ?? null,
+    orderFrequency: input.orderFrequency ?? null,
+    supplyList: input.supplyList ?? null,
     customerEmail: input.customerEmail ?? null,
   };
   MEMORY_QUOTES.unshift(record);

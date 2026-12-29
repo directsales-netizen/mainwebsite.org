@@ -4,7 +4,8 @@ import {
   COMPANY_CITY,
   COMPANY_EMAIL,
   COMPANY_LEGAL_NAME,
-  COMPANY_OWNER,
+  COMPANY_DOCUMENTS,
+  COMPANY_ENTITY,
   COMPANY_PHONE_DISPLAY,
   COMPANY_PHONE_TEL,
   NAICS_PROPOSED,
@@ -19,7 +20,7 @@ import JsonLd, { breadcrumbJsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = {
   title: 'Capabilities — Premium TechNoir',
   description:
-    'Premium TechNoir LLC procurement and supply chain capabilities: drug-screening supplies, partner-lab screening coordination, lab supplies, teaching specimens, and general supplies for businesses, labs, clinics, and institutions.',
+    'Premium TechNoir LLC government and commercial procurement capabilities: laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, agency programs, and commercial equipment sourcing.',
   alternates: { canonical: '/capabilities' },
 };
 
@@ -34,9 +35,9 @@ export default function CapabilitiesPage() {
       />
       <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-[1440px]')}>
         <p className="text-label-sm font-body font-semibold uppercase tracking-[0.2em] text-accent-primary">Capabilities</p>
-        <h1 className="mt-3 max-w-3xl text-h1 font-heading font-bold text-neutral-white">Procurement &amp; Supply Chain capabilities</h1>
+        <h1 className="mt-3 max-w-3xl text-h1 font-heading font-bold text-neutral-white">Government &amp; commercial procurement capabilities</h1>
         <p className="mt-4 max-w-2xl text-body-lg font-body text-neutral-light-gray">
-          {COMPANY_LEGAL_NAME} is based in {COMPANY_CITY}. We quote and fulfill supply requests for businesses, labs, clinics, and institutions, then deliver to the designated address.
+          {COMPANY_LEGAL_NAME} is based in {COMPANY_CITY}. We quote and fulfill multi-category supply requests for agencies, institutions, and commercial buyers, then deliver to the designated address.
         </p>
 
         <div className="mt-10 grid grid-cols-1 gap-6 tablet:grid-cols-2">
@@ -56,8 +57,16 @@ export default function CapabilitiesPage() {
               <dd className="text-neutral-white">{COMPANY_LEGAL_NAME}</dd>
             </div>
             <div>
+              <dt className="text-neutral-silver">Entity</dt>
+              <dd className="text-neutral-white">{COMPANY_ENTITY}</dd>
+            </div>
+            <div>
               <dt className="text-neutral-silver">Location</dt>
               <dd className="text-neutral-white">{COMPANY_CITY}</dd>
+            </div>
+            <div>
+              <dt className="text-neutral-silver">Documents</dt>
+              <dd className="text-neutral-white">{COMPANY_DOCUMENTS}</dd>
             </div>
             <div>
               <dt className="text-neutral-silver">How to buy</dt>
@@ -103,7 +112,7 @@ export default function CapabilitiesPage() {
 
         <GlassCard className="mt-6 p-6 tablet:p-8">
           <h2 className="text-h4 font-heading font-bold text-neutral-white">Point of contact</h2>
-          <p className="mt-3 text-body-md font-body text-neutral-light-gray">{COMPANY_OWNER}</p>
+          <p className="mt-3 text-body-md font-body text-neutral-light-gray">{COMPANY_LEGAL_NAME}</p>
           <p className="mt-2">
             <a href={`mailto:${COMPANY_EMAIL}`} className={cn(accessibility.focusRing, 'rounded-sm text-accent-primary hover:underline')}>
               {COMPANY_EMAIL}

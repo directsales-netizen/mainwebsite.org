@@ -26,6 +26,8 @@ export default function ProcurementQuoteForm({
   const [solicitationNumber, setSolicitationNumber] = useState('');
   const [deliveryLocation, setDeliveryLocation] = useState('');
   const [neededBy, setNeededBy] = useState('');
+  const [orderFrequency, setOrderFrequency] = useState('');
+  const [supplyList, setSupplyList] = useState('');
   const [catalogItemId, setCatalogItemId] = useState(initialItem);
   const [quantity, setQuantity] = useState('1');
   const [notes, setNotes] = useState('');
@@ -40,8 +42,9 @@ export default function ProcurementQuoteForm({
     event.preventDefault();
     setError(null);
     const qty = Number.parseInt(quantity, 10);
-    if (!Number.isInteger(qty) || qty < 1) {
-      setError('Enter a quantity of at least 1.');
+    const list = supplyList.trim();
+    if (!list && (!Number.isInteger(qty) || qty < 1)) {
+      setError('Enter a quantity of at least 1, or paste a supply list.');
       return;
     }
     setIsSubmitting(true);
@@ -57,9 +60,11 @@ export default function ProcurementQuoteForm({
           solicitationNumber,
           deliveryLocation,
           neededBy,
+          orderFrequency,
+          supplyList: list,
           notes,
           website,
-          items: [{ catalogItemId, quantity: qty }],
+          items: list && (!Number.isInteger(qty) || qty < 1) ? [] : [{ catalogItemId, quantity: qty }],
         }),
       });
       const data = (await response.json().catch(() => null)) as
@@ -175,6 +180,33 @@ export default function ProcurementQuoteForm({
           </label>
           <input id="pq-needed" type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} className={inputVariants.base} />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="pq-frequency" className="mb-1.5 block text-label-md font-body text-neutral-light-gray">
+          Order frequency (optional)
+        </label>
+        <select id="pq-frequency" value={orderFrequency} onChange={(e) => setOrderFrequency(e.target.value)} className={inputVariants.base}>
+          <option value="">One-time request</option>
+          <option value="Weekly">Weekly</option>
+          <option value="Monthly">Monthly</option>
+          <option value="Quarterly">Quarterly</option>
+          <option value="As needed">As needed</option>
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="pq-supply-list" className="mb-1.5 block text-label-md font-body text-neutral-light-gray">
+          Supply list (optional)
+        </label>
+        <textarea
+          id="pq-supply-list"
+          rows={5}
+          value={supplyList}
+          onChange={(e) => setSupplyList(e.target.value)}
+          placeholder="Paste a multi-item supply list, quantities, and any specification notes."
+          className={cn(inputVariants.base, 'resize-y')}
+        />
       </div>
 
       <div>

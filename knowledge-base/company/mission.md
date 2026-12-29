@@ -1,7 +1,25 @@
-# Mission
+# Company
 
-Premium TechNoir delivers premium refurbished technology, professional repair services, AI-powered support, and sustainable technology solutions through an exceptional customer experience.
+Premium TechNoir LLC is a Florida limited liability company in Hialeah, FL 33012. It is a multi-category government and commercial procurement and supply partner.
 
-We extend the life of technology responsibly — every device we sell goes through professional testing and repair rather than being discarded, which means fewer raw materials mined, less energy spent manufacturing new devices, and less electronic waste headed to landfills.
+Supply programs:
+- Laboratory and diagnostic supplies
+- Safety, tactical, and deployment equipment
+- Industrial, MRO, and facility supplies
+- Municipal and agency supply programs
+- Commercial equipment sourcing
 
-Categories we sell: MacBooks, iMacs, iPads, iPhones, Windows PCs, and accessories. All professionally tested and condition-graded — see `support/warranty.md` and `products/` for grading details.
+The company handles single orders, multi-item supply lists, and recurring replenishment. Public catalog prices are not listed. Buyers request a written quote at /quote.
+
+Contact: directsales@premiumtechnoir.org
+Documents: W-9 and Capability Statement available on request.
+
+Verified credentials:
+- Florida Registered LLC (Premium TechNoir LLC)
+- Small Business
+- Miami-Dade County Registered Supplier
+- HIPAA and Bloodborne Pathogens Certified
+- Certified Medical Courier / Carrier
+- W-9 and Capability Statement Ready
+
+Do not claim SBE certification, an active CAGE code, or an active UEI unless a later verified update says so.

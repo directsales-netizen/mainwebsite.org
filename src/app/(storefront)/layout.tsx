@@ -2,7 +2,6 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import ChatWidget from '@/components/ChatWidget';
 import MaintenancePage from '@/components/MaintenancePage';
-import OrdersPausedBanner from '@/components/OrdersPausedBanner';
 import VisitorTracker from '@/components/VisitorTracker';
 import EditModeProvider from '@/components/EditModeProvider';
 import { CartProvider } from '@/lib/cart/CartContext';
@@ -61,7 +60,6 @@ export default async function StorefrontLayout({ children }: { children: React.R
               </a>
               <SmoothScrollProvider />
               <ScrollProgress />
-              {settings.ordersPaused && <OrdersPausedBanner supportEmail={settings.supportEmail} />}
               <Navigation isAuthenticated={Boolean(session)} />
               <main id="main-content" className="flex-1">
                 <PageTransition>{children}</PageTransition>

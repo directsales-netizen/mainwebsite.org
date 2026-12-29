@@ -24,7 +24,7 @@ export default async function ContactPage({
       <p className="mt-4 text-body-lg font-body text-neutral-light-gray">
         {settings.ordersPaused
           ? 'Online ordering is temporarily paused. Email us or chat with our AI assistant (bottom-right corner) to place an order or ask a question — we’ll take it from there.'
-          : 'Have a question about a device, an order, or anything else? Reach us directly or chat with our AI assistant (bottom-right corner).'}
+          : 'Have a procurement, quote, or supply-list question? Reach us directly or chat with our AI assistant (bottom-right corner).'}
       </p>
 
       <div className="mt-8 grid grid-cols-1 gap-4 tablet:grid-cols-2">

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { COMPANY_EMAIL, COMPANY_OWNER, COMPANY_PHONE_DISPLAY, COMPANY_PHONE_TEL } from '@/lib/procurement/company';
+import { COMPANY_EMAIL, COMPANY_LEGAL_NAME, COMPANY_PHONE_DISPLAY, COMPANY_PHONE_TEL } from '@/lib/procurement/company';
 import { absoluteUrl } from '@/lib/site';
 import { accessibility, buttonVariants, cn, spacing } from '@/design';
 import GlassCard from '@/components/animations/GlassCard';
@@ -26,13 +26,13 @@ export default function HowToBuyPage() {
         <p className="text-label-sm font-body font-semibold uppercase tracking-[0.2em] text-accent-primary">Purchasing</p>
         <h1 className="mt-3 text-h1 font-heading font-bold text-neutral-white">How to buy</h1>
         <p className="mt-4 text-body-lg font-body text-neutral-light-gray">
-          Quotes and purchase orders are the standard path for businesses, labs, clinics, and institutions. A buyer account is optional and free: email and password, with no paid platform.
+          Quotes and purchase orders are the standard path for government and commercial buyers. A buyer account is optional and free: email and password, with no paid platform.
         </p>
 
         <GlassCard className="mt-10 p-6 tablet:p-8">
           <h2 className="text-h4 font-heading font-bold text-neutral-white">1. Quotes and purchase orders</h2>
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-body-md font-body text-neutral-light-gray">
-            <li>Send item specifications, quantities, delivery address, and needed-by date.</li>
+            <li>Send item specifications, a supply list, quantities, delivery address, needed-by date, and order frequency if the request is recurring.</li>
             <li>Premium TechNoir replies with a written quote.</li>
             <li>The buyer issues a purchase order.</li>
             <li>Delivery goes directly to the buyer’s designated address.</li>
@@ -74,7 +74,7 @@ export default function HowToBuyPage() {
 
         <GlassCard className="mt-6 p-6 tablet:p-8">
           <h2 className="text-h4 font-heading font-bold text-neutral-white">Purchasing contact</h2>
-          <p className="mt-4 text-body-md font-body text-neutral-light-gray">{COMPANY_OWNER}</p>
+          <p className="mt-4 text-body-md font-body text-neutral-light-gray">{COMPANY_LEGAL_NAME}</p>
           <p className="mt-2 text-body-md font-body">
             <a href={`mailto:${COMPANY_EMAIL}`} className={cn(accessibility.focusRing, 'rounded-sm text-accent-primary hover:underline')}>
               {COMPANY_EMAIL}

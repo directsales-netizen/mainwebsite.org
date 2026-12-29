@@ -14,7 +14,7 @@ import { useScrollParallax } from '@/hooks/useScrollParallax';
 import { HeroReveal, HeroRevealItem } from '@/components/animations/HeroReveal';
 import HoverTilt from '@/components/animations/HoverTilt';
 import FloatingElement from '@/components/animations/FloatingElement';
-import TechNoirCubeVisual from './TechNoirCubeVisual';
+import ProcurementSupplyVisual from './ProcurementSupplyVisual';
 
 const HeroShaderBackground = dynamic(() => import('./HeroShaderBackground'), { ssr: false });
 const HeroParticles = dynamic(() => import('./HeroParticles'), { ssr: false });
@@ -86,7 +86,7 @@ export default function ProcurementHero() {
           </HeroRevealItem>
           <HeroRevealItem>
             <p className="mt-7 max-w-xl text-body-lg font-body leading-8 text-neutral-silver">
-              Premium TechNoir LLC sources and delivers supplies for businesses, labs, clinics, and institutions: drug-screening supplies, lab and cleanroom supplies, teaching specimens, and general supplies quoted to your specification.
+              Government and commercial procurement for laboratory, safety, industrial, agency, and commercial supply programs.
             </p>
           </HeroRevealItem>
           <HeroRevealItem className="mt-10 flex flex-col gap-4 tablet:flex-row">
@@ -110,7 +110,7 @@ export default function ProcurementHero() {
           className="w-full justify-self-center desktop:justify-self-end"
         >
           <HoverTilt maxTilt={6} className="mx-auto w-full max-w-[34rem] desktop:mr-0">
-            <TechNoirCubeVisual />
+            <ProcurementSupplyVisual />
           </HoverTilt>
         </motion.div>
       </div>

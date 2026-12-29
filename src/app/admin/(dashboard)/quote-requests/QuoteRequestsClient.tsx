@@ -5,7 +5,7 @@ import type { QuoteRequestRecord } from '@/lib/quote/d1Store';
 
 export default function QuoteRequestsClient({ initialQuotes }: { initialQuotes: QuoteRequestRecord[] }) {
   if (initialQuotes.length === 0) {
-    return <EmptyState title="No quote requests yet" description="New requests from /quote and the cart quote form appear here after they are stored." />;
+    return <EmptyState title="No quote requests yet" description="New requests from /quote appear here after they are stored." />;
   }
 
   return (
@@ -24,6 +24,8 @@ export default function QuoteRequestsClient({ initialQuotes }: { initialQuotes: 
           {quote.solicitationNumber && <p className="mt-1 text-body-sm font-body text-neutral-silver">Solicitation: {quote.solicitationNumber}</p>}
           {quote.deliveryLocation && <p className="mt-1 text-body-sm font-body text-neutral-silver">Delivery: {quote.deliveryLocation}</p>}
           {quote.neededBy && <p className="mt-1 text-body-sm font-body text-neutral-silver">Needed by: {quote.neededBy}</p>}
+          {quote.orderFrequency && <p className="mt-1 text-body-sm font-body text-neutral-silver">Order frequency: {quote.orderFrequency}</p>}
+          {quote.supplyList && <p className="mt-1 whitespace-pre-wrap text-body-sm font-body text-neutral-silver">Supply list: {quote.supplyList}</p>}
           <ul className="mt-3 list-disc pl-5 text-body-sm font-body text-neutral-light-gray">
             {quote.items.map((item, index) => (
               <li key={`${quote.id}-${index}`}>

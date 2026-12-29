@@ -46,11 +46,7 @@ export default function PayQuotePage() {
         </GlassCard>
 
         <p className="mt-8 text-body-sm font-body text-neutral-silver">
-          Buying a listed device instead?{' '}
-          <Link href="/shop" className={cn(accessibility.focusRing, 'rounded-sm text-accent-primary')}>
-            Shop the catalog
-          </Link>
-          . Need a quote first?{' '}
+          Need a quote first?{' '}
           <Link href="/quote" className={cn(accessibility.focusRing, 'rounded-sm text-accent-primary')}>
             Request a quote
           </Link>

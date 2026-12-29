@@ -18,6 +18,8 @@ export interface QuoteRequestRecord {
   solicitationNumber: string | null;
   deliveryLocation: string | null;
   neededBy: string | null;
+  orderFrequency: string | null;
+  supplyList: string | null;
   customerEmail: string | null;
 }
 
@@ -38,6 +40,8 @@ interface QuoteRequestRow {
   solicitation_number?: string | null;
   delivery_location?: string | null;
   needed_by?: string | null;
+  order_frequency?: string | null;
+  supply_list?: string | null;
   customer_email?: string | null;
 }
 
@@ -59,6 +63,8 @@ const QUOTE_SCHEMA_STATEMENTS = [
     solicitation_number TEXT,
     delivery_location TEXT,
     needed_by TEXT,
+    order_frequency TEXT,
+    supply_list TEXT,
     customer_email TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS quote_requests_created_at_idx
@@ -71,6 +77,8 @@ const QUOTE_ALTER_STATEMENTS = [
   'ALTER TABLE quote_requests ADD COLUMN delivery_location TEXT',
   'ALTER TABLE quote_requests ADD COLUMN needed_by TEXT',
   'ALTER TABLE quote_requests ADD COLUMN customer_email TEXT',
+  'ALTER TABLE quote_requests ADD COLUMN order_frequency TEXT',
+  'ALTER TABLE quote_requests ADD COLUMN supply_list TEXT',
 ];
 
 const initializedDbs = new WeakSet<D1DatabaseLike>();
@@ -127,6 +135,8 @@ function mapRow(row: QuoteRequestRow): QuoteRequestRecord {
     solicitationNumber: row.solicitation_number ?? null,
     deliveryLocation: row.delivery_location ?? null,
     neededBy: row.needed_by ?? null,
+    orderFrequency: row.order_frequency ?? null,
+    supplyList: row.supply_list ?? null,
     customerEmail: row.customer_email ?? null,
   };
 }
@@ -149,8 +159,9 @@ export async function d1InsertQuoteRequest(
       `INSERT INTO quote_requests (
         id, reference_id, name, email, phone, notes, items_json,
         subtotal_cents, message, source, status, created_at,
-        organization, solicitation_number, delivery_location, needed_by, customer_email
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        organization, solicitation_number, delivery_location, needed_by, customer_email,
+        order_frequency, supply_list
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       id,
@@ -169,7 +180,9 @@ export async function d1InsertQuoteRequest(
       input.solicitationNumber ?? null,
       input.deliveryLocation ?? null,
       input.neededBy ?? null,
-      input.customerEmail ?? null
+      input.customerEmail ?? null,
+      input.orderFrequency ?? null,
+      input.supplyList ?? null
     )
     .run();
 
@@ -190,6 +203,8 @@ export async function d1InsertQuoteRequest(
     solicitationNumber: input.solicitationNumber ?? null,
     deliveryLocation: input.deliveryLocation ?? null,
     neededBy: input.neededBy ?? null,
+    orderFrequency: input.orderFrequency ?? null,
+    supplyList: input.supplyList ?? null,
     customerEmail: input.customerEmail ?? null,
   };
 }
@@ -201,7 +216,8 @@ export async function d1ListQuoteRequests(db: D1DatabaseLike, limit = 50): Promi
     .prepare(
       `SELECT id, reference_id, name, email, phone, notes, items_json,
               subtotal_cents, message, source, status, created_at,
-              organization, solicitation_number, delivery_location, needed_by, customer_email
+              organization, solicitation_number, delivery_location, needed_by, customer_email,
+              order_frequency, supply_list
        FROM quote_requests
        ORDER BY created_at DESC
        LIMIT ?`

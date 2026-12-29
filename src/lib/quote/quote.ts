@@ -33,6 +33,8 @@ export interface QuoteInput {
   solicitationNumber?: string;
   deliveryLocation?: string;
   neededBy?: string;
+  orderFrequency?: string;
+  supplyList?: string;
   items: QuoteItemInput[];
 }
 
@@ -62,12 +64,17 @@ export function validateQuoteInput(body: unknown): QuoteValidation {
   const solicitationNumber = clip(b.solicitationNumber, 80);
   const deliveryLocation = clip(b.deliveryLocation, 240);
   const neededBy = clip(b.neededBy, 40);
+  const orderFrequency = clip(b.orderFrequency, 80);
+  const supplyList = clip(b.supplyList, 4000);
 
-  if (!Array.isArray(b.items) || b.items.length === 0) return { ok: false, error: 'Add at least one item.' };
-  if (b.items.length > 50) return { ok: false, error: 'Too many line items.' };
+  const rawItems = Array.isArray(b.items) ? b.items : [];
+  if (rawItems.length === 0 && !supplyList) {
+    return { ok: false, error: 'Add at least one item or a supply list.' };
+  }
+  if (rawItems.length > 50) return { ok: false, error: 'Too many line items.' };
 
   const merged = new Map<string, QuoteItemInput>();
-  for (const raw of b.items) {
+  for (const raw of rawItems) {
     const item = raw as Record<string, unknown> | null;
     const productId = item && typeof item.productId === 'string' ? item.productId.trim() : '';
     const catalogItemId = item && typeof item.catalogItemId === 'string' ? item.catalogItemId.trim() : '';
@@ -96,6 +103,8 @@ export function validateQuoteInput(body: unknown): QuoteValidation {
       solicitationNumber: solicitationNumber || undefined,
       deliveryLocation: deliveryLocation || undefined,
       neededBy: neededBy || undefined,
+      orderFrequency: orderFrequency || undefined,
+      supplyList: supplyList || undefined,
       items: [...merged.values()],
     },
   };
@@ -129,7 +138,7 @@ export function formatQuoteLines(lines: QuoteLine[]): string {
   return `${rows.join('\n')}\nEstimated subtotal: ${money(totalCents)} (confirmed on quote)`;
 }
 
-export function formatQuoteMessage(input: Pick<QuoteInput, 'notes' | 'organization' | 'solicitationNumber' | 'deliveryLocation' | 'neededBy'>, lines: QuoteLine[]): string {
+export function formatQuoteMessage(input: Pick<QuoteInput, 'notes' | 'organization' | 'solicitationNumber' | 'deliveryLocation' | 'neededBy' | 'orderFrequency' | 'supplyList'>, lines: QuoteLine[]): string {
   const catalogOnly = lines.every((l) => Boolean(l.catalogItemId) || l.price === 0);
   const header = catalogOnly
     ? 'Procurement quote request from the website.'
@@ -141,8 +150,11 @@ export function formatQuoteMessage(input: Pick<QuoteInput, 'notes' | 'organizati
     input.solicitationNumber ? `Solicitation: ${input.solicitationNumber}` : null,
     input.deliveryLocation ? `Delivery location: ${input.deliveryLocation}` : null,
     input.neededBy ? `Needed by: ${input.neededBy}` : null,
+    input.orderFrequency ? `Order frequency: ${input.orderFrequency}` : null,
+    input.supplyList ? `Supply list:\n${input.supplyList}` : null,
   ].filter(Boolean);
-  return `${header}\n\n${formatQuoteLines(lines)}${extras.length ? `\n\n${extras.join('\n')}` : ''}${input.notes ? `\n\nCustomer notes: ${input.notes}` : ''}`;
+  const lineBlock = lines.length ? formatQuoteLines(lines) : 'No catalog line items. See the supply list.';
+  return `${header}\n\n${lineBlock}${extras.length ? `\n\n${extras.join('\n')}` : ''}${input.notes ? `\n\nCustomer notes: ${input.notes}` : ''}`;
 }
 
 export function buildMailtoLink(lines: QuoteLine[], supportEmail = SUPPORT_EMAIL_DEFAULT): string {
@@ -186,6 +198,8 @@ export interface D1QuoteStoreInput {
   solicitationNumber?: string;
   deliveryLocation?: string;
   neededBy?: string;
+  orderFrequency?: string;
+  supplyList?: string;
   customerEmail?: string;
   items: QuoteLine[];
   subtotalCents: number;
@@ -224,6 +238,8 @@ export async function submitQuote(
       solicitationNumber: input.solicitationNumber,
       deliveryLocation: input.deliveryLocation,
       neededBy: input.neededBy,
+      orderFrequency: input.orderFrequency,
+      supplyList: input.supplyList,
       customerEmail: extras.customerEmail,
       items: lines,
       subtotalCents: quoteSubtotalCents(lines),

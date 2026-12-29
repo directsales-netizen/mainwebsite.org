@@ -4,12 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ClipboardList, FileText, Home, Laptop, LayoutGrid, Menu, Search, ShoppingCart, User, Wrench } from 'lucide-react';
+import { ClipboardList, FileText, Home, LayoutGrid, Menu, User, Wrench } from 'lucide-react';
 import { NAV_LINKS, type NavLink } from '@/types/navigation';
 import { accessibility, buttonVariants, cn, flex } from '@/design';
 import AnimatedLogo from '@/components/AnimatedLogo';
 import MobileMenu from '@/components/MobileMenu';
-import { useCart } from '@/lib/cart/CartContext';
 import { useHideOnScroll, useScrolled } from '@/components/animations/NavbarMotion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -19,7 +18,6 @@ const NAV_ICON_MAP: Record<string, typeof Home> = {
   Capabilities: ClipboardList,
   Catalog: LayoutGrid,
   'How to Buy': FileText,
-  Technology: Laptop,
   About: Home,
   Contact: Wrench,
 };
@@ -31,7 +29,6 @@ function getNavIcon(link: NavLink) {
 export default function Navigation({ isAuthenticated = false }: { isAuthenticated?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { count } = useCart();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -132,42 +129,6 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
           >
             Request a Quote
           </Link>
-          <Link
-            href="/search"
-            className={cn(
-              'hidden h-10 items-center gap-2 rounded-md border border-neutral-titanium/10 bg-bg-secondary/60 px-3 text-body-sm font-body text-neutral-silver transition-colors duration-300 hover:border-accent-primary/30 hover:text-accent-primary desktop:flex',
-              accessibility.focusRing
-            )}
-          >
-            <Search size={20} aria-hidden="true" />
-            <span>Search devices</span>
-            <span className="rounded-sm border border-neutral-titanium/20 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.12em] text-neutral-silver">⌘K</span>
-          </Link>
-          <Link
-            href="/search"
-            aria-label="Search inventory"
-            className={cn('flex h-10 w-10 items-center justify-center rounded-md text-neutral-light-gray transition-colors duration-300 hover:bg-bg-secondary hover:text-accent-primary desktop:hidden', accessibility.focusRing)}
-          >
-            <Search size={20} aria-hidden="true" />
-          </Link>
-
-          <Link
-            href="/cart"
-            aria-label={`Cart, ${count} items`}
-            className={cn('relative flex h-10 w-10 items-center justify-center rounded-md text-neutral-light-gray transition-colors duration-300 hover:bg-bg-secondary hover:text-accent-primary', accessibility.focusRing)}
-          >
-            <ShoppingCart size={20} aria-hidden="true" />
-            <span aria-live="polite" className="sr-only">{count} items in cart</span>
-            {count > 0 && (
-              <span
-                aria-hidden="true"
-                className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent-primary text-[10px] font-bold text-bg-primary"
-              >
-                {count}
-              </span>
-            )}
-          </Link>
-
           <div className="relative hidden tablet:block" ref={accountRef}>
             <button
               type="button"

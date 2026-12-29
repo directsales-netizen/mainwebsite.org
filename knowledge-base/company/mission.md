@@ -1,6 +1,6 @@
 # Company
 
-Premium TechNoir LLC is a Florida limited liability company in Hialeah, FL 33012. It is a multi-category government and commercial procurement and supply partner.
+Premium TechNoir LLC is a Florida limited liability company in Hialeah, FL 33012. It is a commercial and institutional procurement and supply partner for businesses, labs, clinics, facilities, schools, and public agencies.
 
 Supply programs:
 - Laboratory and diagnostic supplies

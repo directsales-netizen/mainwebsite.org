@@ -82,18 +82,17 @@ export interface ShieldImageRect {
 }
 
 /**
- * Viewport rect of the rendered hero-shield-logo.jpeg, derived from the shield layer's
- * current bounding box (which already includes the scroll parallax transform and the
- * reduced-motion layout, where the layer is inset-0 instead of extended 10%).
- * Returns null when the hero shield is not on the page.
+ * Object-cover rect of hero-shield-logo.jpeg inside a rendered image box.
+ * next/image `fill` sizes the <img> to its layer; object-cover then crops the
+ * bitmap inside that box. The keep-out mask must use this covered bitmap, not
+ * the untransformed layer, so it tracks breathe, parallax, and reduced motion.
  */
-export function getShieldImageRect(): ShieldImageRect | null {
-  if (typeof document === 'undefined') return null;
-  const img = document.querySelector<HTMLImageElement>('img[src*="hero-shield-logo"]');
-  const layer = img?.parentElement?.parentElement;
-  if (!layer) return null;
-  const box = layer.getBoundingClientRect();
-  if (box.width <= 0 || box.height <= 0) return null;
+export function shieldImageRectFromBox(box: {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}): ShieldImageRect {
   const scale = Math.max(box.width / SHIELD_IMAGE_W, box.height / SHIELD_IMAGE_H);
   const width = SHIELD_IMAGE_W * scale;
   const height = SHIELD_IMAGE_H * scale;
@@ -103,6 +102,20 @@ export function getShieldImageRect(): ShieldImageRect | null {
     width,
     height,
   };
+}
+
+/**
+ * Viewport rect of the rendered hero-shield-logo.jpeg bitmap.
+ * Uses the live <img> box so the mask follows the breathe transform.
+ * Returns null when the hero shield is not on the page.
+ */
+export function getShieldImageRect(): ShieldImageRect | null {
+  if (typeof document === 'undefined') return null;
+  const img = document.querySelector<HTMLImageElement>('img[src*="hero-shield-logo"]');
+  if (!img) return null;
+  const box = img.getBoundingClientRect();
+  if (box.width <= 0 || box.height <= 0) return null;
+  return shieldImageRectFromBox(box);
 }
 
 export const SHIELD_KEEPOUT_MASK = '/images/hero-shield-keepout.png';

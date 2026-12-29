@@ -26,7 +26,7 @@ export default function HowToBuyPage() {
         <p className="text-label-sm font-body font-semibold uppercase tracking-[0.2em] text-accent-primary">Purchasing</p>
         <h1 className="mt-3 text-h1 font-heading font-bold text-neutral-white">How to buy</h1>
         <p className="mt-4 text-body-lg font-body text-neutral-light-gray">
-          Quotes and purchase orders are the standard path for government and commercial buyers. A buyer account is optional and free: email and password, with no paid platform.
+          Quotes and purchase orders are the standard path for businesses, institutions, and public agencies. A buyer account is optional and free: email and password, with no paid platform.
         </p>
 
         <GlassCard className="mt-10 p-6 tablet:p-8">
@@ -65,7 +65,7 @@ export default function HowToBuyPage() {
         <GlassCard className="mt-6 p-6 tablet:p-8">
           <h2 className="text-h4 font-heading font-bold text-neutral-white">4. Net terms and payment timing</h2>
           <p className="mt-4 text-body-md font-body text-neutral-light-gray">
-            Payment timing is stated on the written quote and invoice. Standard commercial invoices follow the terms agreed for that order. We do not publish custom net terms on this page.
+            Net 30 is available for approved accounts. Payment timing is stated on the written quote and invoice. Standard commercial invoices follow the terms agreed for that order.
           </p>
           <p className="mt-3 text-body-md font-body text-neutral-light-gray">
             Public agencies follow the payment timing that applies to their purchase. Any prompt-payment discount would be stated on the written quote.

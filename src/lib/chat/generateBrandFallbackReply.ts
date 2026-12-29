@@ -63,7 +63,7 @@ export async function* generateBrandFallbackReply({
 
   if (/\b(hello|hi|hey)\b/i.test(message) && message.split(/\s+/).length <= 6) {
     yield* complete(
-      'Hi. I can help with government and commercial procurement, supply lists, and written quotes. What do you need sourced?',
+      'Hi. I can help with commercial and institutional procurement, supply lists, and written quotes. What do you need sourced?',
       context,
       signal,
       [{ type: 'quick-replies', options: ['Request a quote', 'Send a supply list', 'How to buy', 'Company documents'] }],
@@ -82,7 +82,7 @@ export async function* generateBrandFallbackReply({
 
   if (/\b(purchase card|gpc|p-card|net terms|purchase order|invoice|how to buy|pay)\b/i.test(message)) {
     yield* complete(
-      'Buyers start with a written quote. After approval, government purchase cards are accepted up to $15,000. Purchase orders, invoices, and net terms are also available, with timing stated on the quote. Submit the request at /quote.',
+      'Buyers start with a written quote. After approval, purchase cards are accepted up to $15,000. Purchase orders, invoices, and net terms are also available, with timing stated on the quote. Submit the request at /quote.',
       context,
       signal,
       [{ type: 'quick-replies', options: ['Request a quote', 'How to buy'] }],

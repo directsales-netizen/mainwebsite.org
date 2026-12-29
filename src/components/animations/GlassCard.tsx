@@ -17,8 +17,8 @@ export default function GlassCard({ className, glow = true, children, ...props }
       whileHover={{ y: -4 }}
       transition={{ duration: 0.3, ease: easeOut }}
       className={cn(
-        'group relative overflow-hidden rounded-xl border border-neutral-titanium/20 bg-bg-secondary/60 backdrop-blur-xl transition-shadow duration-300',
-        glow && 'hover:border-accent-primary/40 hover:shadow-[0_0_40px_-8px_rgba(47,231,242,0.35)]',
+        'glass-depth group relative overflow-hidden rounded-xl border border-white/10 bg-bg-secondary/70 backdrop-blur-xl transition-shadow duration-300',
+        glow && 'hover:border-accent-primary/25 hover:shadow-[0_26px_52px_rgba(0,0,0,0.58),0_4px_12px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.11)]',
         className
       )}
       {...props}

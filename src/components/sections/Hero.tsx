@@ -83,6 +83,7 @@ export default function Hero({
       >
         <HeroShaderBackground reducedMotion={Boolean(prefersReducedMotion)} />
       </div>
+      {!prefersReducedMotion && <HeroParticles />}
       {/* Shield mark: one static image. Scroll shift is a few dozen pixels of translate3d
           (data-parallax 0.04), plus a slow CSS breathe. Both are transform/opacity only.
           Reduced motion drops the parallax attribute and the breathe class, leaving a still image.
@@ -101,7 +102,7 @@ export default function Hero({
             alt=""
             fill
             sizes="100vw"
-            className="object-cover object-[center_36%] opacity-[0.32] mix-blend-screen"
+            className="hero-shield-depth object-cover object-[center_36%] opacity-[0.36] mix-blend-screen"
           />
         </div>
         {/* Darker on the copy side so the shield reads as depth, not a second headline. */}
@@ -110,16 +111,13 @@ export default function Hero({
       {/* Scrim over the shader so headline/subheadline text keeps WCAG AA contrast regardless of what the gradient is doing underneath. */}
       <div className="absolute inset-0 bg-gradient-to-b from-bg-primary/30 via-bg-primary/20 to-bg-primary/90" />
 
-      {/* Dimmed white sparks — idle drift, and a moving pointer spirals them away. Not mounted under reduced motion. */}
-      {!prefersReducedMotion && <HeroParticles />}
-
       {/* Mouse-responsive lighting — a soft aqua glow that follows the cursor within the hero. */}
       {!prefersReducedMotion && (
         <div
           aria-hidden="true"
-          className="hero-shield-cutout pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-500"
+          className="hero-shield-cutout pointer-events-none absolute inset-0 opacity-35 transition-opacity duration-500"
           style={{
-            background: `radial-gradient(600px circle at ${50 + mouse.x * 25}% ${50 + mouse.y * 25}%, rgba(47,231,242,0.12), transparent 60%)`,
+            background: `radial-gradient(520px circle at ${50 + mouse.x * 25}% ${50 + mouse.y * 25}%, rgba(47,231,242,0.07), transparent 62%)`,
           }}
         />
       )}
@@ -133,13 +131,13 @@ export default function Hero({
             <FloatingElement
               distance={16}
               duration={3}
-              className="pointer-events-none absolute -left-10 top-1/4 h-40 w-40 rounded-full bg-accent-primary/10 blur-3xl"
+              className="pointer-events-none absolute -left-10 top-1/4 h-40 w-40 rounded-full bg-accent-primary/[0.06] blur-3xl"
             />
             <FloatingElement
               distance={22}
               duration={2.4}
               delay={0.6}
-              className="pointer-events-none absolute right-0 top-1/3 h-56 w-56 rounded-full bg-secondary-primary/10 blur-3xl desktop:right-10"
+              className="pointer-events-none absolute right-0 top-1/3 h-56 w-56 rounded-full bg-secondary-primary/[0.06] blur-3xl desktop:right-10"
             />
           </div>
         </div>

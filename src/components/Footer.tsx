@@ -48,7 +48,7 @@ const LEGAL_LINKS = [
 
 export default function Footer() {
   return (
-    <footer className="border-t border-neutral-titanium/20 bg-bg-secondary">
+    <footer className="relative bg-gradient-to-b from-transparent via-bg-secondary/70 to-bg-secondary pt-8">
       <div className="mx-auto max-w-[1440px] px-6 py-16 tablet:px-8 desktop:px-12">
         <Fade variant="up" amount={0.1} className="grid grid-cols-1 gap-10 tablet:grid-cols-2 desktop:grid-cols-4">
           <div>
@@ -56,7 +56,7 @@ export default function Footer() {
               <Logo variant="lockup" />
             </Link>
             <p className="mt-3 max-w-xs text-body-sm font-body text-neutral-light-gray">
-              Multi-category government and commercial procurement and supply partner in Hialeah, Florida. Written quotes for laboratory, safety, industrial, agency, and commercial supply programs.
+              Commercial and institutional procurement and supply partner in Hialeah, Florida. Written quotes for laboratory, safety, industrial, facility, and commercial supply programs.
             </p>
           </div>
 

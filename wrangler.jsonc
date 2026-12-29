@@ -36,6 +36,25 @@
     "STRIPE_LIVE_CHECKOUT_ENABLED": "1",
     // Present on live v#6; purpose UNVERIFIED (appears in no source file). Keep only if Architect confirms.
     "CLOUDFLARE_STATIC_IMAGES": "1"
+  },
+  // Preview deployments (`npx wrangler preview`) do not inherit top-level bindings.
+  // BOOKING_DB points at a separate D1 database so preview writes never touch the live store.
+  "previews": {
+    "vars": {
+      "STOREFRONT_PUBLIC_BROWSE_ONLY": "0",
+      "STOREFRONT_PREVIEW_ORDERS_PAUSED": "1",
+      "STOREFRONT_SHOW_PRICES": "1",
+      "STRIPE_LIVE_CHECKOUT_ENABLED": "0",
+      "CLOUDFLARE_STATIC_IMAGES": "1"
+    },
+    "d1_databases": [
+      {
+        "binding": "BOOKING_DB",
+        "database_name": "premium-technoir-pr-preview",
+        "database_id": "681aa9ad-55ad-4967-87d1-9b240a1cb31c"
+      }
+    ],
+    "images": { "binding": "IMAGES" }
   }
   // Deliberately omitted: routes, workers_dev, preview_urls (custom domains already exist on this Worker; do not let
   // wrangler change them).

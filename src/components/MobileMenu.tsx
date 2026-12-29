@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ClipboardList, FileText, Home, LayoutGrid, Search, UserPlus, Wrench, X } from 'lucide-react';
+import { ClipboardList, FileText, Home, Laptop, LayoutGrid, Search, UserPlus, Wrench, X } from 'lucide-react';
 import type { NavLink } from '@/types/navigation';
 import { accessibility, cn } from '@/design';
 import useFocusTrap from '@/hooks/useFocusTrap';
@@ -18,6 +18,7 @@ const MOBILE_NAV_ICON_MAP: Record<string, typeof Home> = {
   Capabilities: ClipboardList,
   Catalog: LayoutGrid,
   'How to Buy': FileText,
+  Technology: Laptop,
   About: Home,
   Contact: Wrench,
 };

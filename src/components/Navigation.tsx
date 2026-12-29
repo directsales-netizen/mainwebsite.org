@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ClipboardList, FileText, Home, LayoutGrid, Menu, Search, ShoppingCart, User, Wrench } from 'lucide-react';
+import { ClipboardList, FileText, Home, Laptop, LayoutGrid, Menu, Search, ShoppingCart, User, Wrench } from 'lucide-react';
 import { NAV_LINKS, type NavLink } from '@/types/navigation';
 import { accessibility, buttonVariants, cn, flex } from '@/design';
 import AnimatedLogo from '@/components/AnimatedLogo';
@@ -19,6 +19,7 @@ const NAV_ICON_MAP: Record<string, typeof Home> = {
   Capabilities: ClipboardList,
   Catalog: LayoutGrid,
   'How to Buy': FileText,
+  Technology: Laptop,
   About: Home,
   Contact: Wrench,
 };

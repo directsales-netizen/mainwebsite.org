@@ -111,7 +111,7 @@ export const inputVariants = {
 
 // Card variants
 export const cardVariants = {
-  base: `bg-bg-secondary rounded-lg p-6 shadow-md border border-neutral-titanium/10`,
+  base: `glass-depth bg-bg-secondary/80 rounded-lg p-6 border border-white/10 backdrop-blur-xl`,
   minimal: `border border-neutral-titanium rounded-md p-4`,
   elevated: `bg-bg-secondary rounded-lg p-6 shadow-lg`,
 };

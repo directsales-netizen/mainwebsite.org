@@ -14,7 +14,7 @@ import GlassCard from '@/components/animations/GlassCard';
 
 export const metadata: Metadata = {
   title: 'Contact — Premium TechNoir',
-  description: 'Contact Premium TechNoir LLC for government and commercial procurement quotes, purchase orders, and supply lists.',
+  description: 'Contact Premium TechNoir LLC for commercial and institutional procurement quotes, purchase orders, and supply lists.',
   alternates: { canonical: '/contact' },
 };
 

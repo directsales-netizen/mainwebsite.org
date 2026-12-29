@@ -15,7 +15,7 @@ const NOT_FOUND = {
 };
 
 /**
- * One-time hosted Checkout for an approved B2B / government / custom quote.
+ * One-time hosted Checkout for an approved B2B / institutional / custom quote.
  * The amount is quote.amountCents. Amount, price, and items on the request are ignored.
  * Live secret keys are refused. Shop catalog prices are not read.
  */

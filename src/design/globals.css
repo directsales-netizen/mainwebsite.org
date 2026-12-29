@@ -166,6 +166,19 @@ body {
   animation: hero-shield-breathe 10s ease-in-out infinite;
 }
 
+/* Smoked-glass elevation: deep ambient shadow and a 1px top-edge highlight.
+   No cyan bloom — depth comes from dark layering only. */
+.glass-depth {
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.52),
+    0 4px 12px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.hero-shield-depth {
+  filter: drop-shadow(0 28px 36px rgba(0, 0, 0, 0.72));
+}
+
 /* Accessibility */
 @media (prefers-reduced-motion: reduce) {
   * {

@@ -76,11 +76,15 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
           scrolled ? 'pb-2' : 'pb-3'
         )}
       >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+4.5rem)] bg-gradient-to-b from-bg-primary/70 via-bg-primary/25 to-transparent"
+      />
       <nav
         aria-label="Main"
         className={cn(
           flex.between,
-          'mx-auto max-w-[1440px] gap-3 rounded-lg border border-neutral-titanium/15 bg-bg-primary/85 px-3 py-2 shadow-[0_18px_60px_rgba(0,0,0,0.32)] backdrop-blur-xl tablet:px-4',
+          'glass-depth mx-auto max-w-[1440px] gap-3 rounded-lg border border-white/10 bg-bg-primary/88 px-3 py-2 backdrop-blur-xl tablet:px-4',
           scrolled && 'border-accent-primary/15 bg-bg-primary/78'
         )}
       >
@@ -108,7 +112,7 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
                   {isActive && !reducedMotion && (
                     <motion.span
                       layoutId="nav-active-glow"
-                      className="absolute inset-0 -z-10 rounded-md bg-accent-primary shadow-[0_0_22px_rgba(47,231,242,0.28)]"
+                      className="absolute inset-0 -z-10 rounded-md bg-accent-primary"
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
                   )}

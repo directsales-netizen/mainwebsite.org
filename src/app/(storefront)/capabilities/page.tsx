@@ -20,7 +20,7 @@ import JsonLd, { breadcrumbJsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = {
   title: 'Capabilities — Premium TechNoir',
   description:
-    'Premium TechNoir LLC government and commercial procurement capabilities: laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, agency programs, and commercial equipment sourcing.',
+    'Premium TechNoir LLC commercial and institutional procurement capabilities: laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, agency programs, and commercial equipment sourcing.',
   alternates: { canonical: '/capabilities' },
 };
 
@@ -35,7 +35,7 @@ export default function CapabilitiesPage() {
       />
       <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-[1440px]')}>
         <p className="text-label-sm font-body font-semibold uppercase tracking-[0.2em] text-accent-primary">Capabilities</p>
-        <h1 className="mt-3 max-w-3xl text-h1 font-heading font-bold text-neutral-white">Government &amp; commercial procurement capabilities</h1>
+        <h1 className="mt-3 max-w-3xl text-h1 font-heading font-bold text-neutral-white">Commercial &amp; institutional procurement capabilities</h1>
         <p className="mt-4 max-w-2xl text-body-lg font-body text-neutral-light-gray">
           {COMPANY_LEGAL_NAME} is based in {COMPANY_CITY}. We quote and fulfill multi-category supply requests for agencies, institutions, and commercial buyers, then deliver to the designated address.
         </p>

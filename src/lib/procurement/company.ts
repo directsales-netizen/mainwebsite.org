@@ -19,7 +19,7 @@ export const COMPANY_CREDENTIALS = [
 ] as const;
 
 export const COMPANY_POSITIONING =
-  'Premium TechNoir LLC is a multi-category government and commercial procurement and supply partner based in Hialeah, Florida.';
+  'Premium TechNoir LLC is a commercial and institutional procurement and supply partner based in Hialeah, Florida.';
 
 export const PAST_PERFORMANCE_STATEMENT =
   'Premium TechNoir LLC is a new supplier. We quote laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, municipal and agency programs, and commercial equipment. References are available on request.';

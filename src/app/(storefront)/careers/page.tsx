@@ -5,7 +5,7 @@ import { getBusinessSettings } from '@/lib/admin/settings';
 
 export const metadata: Metadata = {
   title: 'Careers — Premium TechNoir',
-  description: 'Careers at Premium TechNoir LLC, a government and commercial procurement and supply partner.',
+  description: 'Careers at Premium TechNoir LLC, a commercial and institutional procurement and supply partner.',
 };
 
 const WHY_JOIN = [

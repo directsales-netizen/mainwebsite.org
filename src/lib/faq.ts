@@ -23,7 +23,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'What does Premium TechNoir supply?',
         answer:
-          'Premium TechNoir LLC is a multi-category government and commercial procurement and supply partner. We quote laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, municipal and agency programs, and commercial equipment.',
+          'Premium TechNoir LLC is a commercial and institutional procurement and supply partner. We quote laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, municipal and agency programs, and commercial equipment.',
         link: { label: 'View capabilities', href: '/capabilities' },
         featured: true,
       },
@@ -47,9 +47,9 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     title: 'Buying & payment',
     items: [
       {
-        question: 'How do government and commercial buyers purchase?',
+        question: 'How do buyers purchase?',
         answer:
-          'The standard path is a written quote, then a purchase order, invoice, or approved payment. Government purchase cards are accepted up to $15,000 after a quote is approved.',
+          'The standard path is a written quote, then a purchase order, invoice, or approved payment. Purchase cards are accepted up to $15,000 after a quote is approved.',
         link: { label: 'How to buy', href: '/how-to-buy' },
         featured: true,
       },

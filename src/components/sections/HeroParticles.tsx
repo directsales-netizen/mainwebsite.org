@@ -25,8 +25,10 @@ import {
  * instead of the bounding ellipse because, on a narrow phone, that ellipse
  * covers the whole hero and would leave nowhere on-screen for the sparks.
  * Sparks spawn in the band, drift gently, and are pushed back out if a cursor
- * swipe carries them toward the emblem. Glow stays low so they read as
- * background; a nearby moving pointer still lifts them slightly while they move.
+ * swipe carries them toward the emblem. The canvas is masked to the shield
+ * silhouette so no spark or glow paints across the emblem face. Glow stays
+ * low so the halo reads as a dim perimeter; a moving pointer still lifts
+ * nearby sparks slightly while they move.
  *
  * One rAF loop. Paused while the hero is off-screen or the tab is hidden.
  * The parent does not mount this at all when the user prefers reduced motion.
@@ -52,14 +54,14 @@ interface Particle {
 
 export const SPARK_COLOR = '255, 255, 255';
 /** Dimmed so sparks sit in the background. Cursor reaction still lifts them a little. */
-export const SPARK_OPACITY = 0.58;
+export const SPARK_OPACITY = 0.42;
 export const REPEL_RADIUS = 240;
 export const SWIRL_STRENGTH = 0.95;
 export const RETURN_EASING = 0.07;
 
 const MAX_PARTICLES = 80;
 const AREA_PER_PARTICLE = 6200;
-const GLOW_RADIUS_FACTOR = 5.4;
+const GLOW_RADIUS_FACTOR = 4.6;
 const SCROLL_PARALLAX = 0.22;
 const REPEL_IMPULSE = 2.8;
 const SPEED_FULL = 14;
@@ -69,7 +71,7 @@ const SEPARATION = 16;
 const MASK_CELL = 5;
 const MASK_BLOCK = 28;
 /** Clearance from the shield silhouette, in CSS px, before a spark centre may rest. */
-const HALO_INNER = 16;
+const HALO_INNER = 22;
 /** How far outside the silhouette the resting halo extends, in CSS px. */
 const HALO_OUTER = 108;
 const HALO_DRAW_OUTER = 128;
@@ -306,7 +308,7 @@ export default function HeroParticles() {
         ovy: 0,
         r: 1.1 + depth * 1.8,
         depth,
-        alpha: 0.5 + depth * 0.26,
+        alpha: 0.36 + depth * 0.18,
         phase: Math.random() * Math.PI * 2,
         glow: 0,
       };
@@ -408,6 +410,25 @@ export default function HeroParticles() {
         refreshZone();
         rebuildMask();
       }
+    };
+
+    const applyShieldMask = (
+      rect: { left: number; top: number; width: number; height: number },
+      hostRect: DOMRect,
+    ) => {
+      const x = rect.left - hostRect.left;
+      const y = rect.top - hostRect.top;
+      const image = `linear-gradient(#fff 0 0), url("${SHIELD_KEEPOUT_MASK}")`;
+      canvas.style.webkitMaskImage = image;
+      canvas.style.maskImage = image;
+      canvas.style.webkitMaskSize = `100% 100%, ${rect.width}px ${rect.height}px`;
+      canvas.style.maskSize = `100% 100%, ${rect.width}px ${rect.height}px`;
+      canvas.style.webkitMaskPosition = `0 0, ${x}px ${y}px`;
+      canvas.style.maskPosition = `0 0, ${x}px ${y}px`;
+      canvas.style.webkitMaskRepeat = 'no-repeat';
+      canvas.style.maskRepeat = 'no-repeat';
+      canvas.style.webkitMaskComposite = 'xor';
+      canvas.style.maskComposite = 'exclude';
     };
 
     const visualOf = (p: Particle) => {
@@ -572,16 +593,16 @@ export default function HeroParticles() {
           haloX += (pointer.x - haloX) * Math.min(1, 0.28 * dt);
           haloY += (pointer.y - haloY) * Math.min(1, 0.28 * dt);
         }
-        ctx.globalAlpha = haloAlpha * 0.26;
+        ctx.globalAlpha = haloAlpha * 0.16;
         ctx.drawImage(halo, haloX - 128, haloY - 128, 256, 256);
       }
 
       for (const p of particles) {
         const vis = visualOf(p);
-        if (isBlocked(vis.x, vis.y) || distAt(vis.x, vis.y) < HALO_INNER * 0.55) continue;
-        const twinkle = 0.9 + 0.1 * Math.sin(t / 900 + p.phase);
-        const alpha = Math.min(0.88, p.alpha * twinkle + p.glow * 0.3);
-        const glowR = p.r * GLOW_RADIUS_FACTOR * (1 + p.glow * 0.2);
+        if (isBlocked(vis.x, vis.y) || distAt(vis.x, vis.y) < HALO_INNER) continue;
+        const twinkle = 0.92 + 0.08 * Math.sin(t / 900 + p.phase);
+        const alpha = Math.min(0.62, p.alpha * twinkle + p.glow * 0.16);
+        const glowR = p.r * GLOW_RADIUS_FACTOR * (1 + p.glow * 0.12);
         ctx.globalAlpha = alpha;
         ctx.drawImage(spark, vis.x - glowR, vis.y - glowR, glowR * 2, glowR * 2);
       }
@@ -590,15 +611,20 @@ export default function HeroParticles() {
       const rect = getShieldImageRect();
       if (rect) {
         const hostRect = host.getBoundingClientRect();
+        const pad = 8;
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'destination-out';
         ctx.drawImage(
           keepout,
-          rect.left - hostRect.left,
-          rect.top - hostRect.top,
-          rect.width,
-          rect.height,
+          rect.left - hostRect.left - pad,
+          rect.top - hostRect.top - pad,
+          rect.width + pad * 2,
+          rect.height + pad * 2,
         );
+        applyShieldMask(rect, hostRect);
+      } else {
+        canvas.style.maskImage = '';
+        canvas.style.webkitMaskImage = '';
       }
 
       ctx.globalCompositeOperation = 'source-over';

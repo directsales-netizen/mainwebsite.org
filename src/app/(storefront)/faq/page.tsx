@@ -11,7 +11,7 @@ import JsonLd, { breadcrumbJsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = {
   title: 'Frequently Asked Questions — Premium TechNoir',
   description:
-    'Answers about government and commercial procurement quotes, purchase orders, purchase cards, supply lists, and company documents at Premium TechNoir.',
+    'Answers about commercial and institutional procurement quotes, purchase orders, purchase cards, supply lists, and company documents at Premium TechNoir.',
   alternates: { canonical: '/faq' },
   openGraph: { title: 'FAQ — Premium TechNoir', url: '/faq', type: 'website' },
 };

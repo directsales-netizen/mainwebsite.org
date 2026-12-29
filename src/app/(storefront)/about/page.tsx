@@ -7,6 +7,7 @@ import {
   COMPANY_EMAIL,
   COMPANY_ENTITY,
   COMPANY_LEGAL_NAME,
+  COMPANY_PHONE_DISPLAY,
   PAST_PERFORMANCE_STATEMENT,
   SUPPLY_CATEGORIES,
 } from '@/lib/procurement/company';
@@ -15,7 +16,7 @@ import { buttonVariants, cardVariants, grid, spacing, cn } from '@/design';
 export const metadata: Metadata = {
   title: 'About Us — Premium TechNoir',
   description:
-    'Premium TechNoir LLC is a Florida multi-category government and commercial procurement and supply partner based in Hialeah.',
+    'Premium TechNoir LLC is a Florida commercial and institutional procurement and supply partner based in Hialeah.',
 };
 
 const VALUES = [
@@ -30,10 +31,10 @@ export default function AboutPage() {
     <>
       <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-[1440px]')}>
         <h1 className="max-w-3xl text-h1 font-heading font-bold text-neutral-white">
-          Government &amp; commercial procurement from {COMPANY_CITY}
+          Commercial &amp; institutional procurement from {COMPANY_CITY}
         </h1>
         <p className="mt-4 max-w-2xl text-body-lg font-body text-neutral-light-gray">
-          {COMPANY_LEGAL_NAME} is a multi-category procurement and supply partner for government agencies, institutions, and commercial buyers.
+          {COMPANY_LEGAL_NAME} is a multi-category procurement and supply partner for businesses, labs, clinics, facilities, schools, and public agencies.
         </p>
       </section>
 
@@ -83,7 +84,7 @@ export default function AboutPage() {
         <div className={cardVariants.base}>
           <h2 className="text-h4 font-heading font-bold text-neutral-white">Company information</h2>
           <p className="mt-3 text-body-md font-body text-neutral-light-gray">
-            {COMPANY_LEGAL_NAME}, {COMPANY_ENTITY}, {COMPANY_CITY}. {COMPANY_DOCUMENTS}. Contact {COMPANY_EMAIL}.
+            {COMPANY_LEGAL_NAME}, {COMPANY_ENTITY}, {COMPANY_CITY}. {COMPANY_DOCUMENTS}. Contact {COMPANY_EMAIL} or {COMPANY_PHONE_DISPLAY}.
           </p>
           <p className="mt-3 text-body-md font-body text-neutral-light-gray">{PAST_PERFORMANCE_STATEMENT}</p>
           <Link href="/quote" className={cn(buttonVariants.primary, spacing.buttonPadding, 'mt-6 inline-flex items-center justify-center text-body-md')}>

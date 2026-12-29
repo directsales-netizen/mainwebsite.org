@@ -13,7 +13,7 @@ import { createEmptyContext } from '@/types/chat';
 import { extractEvents } from '@/lib/chat/formatSSE';
 
 export const GREETING =
-  "Hi! Welcome to Premium TechNoir. I can help with government and commercial procurement, supply lists, and written quotes. What do you need sourced?";
+  "Hi! Welcome to Premium TechNoir. I can help with commercial and institutional procurement, supply lists, and written quotes. What do you need sourced?";
 
 export const INITIAL_SUGGESTIONS = [
   'Request a quote',

@@ -1,33 +1,32 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { computeShieldZone, shieldDistance, type ShieldZone } from '@/lib/heroShieldZone';
+import {
+  computeShieldZone,
+  getShieldImageRect,
+  SHIELD_KEEPOUT_MASK,
+  type ShieldZone,
+} from '@/lib/heroShieldZone';
 
 /**
- * Dimmed white sparks for the hero. Additive layer between the shader and the content.
+ * Dim ambient sparks for the hero. Additive layer between the shader and the content.
  *
- * Derived from the cursor-following particles in main-repo 2d1a4c7, reworked for
- * PXL-20261208-001 (pre-rendered glow sprite, no per-particle shadowBlur, cap 150,
- * core radius ~1.9–3.6px) and then changed from cursor attraction to a
- * motion-activated spiral repel:
+ * Motion-activated spiral repel:
  *  - a still pointer applies no force;
- *  - a moving pointer pushes nearby sparks away along a spiral (radial push plus
- *    a tangential swirl), stronger when the pointer is faster and closer;
+ *  - a moving pointer pushes nearby sparks away along a spiral, stronger when
+ *    the pointer is faster and closer;
  *  - when the pointer stops or leaves, the displacement eases back to the
- *    undisturbed drift (exponential, no snap);
+ *    undisturbed drift;
  *  - touch drags use the same path. Listeners are passive and never call
  *    preventDefault, so the page still scrolls.
  *
- * Shield exclusion (Dec 21, 2026): the shield emblem must stay clear of sparks.
- * An ellipse fitted to the rendered shield (src/lib/heroShieldZone.ts, recomputed on
- * resize and scroll) is a keep-out zone: sparks spawn outside it, their resting
- * drift is pushed out to its edge, and pointer-driven offsets are clamped so the
- * drawn spark never crosses it. A soft outward + tangential force in a band just
- * outside the edge makes sparks slide around the shield instead of stopping.
- * After drawing, the zone is erased from the canvas with a soft edge, so neither
- * spark glow nor the pointer halo paints over the shield. The same ellipse is
- * published as CSS variables on the hero section so the glow overlays in Hero.tsx
- * can cut the shield out too.
+ * Shield halo (Dec 29, 2026): sparks float only in a band around the shield
+ * silhouette (public/images/hero-shield-keepout.png). The silhouette is used
+ * instead of the bounding ellipse because, on a narrow phone, that ellipse
+ * covers the whole hero and would leave nowhere on-screen for the sparks.
+ * Sparks spawn in the band, drift gently, and are pushed back out if a cursor
+ * swipe carries them toward the emblem. Glow stays low so they read as
+ * background; a nearby moving pointer still lifts them slightly while they move.
  *
  * One rAF loop. Paused while the hero is off-screen or the tab is hidden.
  * The parent does not mount this at all when the user prefers reduced motion.
@@ -51,49 +50,29 @@ interface Particle {
   glow: number;
 }
 
-// Spark colour (RGB channels): the ONE place a spark colour is defined. White.
-// Every spark draw (particle glow sprite, cursor halo) is built from this constant.
 export const SPARK_COLOR = '255, 255, 255';
-// Spark brightness for the glow sprite AND the cursor halo. 0.78 dims the white
-// without changing the colour (requested Dec 8, 2026).
-export const SPARK_OPACITY = 0.78;
-/** Distance (px) at which the spiral repel falls to zero. */
+/** Dimmed so sparks sit in the background. Cursor reaction still lifts them a little. */
+export const SPARK_OPACITY = 0.58;
 export const REPEL_RADIUS = 240;
-/** Tangential swirl relative to the outward push. 0 is a straight push; 1 is an equal swirl. */
 export const SWIRL_STRENGTH = 0.95;
-/**
- * Fraction of the cursor offset removed per 60fps frame (dt-normalised).
- * Higher returns to the idle drift faster. Exponential, so it never snaps.
- */
 export const RETURN_EASING = 0.07;
 
-const MAX_PARTICLES = 150;
-const AREA_PER_PARTICLE = 9000;
-const GLOW_RADIUS_FACTOR = 7;
-const SCROLL_PARALLAX = 0.35;
-/** Impulse (px/frame) at full falloff, depth 1, and speed scale 1. */
+const MAX_PARTICLES = 80;
+const AREA_PER_PARTICLE = 6200;
+const GLOW_RADIUS_FACTOR = 5.4;
+const SCROLL_PARALLAX = 0.22;
 const REPEL_IMPULSE = 2.8;
-/** Pointer speed (px per 60fps frame) that counts as a full-strength swipe. */
 const SPEED_FULL = 14;
-/** Below this speed (px/frame) the pointer is treated as still and applies no force. */
 const SPEED_GATE = 1.6;
-/** Hard cap on how far a spark can be shoved from its drifting home. */
-const MAX_OFFSET = 120;
-/** Separation distance that keeps sparks from stacking on top of each other. */
+const MAX_OFFSET = 88;
 const SEPARATION = 16;
-
-/** Resting spark centres are kept at least this far (normalised) outside the shield edge. */
-const SHIELD_HOME_EDGE = 1.03;
-/** Drawn spark centres are never allowed closer than this (normalised) to the shield centre. */
-const SHIELD_DRAW_EDGE = 1.0;
-/** Width (normalised) of the soft deflection band outside SHIELD_HOME_EDGE. */
-const SHIELD_BAND = 0.22;
-/** Outward / tangential deflection strength (px per 60fps frame) at the inner edge of the band. */
-const SHIELD_OUT_FORCE = 0.55;
-const SHIELD_TANGENT_FORCE = 0.75;
-/** Mask: fully erased up to this normalised distance, fading to untouched at SHIELD_MASK_OUTER. */
-const SHIELD_MASK_INNER = 0.97;
-const SHIELD_MASK_OUTER = 1.05;
+const MASK_CELL = 5;
+const MASK_BLOCK = 28;
+/** Clearance from the shield silhouette, in CSS px, before a spark centre may rest. */
+const HALO_INNER = 16;
+/** How far outside the silhouette the resting halo extends, in CSS px. */
+const HALO_OUTER = 108;
+const HALO_DRAW_OUTER = 128;
 
 function makeSprite(cssSize: number, dpr: number, stops: Array<[number, number]>): HTMLCanvasElement {
   const px = Math.max(2, Math.round(cssSize * dpr));
@@ -108,11 +87,6 @@ function makeSprite(cssSize: number, dpr: number, stops: Array<[number, number]>
     g.fillRect(0, 0, px, px);
   }
   return canvas;
-}
-
-function wrap(v: number, size: number): number {
-  const span = size + 40;
-  return ((((v + 20) % span) + span) % span) - 20;
 }
 
 function smoothFalloff(dist: number, radius: number): number {
@@ -158,6 +132,11 @@ export default function HeroParticles() {
     let haloY = 0;
     let haloAlpha = 0;
     let pointerEventsSeen = false;
+    let maskReady = false;
+    let cols = 0;
+    let rows = 0;
+    let blocked = new Uint8Array(0);
+    let dist = new Float32Array(0);
 
     const pointer = {
       x: -9999,
@@ -169,111 +148,178 @@ export default function HeroParticles() {
       lastEvent: 0,
     };
 
+    const keepout = new Image();
+    keepout.decoding = 'async';
+    keepout.onload = () => {
+      maskReady = true;
+      if (width > 0) resize();
+    };
+    keepout.src = SHIELD_KEEPOUT_MASK;
+
+    const maskCanvas = document.createElement('canvas');
+    const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+
     const buildSprites = () => {
       spark = makeSprite(64, dpr, [
-        [0, 1],
-        [0.1, 0.95],
-        [0.25, 0.45],
-        [0.5, 0.14],
+        [0, 0.86],
+        [0.12, 0.58],
+        [0.34, 0.22],
+        [0.64, 0.06],
         [1, 0],
       ]);
       halo = makeSprite(256, dpr, [
-        [0, 0.16],
-        [0.4, 0.07],
+        [0, 0.08],
+        [0.4, 0.03],
         [1, 0],
       ]);
     };
 
-    // Shield keep-out zone in canvas CSS px. Recomputed on resize and scroll.
     let zone: ShieldZone = computeShieldZone(1, 1);
     const refreshZone = () => {
-      // Match useScrollParallax: scrolled = how far the section top has passed the viewport top.
       const scrolled = Math.min(Math.max(-host.getBoundingClientRect().top, 0), height);
       zone = computeShieldZone(width, height, scrolled);
-      // Publish for the glow overlays in Hero.tsx (CSS mask cut-out).
       host.style.setProperty('--hero-shield-cx', zone.cx.toFixed(1) + 'px');
       host.style.setProperty('--hero-shield-cy', zone.cy.toFixed(1) + 'px');
       host.style.setProperty('--hero-shield-rx', zone.rx.toFixed(1) + 'px');
       host.style.setProperty('--hero-shield-ry', zone.ry.toFixed(1) + 'px');
     };
 
-    const outsideShield = (x: number, y: number, edge: number) => shieldDistance(zone, x, y) >= edge;
+    const cellIndex = (x: number, y: number) => {
+      const cx = Math.max(0, Math.min(cols - 1, Math.floor(x / MASK_CELL)));
+      const cy = Math.max(0, Math.min(rows - 1, Math.floor(y / MASK_CELL)));
+      return cy * cols + cx;
+    };
 
-    /** Random point on the canvas that is outside the shield zone (falls back to a canvas corner). */
-    const randomOutside = (): { x: number; y: number } => {
-      for (let i = 0; i < 24; i++) {
+    const isBlocked = (x: number, y: number) => {
+      if (!maskReady || cols === 0) return true;
+      if (x < -20 || y < -20 || x > width + 20 || y > height + 20) return false;
+      return blocked[cellIndex(x, y)] === 1;
+    };
+
+    const distAt = (x: number, y: number) => {
+      if (!maskReady || cols === 0) return 0;
+      return dist[cellIndex(x, y)];
+    };
+
+    const inHalo = (x: number, y: number) => {
+      if (isBlocked(x, y)) return false;
+      const d = distAt(x, y);
+      return d >= HALO_INNER && d <= HALO_OUTER;
+    };
+
+    /** Approximate outward direction from the shield, from the distance field. */
+    const outward = (x: number, y: number) => {
+      const step = MASK_CELL;
+      const dx = distAt(x + step, y) - distAt(x - step, y);
+      const dy = distAt(x, y + step) - distAt(x, y - step);
+      const len = Math.hypot(dx, dy);
+      if (len < 0.001) return { x: 0, y: 1 };
+      return { x: dx / len, y: dy / len };
+    };
+
+    const rebuildMask = () => {
+      if (!maskCtx || !maskReady || width < 2 || height < 2) return;
+      maskCanvas.width = width;
+      maskCanvas.height = height;
+      maskCtx.clearRect(0, 0, width, height);
+      const rect = getShieldImageRect();
+      const hostRect = host.getBoundingClientRect();
+      if (rect) {
+        maskCtx.drawImage(
+          keepout,
+          rect.left - hostRect.left,
+          rect.top - hostRect.top,
+          rect.width,
+          rect.height,
+        );
+      }
+      const pixels = maskCtx.getImageData(0, 0, width, height).data;
+      cols = Math.max(1, Math.ceil(width / MASK_CELL));
+      rows = Math.max(1, Math.ceil(height / MASK_CELL));
+      blocked = new Uint8Array(cols * rows);
+      dist = new Float32Array(cols * rows);
+      for (let gy = 0; gy < rows; gy++) {
+        for (let gx = 0; gx < cols; gx++) {
+          const px = Math.min(width - 1, gx * MASK_CELL + (MASK_CELL >> 1));
+          const py = Math.min(height - 1, gy * MASK_CELL + (MASK_CELL >> 1));
+          const alpha = pixels[(py * width + px) * 4 + 3];
+          blocked[gy * cols + gx] = alpha >= MASK_BLOCK ? 1 : 0;
+          dist[gy * cols + gx] = blocked[gy * cols + gx] ? 0 : 1e6;
+        }
+      }
+      // Two-pass chamfer distance, in CSS px, from the nearest blocked cell.
+      const diag = MASK_CELL * 1.4142;
+      for (let gy = 0; gy < rows; gy++) {
+        for (let gx = 0; gx < cols; gx++) {
+          const i = gy * cols + gx;
+          if (gx > 0) dist[i] = Math.min(dist[i], dist[i - 1] + MASK_CELL);
+          if (gy > 0) dist[i] = Math.min(dist[i], dist[i - cols] + MASK_CELL);
+          if (gx > 0 && gy > 0) dist[i] = Math.min(dist[i], dist[i - cols - 1] + diag);
+          if (gx + 1 < cols && gy > 0) dist[i] = Math.min(dist[i], dist[i - cols + 1] + diag);
+        }
+      }
+      for (let gy = rows - 1; gy >= 0; gy--) {
+        for (let gx = cols - 1; gx >= 0; gx--) {
+          const i = gy * cols + gx;
+          if (gx + 1 < cols) dist[i] = Math.min(dist[i], dist[i + 1] + MASK_CELL);
+          if (gy + 1 < rows) dist[i] = Math.min(dist[i], dist[i + cols] + MASK_CELL);
+          if (gx + 1 < cols && gy + 1 < rows) dist[i] = Math.min(dist[i], dist[i + cols + 1] + diag);
+          if (gx > 0 && gy + 1 < rows) dist[i] = Math.min(dist[i], dist[i + cols - 1] + diag);
+        }
+      }
+    };
+
+    const randomInHalo = (): { x: number; y: number } => {
+      for (let i = 0; i < 80; i++) {
         const x = Math.random() * width;
         const y = Math.random() * height;
-        if (outsideShield(x, y, SHIELD_HOME_EDGE)) return { x, y };
+        if (inHalo(x, y)) return { x, y };
       }
-      const corners = [
-        [4, 4],
-        [width - 4, 4],
-        [4, height - 4],
-        [width - 4, height - 4],
-      ];
-      for (const [x, y] of corners) if (outsideShield(x, y, SHIELD_HOME_EDGE)) return { x, y };
-      return { x: 2, y: height - 2 };
-    };
-
-    /**
-     * Outward unit normal of the shield ellipse at (x, y), written into normalOut.
-     * Gradient of ((x-cx)/rx)^2 + ((y-cy)/ry)^2 is (dx/rx^2, dy/ry^2).
-     */
-    const normalOut = { x: 0, y: 1 };
-    const shieldNormal = (x: number, y: number) => {
-      let nx = (x - zone.cx) / (zone.rx * zone.rx);
-      let ny = (y - zone.cy) / (zone.ry * zone.ry);
-      const len = Math.hypot(nx, ny);
-      if (len < 1e-6) {
-        nx = 0;
-        ny = 1;
-      } else {
-        nx /= len;
-        ny /= len;
+      for (let i = 0; i < 40; i++) {
+        const x = Math.random() * width;
+        const y = Math.random() * height;
+        if (!isBlocked(x, y) && distAt(x, y) >= HALO_INNER) return { x, y };
       }
-      normalOut.x = nx;
-      normalOut.y = ny;
-    };
-
-    /**
-     * Moves a resting home position that sits inside the zone out to SHIELD_HOME_EDGE along the
-     * ray from the shield centre. Called every frame, so drift and edge-wrapping never leave a
-     * resting spark inside the shield.
-     */
-    const pushHomeOutside = (p: Particle, parallax: number) => {
-      const vy = p.y - parallax;
-      const d = shieldDistance(zone, p.x, vy);
-      if (d >= SHIELD_HOME_EDGE) return;
-      let dx = p.x - zone.cx;
-      let dy = vy - zone.cy;
-      if (d < 1e-4) {
-        dx = 0;
-        dy = 1;
+      // Last resort: walk the distance field for any free cell just outside the shield.
+      for (let gy = 0; gy < rows; gy++) {
+        for (let gx = 0; gx < cols; gx++) {
+          const i = gy * cols + gx;
+          if (!blocked[i] && dist[i] >= HALO_INNER && dist[i] <= HALO_OUTER) {
+            return { x: gx * MASK_CELL + 2, y: gy * MASK_CELL + 2 };
+          }
+        }
       }
-      const k = SHIELD_HOME_EDGE / Math.max(d, 1e-4);
-      p.x = zone.cx + dx * k;
-      p.y = zone.cy + dy * k + parallax;
+      return { x: 8, y: 8 };
     };
 
     const seed = (): Particle => {
       const depth = 0.3 + Math.random() * 0.7;
-      const pos = randomOutside();
+      const pos = randomInHalo();
       return {
         x: pos.x,
         y: pos.y,
-        driftX: (Math.random() - 0.5) * 0.22 * depth,
-        driftY: (Math.random() - 0.5) * 0.22 * depth,
+        driftX: (Math.random() - 0.5) * 0.18 * depth,
+        driftY: (Math.random() - 0.5) * 0.18 * depth,
         ox: 0,
         oy: 0,
         ovx: 0,
         ovy: 0,
-        r: 1.2 + depth * 2.4, // depth 0.3–1 → about 1.9–3.6px
+        r: 1.1 + depth * 1.8,
         depth,
-        alpha: 0.55 + depth * 0.45,
+        alpha: 0.5 + depth * 0.26,
         phase: Math.random() * Math.PI * 2,
         glow: 0,
       };
+    };
+
+    const reseat = (p: Particle) => {
+      const pos = randomInHalo();
+      p.x = pos.x;
+      p.y = pos.y;
+      p.ox = 0;
+      p.oy = 0;
+      p.ovx = 0;
+      p.ovy = 0;
     };
 
     const resize = () => {
@@ -291,34 +337,23 @@ export default function HeroParticles() {
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       refreshZone();
-      // Keep the original spark density in the area OUTSIDE the shield zone, so the sparks that
-      // used to sit over the shield reappear spread around it instead of crowding the margins.
-      let freeSamples = 0;
-      const GRID = 24;
+      rebuildMask();
+      if (!maskReady) return;
+      let haloSamples = 0;
+      const GRID = 28;
       for (let gy = 0; gy < GRID; gy++) {
         for (let gx = 0; gx < GRID; gx++) {
           const sx = ((gx + 0.5) / GRID) * width;
           const sy = ((gy + 0.5) / GRID) * height;
-          if (shieldDistance(zone, sx, sy) >= SHIELD_HOME_EDGE) freeSamples++;
+          if (inHalo(sx, sy)) haloSamples++;
         }
       }
-      const freeArea = (width * height * freeSamples) / (GRID * GRID);
-      const target = Math.min(MAX_PARTICLES, Math.max(12, Math.round(freeArea / AREA_PER_PARTICLE)));
+      const haloArea = Math.max(width * height * 0.08, (width * height * haloSamples) / (GRID * GRID));
+      const target = Math.min(MAX_PARTICLES, Math.max(18, Math.round(haloArea / AREA_PER_PARTICLE)));
       if (particles.length > target) particles.length = target;
       while (particles.length < target) particles.push(seed());
       for (const p of particles) {
-        if (p.x > width + 20) p.x = Math.random() * width;
-        if (p.y > height + 20) p.y = Math.random() * height;
-      }
-      // A resize can move the shield over existing sparks; re-seat those outside it.
-      for (const p of particles) {
-        if (!outsideShield(p.x, p.y, SHIELD_HOME_EDGE)) {
-          const pos = randomOutside();
-          p.x = pos.x;
-          p.y = pos.y;
-          p.ox = 0;
-          p.oy = 0;
-        }
+        if (!inHalo(p.x, p.y)) reseat(p);
       }
     };
 
@@ -328,8 +363,8 @@ export default function HeroParticles() {
       const y = clientY - rect.top;
       if (pointer.havePos) {
         const dtMs = Math.max(8, now - pointer.lastEvent);
-        const dist = Math.hypot(x - pointer.x, y - pointer.y);
-        pointer.speed = dist / (dtMs / 16.667);
+        const moved = Math.hypot(x - pointer.x, y - pointer.y);
+        pointer.speed = moved / (dtMs / 16.667);
       } else {
         pointer.speed = 0;
       }
@@ -340,7 +375,6 @@ export default function HeroParticles() {
       pointer.inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
     };
 
-    // Pointer events cover mouse, pen, and touch. Passive: the browser keeps scrolling.
     const onPointerMove = (event: PointerEvent) => {
       pointerEventsSeen = true;
       placePointer(event.clientX, event.clientY, performance.now());
@@ -353,15 +387,11 @@ export default function HeroParticles() {
       pointer.speed = 0;
     };
     const onPointerUp = (event: PointerEvent) => {
-      // A lifted finger has left. A mouse button release does not (hover continues).
       if (event.pointerType !== 'mouse') pointer.inside = false;
     };
     const onPointerLeave = () => {
       pointer.inside = false;
     };
-    // Fallback for a browser that emits touch moves without pointer events.
-    // Ignored once pointer events are flowing, so speed is never double-counted.
-    // passive: true and no preventDefault — vertical scrolling must keep working.
     const onTouchMove = (event: TouchEvent) => {
       if (pointerEventsSeen) return;
       const touch = event.touches[0];
@@ -374,12 +404,12 @@ export default function HeroParticles() {
     };
     const onScroll = () => {
       scrollOffset = Math.max(0, Math.min(window.scrollY, height));
-      if (width > 0) refreshZone();
+      if (width > 0) {
+        refreshZone();
+        rebuildMask();
+      }
     };
 
-    // Unwrapped screen position. Drawing uses the same coordinates and lets the
-    // canvas clip, so a spark shoved past an edge slides back instead of popping
-    // to the opposite side. Base positions recycle just outside the canvas.
     const visualOf = (p: Particle) => {
       const parallax = scrollOffset * SCROLL_PARALLAX * p.depth;
       return {
@@ -388,8 +418,31 @@ export default function HeroParticles() {
       };
     };
 
+    const keepOutside = (p: Particle, parallax: number) => {
+      const x = p.x;
+      const y = p.y - parallax;
+      if (!isBlocked(x, y) && distAt(x, y) >= HALO_INNER && distAt(x, y) <= HALO_OUTER) return;
+      const dir = outward(x, y);
+      if (isBlocked(x, y) || distAt(x, y) < HALO_INNER) {
+        p.x += dir.x * 2.4;
+        p.y += dir.y * 2.4;
+        p.driftX += dir.x * 0.04;
+        p.driftY += dir.y * 0.04;
+      } else if (distAt(x, y) > HALO_OUTER) {
+        p.x -= dir.x * 1.6;
+        p.y -= dir.y * 1.6;
+      }
+      if (p.x < 4 || p.x > width - 4 || p.y < 4 || p.y > height - 4 || isBlocked(p.x, p.y - parallax)) {
+        reseat(p);
+      }
+    };
+
     const frame = (t: number) => {
       if (!running || !spark) return;
+      if (!maskReady) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = lastT ? Math.min((t - lastT) / 16.667, 2.5) : 1;
       lastT = t;
 
@@ -402,37 +455,21 @@ export default function HeroParticles() {
       const ease = 1 - Math.pow(1 - RETURN_EASING, dt);
 
       for (const p of particles) {
-        p.x += (p.driftX + Math.sin(t / 2400 + p.phase) * 0.06 * p.depth) * dt;
-        p.y += (p.driftY + Math.cos(t / 2800 + p.phase) * 0.06 * p.depth) * dt;
-        p.x = wrap(p.x, width);
-        p.y = wrap(p.y, height);
+        p.x += (p.driftX + Math.sin(t / 2400 + p.phase) * 0.05 * p.depth) * dt;
+        p.y += (p.driftY + Math.cos(t / 2800 + p.phase) * 0.05 * p.depth) * dt;
         const parallax = scrollOffset * SCROLL_PARALLAX * p.depth;
-        pushHomeOutside(p, parallax);
+        keepOutside(p, parallax);
 
-        // Soft deflection band just outside the shield: outward push grows toward the edge,
-        // plus a tangential slide in the direction the spark is already travelling, so
-        // sparks flow around the shield rather than stopping at it.
-        {
-          const hx = p.x;
-          const hy = p.y - parallax;
-          const d = shieldDistance(zone, hx, hy);
-          if (d < SHIELD_HOME_EDGE + SHIELD_BAND) {
-            const t = Math.max(0, Math.min(1, 1 - (d - SHIELD_HOME_EDGE) / SHIELD_BAND));
-            const soft = t * t * (3 - 2 * t);
-            shieldNormal(hx, hy);
-            const nx = normalOut.x;
-            const ny = normalOut.y;
-            let tx = -ny;
-            let ty = nx;
-            const mvx = p.driftX + p.ovx;
-            const mvy = p.driftY + p.ovy;
-            if (mvx * tx + mvy * ty < 0) {
-              tx = -tx;
-              ty = -ty;
-            }
-            p.ovx += (nx * SHIELD_OUT_FORCE + tx * SHIELD_TANGENT_FORCE) * soft * dt;
-            p.ovy += (ny * SHIELD_OUT_FORCE + ty * SHIELD_TANGENT_FORCE) * soft * dt;
-          }
+        const hx = p.x;
+        const hy = p.y - parallax;
+        const d = distAt(hx, hy);
+        if (d < HALO_INNER + 28) {
+          const dir = outward(hx, hy);
+          const soft = Math.max(0, 1 - (d - HALO_INNER) / 28);
+          p.ovx += dir.x * 0.55 * soft * dt;
+          p.ovy += dir.y * 0.55 * soft * dt;
+          p.ovx += -dir.y * 0.35 * soft * dt;
+          p.ovy += dir.x * 0.35 * soft * dt;
         }
 
         let influence = 0;
@@ -440,13 +477,12 @@ export default function HeroParticles() {
           const vis = visualOf(p);
           const dx = vis.x - pointer.x;
           const dy = vis.y - pointer.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < REPEL_RADIUS && dist > 0.5) {
-            // Soft dead-zone at the pointer so a spark crossing it does not flip violently.
-            const core = Math.min(1, dist / 22);
-            influence = smoothFalloff(dist, REPEL_RADIUS) * core;
-            const ux = dx / dist;
-            const uy = dy / dist;
+          const gap = Math.hypot(dx, dy);
+          if (gap < REPEL_RADIUS && gap > 0.5) {
+            const core = Math.min(1, gap / 22);
+            influence = smoothFalloff(gap, REPEL_RADIUS) * core;
+            const ux = dx / gap;
+            const uy = dy / gap;
             const tx = -uy;
             const ty = ux;
             const impulse = influence * speedScale * p.depth * REPEL_IMPULSE * dt;
@@ -457,7 +493,6 @@ export default function HeroParticles() {
         p.glow += (influence * Math.min(1, speedScale) - p.glow) * Math.min(1, 0.25 * dt);
       }
 
-      // Gentle separation so a swirl cannot pack sparks into one blob.
       const count = particles.length;
       for (let i = 0; i < count; i++) {
         const a = particles[i];
@@ -469,10 +504,10 @@ export default function HeroParticles() {
           const dy = bv.y - av.y;
           const d2 = dx * dx + dy * dy;
           if (d2 >= SEPARATION * SEPARATION || d2 < 0.25) continue;
-          const dist = Math.sqrt(d2);
-          const push = (1 - dist / SEPARATION) * 0.22 * dt;
-          const ux = dx / dist;
-          const uy = dy / dist;
+          const gap = Math.sqrt(d2);
+          const push = (1 - gap / SEPARATION) * 0.22 * dt;
+          const ux = dx / gap;
+          const uy = dy / gap;
           a.ovx -= ux * push;
           a.ovy -= uy * push;
           b.ovx += ux * push;
@@ -481,14 +516,6 @@ export default function HeroParticles() {
       }
 
       for (const p of particles) {
-        // Nudge anything sitting on the rim back inward so a swipe cannot pin sparks to the edge.
-        const vis = visualOf(p);
-        const margin = 28;
-        if (vis.x < margin) p.ovx += Math.min(1.5, 1 - vis.x / margin) * 0.35 * dt;
-        else if (vis.x > width - margin) p.ovx -= Math.min(1.5, 1 - (width - vis.x) / margin) * 0.35 * dt;
-        if (vis.y < margin) p.ovy += Math.min(1.5, 1 - vis.y / margin) * 0.35 * dt;
-        else if (vis.y > height - margin) p.ovy -= Math.min(1.5, 1 - (height - vis.y) / margin) * 0.35 * dt;
-
         clampVelocity(p, 14);
         p.ox += p.ovx * dt;
         p.oy += p.ovy * dt;
@@ -505,29 +532,28 @@ export default function HeroParticles() {
           p.ovy *= 0.55;
         }
 
-        // Hard guarantee: a pointer swipe or separation push can shove the drawn spark
-        // toward the shield. Clamp the drawn position to the shield edge along the ray
-        // from the shield centre, and drop the inward part of its offset velocity.
         const parallax = scrollOffset * SCROLL_PARALLAX * p.depth;
-        const vx = p.x + p.ox;
-        const vy = p.y + p.oy - parallax;
-        const d = shieldDistance(zone, vx, vy);
-        if (d < SHIELD_DRAW_EDGE) {
-          let dx = vx - zone.cx;
-          let dy = vy - zone.cy;
-          if (d < 1e-4) {
-            dx = 0;
-            dy = 1;
+        let vx = p.x + p.ox;
+        let vy = p.y + p.oy - parallax;
+        if (isBlocked(vx, vy) || distAt(vx, vy) < HALO_INNER * 0.7) {
+          const dir = outward(vx, vy);
+          for (let step = 0; step < 10 && (isBlocked(vx, vy) || distAt(vx, vy) < HALO_INNER * 0.7); step++) {
+            vx += dir.x * 4;
+            vy += dir.y * 4;
           }
-          const k = SHIELD_DRAW_EDGE / Math.max(d, 1e-4);
-          p.ox += zone.cx + dx * k - vx;
-          p.oy += zone.cy + dy * k - vy;
-          shieldNormal(vx, vy);
-          const inward = p.ovx * normalOut.x + p.ovy * normalOut.y;
-          if (inward < 0) {
-            p.ovx -= inward * normalOut.x;
-            p.ovy -= inward * normalOut.y;
+          p.ox = vx - p.x;
+          p.oy = vy - (p.y - parallax);
+          const inward = p.ovx * -dir.x + p.ovy * -dir.y;
+          if (inward > 0) {
+            p.ovx += dir.x * inward;
+            p.ovy += dir.y * inward;
           }
+        } else if (distAt(vx, vy) > HALO_DRAW_OUTER) {
+          const dir = outward(vx, vy);
+          vx -= dir.x * 6;
+          vy -= dir.y * 6;
+          p.ox = vx - p.x;
+          p.oy = vy - (p.y - parallax);
         }
       }
 
@@ -535,7 +561,7 @@ export default function HeroParticles() {
       ctx.clearRect(0, 0, width, height);
       ctx.globalCompositeOperation = 'lighter';
 
-      const haloTarget = pushing ? Math.min(1, (pointer.smoothSpeed - SPEED_GATE) / SPEED_FULL) : 0;
+      const haloTarget = pushing ? Math.min(0.5, (pointer.smoothSpeed - SPEED_GATE) / SPEED_FULL) : 0;
       if (haloAlpha < 0.03 && haloTarget > 0) {
         haloX = pointer.x;
         haloY = pointer.y;
@@ -546,38 +572,34 @@ export default function HeroParticles() {
           haloX += (pointer.x - haloX) * Math.min(1, 0.28 * dt);
           haloY += (pointer.y - haloY) * Math.min(1, 0.28 * dt);
         }
-        ctx.globalAlpha = haloAlpha * 0.85;
+        ctx.globalAlpha = haloAlpha * 0.26;
         ctx.drawImage(halo, haloX - 128, haloY - 128, 256, 256);
       }
 
       for (const p of particles) {
         const vis = visualOf(p);
-        const drawX = vis.x;
-        const drawY = vis.y;
-        const twinkle = 0.8 + 0.2 * Math.sin(t / 900 + p.phase);
-        const alpha = Math.min(1, p.alpha * twinkle + p.glow * 0.18);
-        const glowR = p.r * GLOW_RADIUS_FACTOR * (1 + p.glow * 0.35);
+        if (isBlocked(vis.x, vis.y) || distAt(vis.x, vis.y) < HALO_INNER * 0.55) continue;
+        const twinkle = 0.9 + 0.1 * Math.sin(t / 900 + p.phase);
+        const alpha = Math.min(0.88, p.alpha * twinkle + p.glow * 0.3);
+        const glowR = p.r * GLOW_RADIUS_FACTOR * (1 + p.glow * 0.2);
         ctx.globalAlpha = alpha;
-        ctx.drawImage(spark, drawX - glowR, drawY - glowR, glowR * 2, glowR * 2);
+        ctx.drawImage(spark, vis.x - glowR, vis.y - glowR, glowR * 2, glowR * 2);
       }
 
-      // Erase everything drawn inside the shield zone, with a soft edge, so no spark
-      // glow or pointer halo ever paints over the shield. destination-out removes
-      // colour in proportion to the mask alpha.
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.save();
-      ctx.translate(zone.cx, zone.cy);
-      ctx.scale(zone.rx, zone.ry);
-      const mask = ctx.createRadialGradient(0, 0, 0, 0, 0, SHIELD_MASK_OUTER);
-      mask.addColorStop(0, 'rgba(0,0,0,1)');
-      mask.addColorStop(SHIELD_MASK_INNER / SHIELD_MASK_OUTER, 'rgba(0,0,0,1)');
-      mask.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = mask;
-      ctx.beginPath();
-      ctx.arc(0, 0, SHIELD_MASK_OUTER, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      // Erase the shield silhouette so spark glow never paints over the emblem.
+      const rect = getShieldImageRect();
+      if (rect) {
+        const hostRect = host.getBoundingClientRect();
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.drawImage(
+          keepout,
+          rect.left - hostRect.left,
+          rect.top - hostRect.top,
+          rect.width,
+          rect.height,
+        );
+      }
 
       ctx.globalCompositeOperation = 'source-over';
       raf = requestAnimationFrame(frame);

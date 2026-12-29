@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'Premium TechNoir — Commercial & Institutional Procurement',
   description:
-    'Premium TechNoir LLC in Hialeah, Florida is a commercial and institutional procurement and supply partner for laboratory, safety, industrial, facility, and commercial equipment programs.',
+    'Premium TechNoir LLC in Hialeah, Florida is a commercial and institutional procurement and supply partner for laboratory, clinical, cleanroom, diagnostic, and operations supply programs.',
   openGraph: { siteName: 'Premium TechNoir', type: 'website', locale: 'en_US' },
   twitter: { card: 'summary_large_image' },
 };

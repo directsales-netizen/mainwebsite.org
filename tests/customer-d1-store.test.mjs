@@ -178,7 +178,7 @@ test('D1: findOrCreateVerifiedCustomerAccount reuses an existing email and marks
     assert.equal(created, false);
     assert.equal(account.id, original.id);
     assert.equal(account.emailVerified, true);
-    // Existing password is preserved.
+    // Existing password is unchanged.
     assert.equal(account.passwordHash, 'pw-hash');
     assert.equal(rows(db).length, 1);
 

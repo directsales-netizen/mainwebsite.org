@@ -14,7 +14,7 @@ test('quote notification email includes buyer, frequency, supply list, and refer
       supplyList: '12 cases of wipes\n4 cartons of cups',
       items: [],
     },
-    lines: [{ catalogItemId: 'cup-14-panel', title: '14-panel integrated urine drug test cup', price: 0, quantity: 25 }],
+    lines: [{ catalogItemId: 'laboratory-clinical', title: 'Laboratory & Clinical Consumables', price: 0, quantity: 25 }],
   });
 
   assert.match(html, /QTE-20261229-ABC123/);
@@ -24,7 +24,7 @@ test('quote notification email includes buyer, frequency, supply list, and refer
   assert.match(html, /3055550100/);
   assert.match(html, /Monthly/);
   assert.match(html, /12 cases of wipes/);
-  assert.match(html, /14-panel integrated urine drug test cup/);
+  assert.match(html, /Laboratory &amp; Clinical Consumables|Laboratory & Clinical Consumables/);
   assert.doesNotMatch(html, /<script>/);
 });
 

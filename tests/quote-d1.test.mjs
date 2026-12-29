@@ -85,12 +85,12 @@ test('validateQuoteInput: accepts valid payload, merges duplicate items, and rej
     name: 'Buyer',
     email: 'buyer@example.com',
     organization: 'Example Agency',
-    items: [{ catalogItemId: 'cup-14-panel', quantity: 25 }],
+    items: [{ catalogItemId: 'laboratory-clinical', quantity: 25 }],
   });
   assert.equal(catalog.ok, true);
   if (catalog.ok) {
     assert.equal(catalog.value.organization, 'Example Agency');
-    assert.deepEqual(catalog.value.items, [{ catalogItemId: 'cup-14-panel', quantity: 25 }]);
+    assert.deepEqual(catalog.value.items, [{ catalogItemId: 'laboratory-clinical', quantity: 25 }]);
   }
   assert.equal(validateQuoteInput({ name: 'A', email: 'a@b.com', items: [{ catalogItemId: 'not-real', quantity: 1 }] }).ok, false);
 });

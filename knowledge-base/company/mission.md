@@ -3,11 +3,13 @@
 Premium TechNoir LLC is a Florida limited liability company in Hialeah, FL 33012. It is a commercial and institutional procurement and supply partner for businesses, labs, clinics, facilities, schools, and public agencies.
 
 Supply programs:
-- Laboratory and diagnostic supplies
-- Safety, tactical, and deployment equipment
-- Industrial, MRO, and facility supplies
-- Municipal and agency supply programs
-- Commercial equipment sourcing
+- Laboratory and clinical consumables
+- Cleanroom and controlled-environment supplies
+- Diagnostic and screening supplies
+- Commercial and institutional operations supplies
+- Custom multi-item sourcing
+
+Do not name specific products, SKUs, manufacturers, or biological teaching materials.
 
 The company handles single orders, multi-item supply lists, and recurring replenishment. Public catalog prices are not listed. Buyers request a written quote at /quote.
 

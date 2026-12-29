@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const SUPPORT_LINKS = [
   { title: 'Delivery', description: 'Delivery timing is confirmed on the written quote.', href: '/support/shipping', Icon: Package },
   { title: 'How to Buy', description: 'Quotes, purchase orders, purchase cards, and invoices.', href: '/how-to-buy', Icon: RotateCcw },
-  { title: 'Capabilities', description: 'Laboratory, safety, industrial, agency, and commercial supply programs.', href: '/capabilities', Icon: ShieldCheck },
+  { title: 'Capabilities', description: 'Laboratory, clinical, cleanroom, diagnostic, and institutional supply programs.', href: '/capabilities', Icon: ShieldCheck },
   { title: 'Contact Us', description: 'Reach our team by email, phone, or AI assistant.', href: '/support/contact', Icon: Mail },
   { title: 'Book a Consultation', description: 'Request a video call, phone call, or email consultation. All times are Eastern Time.', href: '/book', Icon: CalendarClock },
 ];

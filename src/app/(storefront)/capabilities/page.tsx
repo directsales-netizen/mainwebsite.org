@@ -20,7 +20,7 @@ import JsonLd, { breadcrumbJsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = {
   title: 'Capabilities — Premium TechNoir',
   description:
-    'Premium TechNoir LLC commercial and institutional procurement capabilities: laboratory and diagnostic supplies, safety and deployment equipment, industrial and facility supplies, agency programs, and commercial equipment sourcing.',
+    'Premium TechNoir LLC commercial and institutional procurement capabilities: laboratory and clinical consumables, cleanroom supplies, diagnostic and screening supplies, operations supplies, and custom multi-item sourcing.',
   alternates: { canonical: '/capabilities' },
 };
 

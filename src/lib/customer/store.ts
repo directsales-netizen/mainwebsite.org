@@ -6,6 +6,7 @@ import type { D1DatabaseLike } from '@/lib/booking/d1Store';
 import {
   d1FindCustomerAccountByEmail,
   d1InsertCustomerAccount,
+  d1ListCustomerAccounts,
   d1MarkEmailVerified,
   d1SetStripeCustomerId,
   getCustomerD1,
@@ -120,6 +121,20 @@ async function insertNewAccount(account: CustomerAccount): Promise<boolean> {
 
 export async function findCustomerAccountByEmail(email: string): Promise<CustomerAccount | null> {
   return readAccount(email);
+}
+
+/** Newest accounts first. Used by the admin sign-ups list. */
+export async function listCustomerAccounts(limit = 200): Promise<CustomerAccount[]> {
+  const backend = await resolveCustomerBackend();
+  if (backend.kind === 'd1') return d1ListCustomerAccounts(backend.db, limit);
+  if (backend.kind === 'redis') {
+    // Redis stores accounts by email key, not a global index. Fall through to
+    // the in-memory cache only outside production; production D1 is preferred.
+  }
+  if (backend.kind === 'memory' || backend.kind === 'redis') {
+    return [...ACCOUNTS].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
+  }
+  return [];
 }
 
 export async function createCustomerAccount(input: { email: string; passwordHash: string; name: string }): Promise<CustomerAccount> {

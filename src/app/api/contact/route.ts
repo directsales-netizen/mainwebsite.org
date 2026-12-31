@@ -4,6 +4,7 @@ import { createVisitorRequest } from '@/lib/admin/requests';
 import { dispatchRequestNotification } from '@/lib/admin/notifyRequest';
 import { createRateLimiter } from '@/lib/security/rateLimit';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
+import { DurableStoreUnavailable } from '@/lib/durable/errors';
 
 export const runtime = 'nodejs';
 
@@ -59,15 +60,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Please provide an email or phone number so we can reach you.' }, { status: 400 });
   }
 
-  const visitorRequest = await createVisitorRequest({
-    kind,
-    clientName: body.clientName?.trim() || undefined,
-    companyName: body.companyName?.trim() || undefined,
-    email: body.email?.trim() || undefined,
-    phone: body.phone?.trim() || undefined,
-    source: '/support/contact',
-    message: body.message.trim(),
-  });
+  let visitorRequest;
+  try {
+    visitorRequest = await createVisitorRequest({
+      kind,
+      clientName: body.clientName?.trim() || undefined,
+      companyName: body.companyName?.trim() || undefined,
+      email: body.email?.trim() || undefined,
+      phone: body.phone?.trim() || undefined,
+      source: '/support/contact',
+      message: body.message.trim(),
+    });
+  } catch (error) {
+    if (error instanceof DurableStoreUnavailable) {
+      return NextResponse.json({ error: 'Contact storage is not configured.' }, { status: 503 });
+    }
+    throw error;
+  }
 
   await dispatchRequestNotification(visitorRequest);
 

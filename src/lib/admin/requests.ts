@@ -1,6 +1,15 @@
 import type { VisitorRequest, RequestKind, RequestPriority, NotificationDelivery } from '@/types/admin';
 import { globalSingleton, globalBox } from '@/lib/globalStore';
 import { redis, isRedisConfigured } from '@/lib/redis';
+import { DurableStoreUnavailable, memoryFallbackAllowed } from '@/lib/durable/errors';
+import {
+  d1GetVisitorRequest,
+  d1InsertVisitorRequest,
+  d1ListVisitorRequests,
+  d1ListVisitorRequestsByEmail,
+  d1NextVisitorRequestNumber,
+  getVisitorRequestsD1,
+} from '@/lib/admin/d1Requests';
 
 /**
  * The admin Requests inbox — every contact-form/support/order-question
@@ -68,7 +77,35 @@ export async function createVisitorRequest(input: CreateRequestInput): Promise<V
     return request;
   }
 
-  console.warn('[admin/requests] Redis is not configured — visitor requests are stored in memory only and may be lost. See src/lib/redis.ts.');
+  const d1 = await getVisitorRequestsD1();
+  if (d1) {
+    const n = await d1NextVisitorRequestNumber(d1);
+    const request: VisitorRequest = {
+      id: formatId(n),
+      kind: input.kind,
+      priority: input.priority ?? 'normal',
+      status: 'new',
+      clientName: input.clientName,
+      companyName: input.companyName,
+      email: input.email,
+      phone: input.phone,
+      source: input.source,
+      message: input.message,
+      orderId: input.orderId,
+      read: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      deliveries: [],
+    };
+    await d1InsertVisitorRequest(d1, request);
+    return request;
+  }
+
+  if (!memoryFallbackAllowed()) {
+    throw new DurableStoreUnavailable('Visitor requests');
+  }
+
+  console.warn('[admin/requests] Redis and D1 are not configured — visitor requests are stored in memory only and may be lost.');
   const request: VisitorRequest = {
     id: formatId(nextIdBox.current++),
     kind: input.kind,
@@ -102,6 +139,8 @@ export async function getAllVisitorRequests(): Promise<VisitorRequest[]> {
     const requests = await getManyByIds(ids);
     return requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
+  const d1 = await getVisitorRequestsD1();
+  if (d1) return d1ListVisitorRequests(d1);
   return [...REQUESTS].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -113,6 +152,8 @@ export async function getVisitorRequestsByEmail(email: string): Promise<VisitorR
     const requests = await getManyByIds(ids);
     return requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
+  const d1 = await getVisitorRequestsD1();
+  if (d1) return d1ListVisitorRequestsByEmail(d1, normalized);
   return REQUESTS.filter((r) => r.email?.trim().toLowerCase() === normalized).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -120,6 +161,8 @@ export async function getVisitorRequestById(id: string): Promise<VisitorRequest 
   if (isRedisConfigured()) {
     return (await redis.get<VisitorRequest>(itemKey(id))) ?? null;
   }
+  const d1 = await getVisitorRequestsD1();
+  if (d1) return d1GetVisitorRequest(d1, id);
   return REQUESTS.find((r) => r.id === id) ?? null;
 }
 
@@ -132,6 +175,14 @@ export async function updateVisitorRequest(
     if (!existing) return null;
     const updated: VisitorRequest = { ...existing, ...patch, updatedAt: new Date().toISOString() };
     await redis.set(itemKey(id), updated);
+    return updated;
+  }
+  const d1 = await getVisitorRequestsD1();
+  if (d1) {
+    const existing = await d1GetVisitorRequest(d1, id);
+    if (!existing) return null;
+    const updated: VisitorRequest = { ...existing, ...patch, updatedAt: new Date().toISOString() };
+    await d1InsertVisitorRequest(d1, updated);
     return updated;
   }
   const request = REQUESTS.find((r) => r.id === id);
@@ -149,6 +200,17 @@ export async function recordDelivery(id: string, delivery: NotificationDelivery)
     if (existingIndex >= 0) deliveries[existingIndex] = delivery;
     else deliveries.push(delivery);
     await redis.set(itemKey(id), { ...existing, deliveries });
+    return;
+  }
+  const d1 = await getVisitorRequestsD1();
+  if (d1) {
+    const existing = await d1GetVisitorRequest(d1, id);
+    if (!existing) return;
+    const deliveries = [...existing.deliveries];
+    const existingIndex = deliveries.findIndex((d) => d.channel === delivery.channel);
+    if (existingIndex >= 0) deliveries[existingIndex] = delivery;
+    else deliveries.push(delivery);
+    await d1InsertVisitorRequest(d1, { ...existing, deliveries, updatedAt: new Date().toISOString() });
     return;
   }
   const request = REQUESTS.find((r) => r.id === id);

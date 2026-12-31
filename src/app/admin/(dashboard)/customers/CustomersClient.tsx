@@ -56,16 +56,18 @@ export default function CustomersClient({ initialCustomers }: { initialCustomers
         searchPlaceholder="Search customers…"
         searchKeys={['name', 'email']}
         emptyMessage="No customers yet."
-        rowActions={(c) => (
-          <button
-            type="button"
-            onClick={() => toggleStatus(c)}
-            aria-label={c.status === 'active' ? `Block ${c.name}` : `Unblock ${c.name}`}
-            className={cn('rounded-md p-1.5 text-neutral-silver hover:text-accent-primary', accessibility.focusRing)}
-          >
-            {c.status === 'active' ? <Ban size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
-          </button>
-        )}
+        rowActions={(c) =>
+          c.id.startsWith('cus-') ? (
+            <button
+              type="button"
+              onClick={() => toggleStatus(c)}
+              aria-label={c.status === 'active' ? `Block ${c.name}` : `Unblock ${c.name}`}
+              className={cn('rounded-md p-1.5 text-neutral-silver hover:text-accent-primary', accessibility.focusRing)}
+            >
+              {c.status === 'active' ? <Ban size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
+            </button>
+          ) : null
+        }
       />
     </div>
   );

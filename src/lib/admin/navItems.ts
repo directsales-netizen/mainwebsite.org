@@ -38,9 +38,11 @@ export interface AdminNavItem {
  * fuzzy-searches the same list, so the two never drift apart.
  */
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
-  { label: 'Analytics', href: '/admin', icon: Gauge, section: 'Overview' },
+  { label: 'Inbox', href: '/admin', icon: Inbox, section: 'Overview' },
+  { label: 'Analytics', href: '/admin/analytics', icon: Gauge, section: 'Overview' },
   { label: 'Inventory', href: '/admin/inventory', icon: Package, section: 'Commerce' },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingCart, section: 'Commerce' },
+  { label: 'Purchases', href: '/admin/purchases', icon: Receipt, section: 'Commerce' },
   { label: 'Customers', href: '/admin/customers', icon: Users, section: 'Commerce' },
   { label: 'Requests', href: '/admin/requests', icon: Inbox, section: 'Engagement' },
   { label: 'Quote requests', href: '/admin/quote-requests', icon: Receipt, section: 'Engagement' },

@@ -35,7 +35,10 @@
     // the inquiry-only purchase request. Absent or any other value keeps live keys blocked.
     "STRIPE_LIVE_CHECKOUT_ENABLED": "1",
     // Present on live v#6; purpose UNVERIFIED (appears in no source file). Keep only if Architect confirms.
-    "CLOUDFLARE_STATIC_IMAGES": "1"
+    "CLOUDFLARE_STATIC_IMAGES": "1",
+    // Non-secret allowlist for Google admin sign-in. Password login stays
+    // available only when ADMIN_PASSWORD_HASH is configured as a Worker secret.
+    "ADMIN_EMAILS": "directsales@premiumtechnoir.org,cludicate.dannie@gmail.com"
   },
   // Preview deployments (`npx wrangler preview`) do not inherit top-level bindings.
   // BOOKING_DB points at a separate D1 database so preview writes never touch the live store.
@@ -45,7 +48,8 @@
       "STOREFRONT_PREVIEW_ORDERS_PAUSED": "1",
       "STOREFRONT_SHOW_PRICES": "1",
       "STRIPE_LIVE_CHECKOUT_ENABLED": "0",
-      "CLOUDFLARE_STATIC_IMAGES": "1"
+      "CLOUDFLARE_STATIC_IMAGES": "1",
+      "ADMIN_EMAILS": "directsales@premiumtechnoir.org,cludicate.dannie@gmail.com"
     },
     "d1_databases": [
       {

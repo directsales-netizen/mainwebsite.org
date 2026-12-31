@@ -17,10 +17,13 @@ export type OAuthCompletionDecision =
 
 export function decideOAuthCompletion(session: {
   email?: string | null;
+  user?: { email?: string | null } | null;
   oauthProvider?: string | null;
   googleEmailVerified?: boolean;
 } | null | undefined): OAuthCompletionDecision {
-  const email = session?.email?.trim();
+  // Auth.js puts the address on session.user.email. Tests and some callers
+  // pass a flattened { email } object. Accept either shape.
+  const email = (session?.email ?? session?.user?.email)?.trim();
   if (!session || !email) return { ok: false, reason: 'no-session' };
 
   const provider = session.oauthProvider;

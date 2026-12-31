@@ -1,5 +1,6 @@
 import type { Customer, CustomerStatus } from '@/types/admin';
 import { globalSingleton, globalBox } from '@/lib/globalStore';
+import { listCustomerAccounts, resolveCustomerBackend } from '@/lib/customer/store';
 
 // Placeholder customer data — same in-memory-array convention as src/lib/api.ts.
 const CUSTOMERS = globalSingleton('customers', (): Customer[] => [
@@ -11,8 +12,26 @@ const CUSTOMERS = globalSingleton('customers', (): Customer[] => [
   { id: 'cus-6', name: 'Alex Chen', email: 'alex.chen@example.com', status: 'active', orders: 0, lifetimeValue: 0, joinedDate: '2026-06-30', location: 'Seattle, WA' },
 ]);
 
+function accountToCustomer(account: { id: string; name: string; email: string; createdAt: string }): Customer {
+  return {
+    id: account.id,
+    name: account.name,
+    email: account.email,
+    status: 'active',
+    orders: 0,
+    lifetimeValue: 0,
+    joinedDate: account.createdAt.slice(0, 10),
+    location: '',
+  };
+}
+
 export async function getAllCustomers(): Promise<Customer[]> {
-  return CUSTOMERS;
+  const backend = await resolveCustomerBackend();
+  if (backend.kind === 'd1') {
+    const accounts = await listCustomerAccounts();
+    return accounts.map(accountToCustomer);
+  }
+  return [...CUSTOMERS].sort((a, b) => b.joinedDate.localeCompare(a.joinedDate));
 }
 
 export async function updateCustomerStatus(id: string, status: CustomerStatus): Promise<Customer | null> {

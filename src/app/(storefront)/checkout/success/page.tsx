@@ -67,7 +67,7 @@ function ReceiptGuidance({ view, reference }: { view: PaymentView; reference: st
     <div className="mt-6 text-left text-body-sm font-body text-neutral-light-gray">
       <p className="font-heading font-semibold text-neutral-white">What happens next</p>
       <ol className="mt-3 list-decimal space-y-2 pl-5">
-        <li>After the payment succeeds, Stripe emails a receipt to the address you paid with.</li>
+        <li>After payment is received, a receipt is sent to the address used for the payment request.</li>
         <li>Premium TechNoir emails an order confirmation once the payment is confirmed. That email has your order number.</li>
         <li>Open Account, then Orders, for the invoice and a printable receipt after the order is recorded.</li>
       </ol>

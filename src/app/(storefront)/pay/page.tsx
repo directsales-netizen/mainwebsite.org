@@ -3,46 +3,44 @@ import Link from 'next/link';
 import { absoluteUrl } from '@/lib/site';
 import { accessibility, cn, spacing } from '@/design';
 import GlassCard from '@/components/animations/GlassCard';
-import StripeKeyNotice from '@/components/checkout/StripeKeyNotice';
 import JsonLd, { breadcrumbJsonLd } from '@/components/seo/JsonLd';
-import PayQuoteForm from './PayQuoteForm';
+import { PLAN_OPTIONS, isPlanOption } from '@/lib/purchases/plans';
+import RequestPlanForm from './RequestPlanForm';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Pay an Approved Quote — Premium TechNoir',
-  description:
-    'Pay a custom or business invoice that Premium TechNoir has already approved. Listed shop prices are not used.',
+  title: 'Request a Plan — Premium TechNoir',
+  description: 'Request a purchasing plan. Payment is arranged manually by PayPal invoice or Zelle after review.',
   alternates: { canonical: '/pay' },
-  openGraph: { title: 'Pay an Approved Quote — Premium TechNoir', url: '/pay', type: 'website' },
+  openGraph: { title: 'Request a Plan — Premium TechNoir', url: '/pay', type: 'website' },
 };
 
-export default function PayQuotePage() {
+export default async function RequestPlanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string }>;
+}) {
+  const requested = (await searchParams).plan?.trim() ?? '';
+  const initialPlan = isPlanOption(requested) ? requested : PLAN_OPTIONS[0];
+
   return (
     <>
       <JsonLd
         data={breadcrumbJsonLd([
           { name: 'Home', url: absoluteUrl('/') },
-          { name: 'Pay a quote', url: absoluteUrl('/pay') },
+          { name: 'Request a plan', url: absoluteUrl('/pay') },
         ])}
       />
       <section className={cn(spacing.containerPadding, spacing.sectionMargin, 'mx-auto max-w-3xl')}>
-        <p className="text-label-sm font-body font-semibold uppercase text-accent-primary">Approved quotes</p>
-        <h1 className="mt-3 text-h1 font-heading font-bold text-neutral-white">Pay an approved quote</h1>
+        <p className="text-label-sm font-body font-semibold uppercase text-accent-primary">Purchasing</p>
+        <h1 className="mt-3 text-h1 font-heading font-bold text-neutral-white">Request this plan</h1>
         <p className="mt-4 max-w-2xl text-body-lg font-body text-neutral-light-gray">
-          Use this page when Premium TechNoir has already approved a quote. Purchase-card payments under $15,000 can use this same Stripe path after approval.
-          You do not enter an amount. The total on the secure payment page is the quote we issued, and it does not change any price in the shop.
+          Tell us who you are, which package you want, and the amount from the written quote. We will send a formal PayPal invoice for that request. Nothing is charged on this page.
         </p>
 
         <GlassCard className="mt-8 p-6 tablet:p-10">
-          <StripeKeyNotice />
-          <ol className="mt-6 list-decimal space-y-2 pl-5 text-body-sm font-body text-neutral-light-gray">
-            <li>Enter the quote reference from your approval email, such as PTN- followed by eight characters.</li>
-            <li>Enter the billing email exactly as it appears on that quote.</li>
-            <li>Continue to Stripe. You can pay by card or any method Stripe shows for this invoice.</li>
-            <li>A receipt is emailed when the payment succeeds. Nothing is charged if you leave the payment page.</li>
-          </ol>
-          <PayQuoteForm />
+          <RequestPlanForm initialPlan={initialPlan} />
         </GlassCard>
 
         <p className="mt-8 text-body-sm font-body text-neutral-silver">

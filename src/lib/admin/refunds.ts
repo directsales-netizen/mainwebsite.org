@@ -1,6 +1,5 @@
 import type { AdminOrderSummary } from '@/types/admin';
 import { recordRefund } from '@/lib/chat/orders';
-import { requireStripeConfigured } from '@/lib/stripe/client';
 import { requirePayPalConfigured } from '@/lib/paypal/client';
 import { refundCapture } from '@/lib/paypal/refunds';
 
@@ -45,9 +44,11 @@ export async function issueRefund(order: AdminOrderSummary, requestedAmountCents
 
   try {
     if (order.paymentProvider === 'stripe') {
-      const { stripe, response } = requireStripeConfigured();
-      if (!stripe) return { ok: false, status: response.status, error: 'Payments are not configured yet.' };
-      await stripe.refunds.create({ payment_intent: order.providerReference, amount: refundCents });
+      return {
+        ok: false,
+        status: 501,
+        error: 'Card payments are handled manually. Record the refund outside this site, then update the order.',
+      };
     } else {
       const configured = requirePayPalConfigured();
       if (!configured.ok) return { ok: false, status: configured.response.status, error: 'PayPal is not configured yet.' };

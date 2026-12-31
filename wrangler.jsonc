@@ -28,15 +28,20 @@
     "STOREFRONT_PREVIEW_ORDERS_PAUSED": "0",
     // "0" = every product shows "Price on request". Read by static pages at BUILD time (see plan section 5), so also
     // export STOREFRONT_SHOW_PRICES=0 in the shell that runs the build. Default with the var absent is also OFF.
-    // 2026-12-20: set to "1" for live Stripe Checkout (build with STOREFRONT_SHOW_PRICES=1).
     "STOREFRONT_SHOW_PRICES": "1",
-    // Non-secret flag. "1" lets /api/stripe/checkout and /api/stripe/payment-link use a live STRIPE_SECRET_KEY
-    // (sk_live_/rk_live_, set ONLY as a Worker secret) and routes /checkout to hosted Stripe Checkout instead of
-    // the inquiry-only purchase request. Absent or any other value keeps live keys blocked.
-    "STRIPE_LIVE_CHECKOUT_ENABLED": "1",
     // Present on live v#6; purpose UNVERIFIED (appears in no source file). Keep only if Architect confirms.
-    "CLOUDFLARE_STATIC_IMAGES": "1"
+    "CLOUDFLARE_STATIC_IMAGES": "1",
+    // Optional owner note on the plan-request confirmation page. Empty by default.
+    "PAYMENT_INSTRUCTIONS_NOTE": "",
+    // Non-secret allowlist for Google admin sign-in. Password login stays
+    // available only when ADMIN_PASSWORD_HASH is configured as a Worker secret.
+    "ADMIN_EMAILS": "directsales@premiumtechnoir.org,cludicate.dannie@gmail.com",
+    // Owner inbox notifications. Sending uses the EMAIL binding and the
+    // notify.premiumtechnoir.org subdomain so apex Google MX/SPF stay unchanged.
+    "NOTIFY_EMAIL": "directsales@premiumtechnoir.org",
+    "NOTIFY_FROM_EMAIL": "notifications@notify.premiumtechnoir.org"
   },
+  "send_email": [{ "name": "EMAIL" }],
   // Preview deployments (`npx wrangler preview`) do not inherit top-level bindings.
   // BOOKING_DB points at a separate D1 database so preview writes never touch the live store.
   "previews": {
@@ -44,9 +49,13 @@
       "STOREFRONT_PUBLIC_BROWSE_ONLY": "0",
       "STOREFRONT_PREVIEW_ORDERS_PAUSED": "1",
       "STOREFRONT_SHOW_PRICES": "1",
-      "STRIPE_LIVE_CHECKOUT_ENABLED": "0",
-      "CLOUDFLARE_STATIC_IMAGES": "1"
+      "CLOUDFLARE_STATIC_IMAGES": "1",
+      "PAYMENT_INSTRUCTIONS_NOTE": "",
+      "ADMIN_EMAILS": "directsales@premiumtechnoir.org,cludicate.dannie@gmail.com",
+      "NOTIFY_EMAIL": "directsales@premiumtechnoir.org",
+      "NOTIFY_FROM_EMAIL": "notifications@notify.premiumtechnoir.org"
     },
+    "send_email": [{ "name": "EMAIL" }],
     "d1_databases": [
       {
         "binding": "BOOKING_DB",

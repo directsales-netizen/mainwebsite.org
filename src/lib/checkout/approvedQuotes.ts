@@ -1,5 +1,12 @@
 import { globalSingleton } from '@/lib/globalStore';
 import { redis, isRedisConfigured } from '@/lib/redis';
+import { DurableStoreUnavailable, memoryFallbackAllowed } from '@/lib/durable/errors';
+import {
+  d1GetApprovedQuote,
+  d1ListApprovedQuotes,
+  d1SaveApprovedQuote,
+  getApprovedQuotesD1,
+} from '@/lib/checkout/d1ApprovedQuotes';
 
 export type ApprovedQuoteStatus = 'approved' | 'paid' | 'void';
 
@@ -51,7 +58,14 @@ async function writeQuote(quote: ApprovedQuote, addToIndex: boolean): Promise<vo
     if (addToIndex) await redis.lpush(INDEX_KEY, quote.reference);
     return;
   }
-  console.warn('[quotes] Redis is not configured — approved quotes are stored in memory only and may be lost. See src/lib/redis.ts.');
+  const d1 = await getApprovedQuotesD1();
+  if (d1) {
+    await d1SaveApprovedQuote(d1, quote);
+    return;
+  }
+  if (!memoryFallbackAllowed()) {
+    throw new DurableStoreUnavailable('Approved quotes');
+  }
   QUOTES.set(quote.reference, quote);
 }
 
@@ -78,6 +92,8 @@ export async function getApprovedQuote(reference: string): Promise<ApprovedQuote
   if (isRedisConfigured()) {
     return (await redis.get<ApprovedQuote>(itemKey(key))) ?? null;
   }
+  const d1 = await getApprovedQuotesD1();
+  if (d1) return d1GetApprovedQuote(d1, key);
   return QUOTES.get(key) ?? null;
 }
 
@@ -90,9 +106,13 @@ export async function listApprovedQuotes(): Promise<ApprovedQuote[]> {
     const references = await redis.lrange<string>(INDEX_KEY, 0, 99);
     if (references.length === 0) return [];
     const items = await redis.mget<(ApprovedQuote | null)[]>(...references.map(itemKey));
-    return items.filter((item): item is ApprovedQuote => item !== null);
+    return items
+      .filter((item): item is ApprovedQuote => item !== null)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
-  return [...QUOTES.values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  const d1 = await getApprovedQuotesD1();
+  if (d1) return d1ListApprovedQuotes(d1);
+  return [...QUOTES.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /** Idempotent. A void quote is not marked paid. */

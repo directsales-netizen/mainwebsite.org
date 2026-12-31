@@ -100,6 +100,16 @@ function rowToAccount(row: CustomerAccountRow): CustomerAccount {
   return account;
 }
 
+export async function d1ListCustomerAccounts(db: D1DatabaseLike, limit = 200): Promise<CustomerAccount[]> {
+  await ensureCustomerAccountsSchema(db);
+  const safeLimit = Math.max(1, Math.min(500, Math.floor(limit)));
+  const { results } = await db
+    .prepare(`SELECT ${ACCOUNT_COLUMNS} FROM customer_accounts ORDER BY created_at DESC LIMIT ?`)
+    .bind(safeLimit)
+    .all<CustomerAccountRow>();
+  return results.map(rowToAccount);
+}
+
 export async function d1FindCustomerAccountByEmail(db: D1DatabaseLike, email: string): Promise<CustomerAccount | null> {
   await ensureCustomerAccountsSchema(db);
   const row = await db

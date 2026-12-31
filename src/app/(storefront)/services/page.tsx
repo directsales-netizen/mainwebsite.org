@@ -112,7 +112,7 @@ export default function ServicesPage() {
               href="/pay"
               className={cn(buttonVariants.primary, spacing.buttonPadding, 'inline-flex shrink-0 items-center justify-center text-body-md')}
             >
-              Pay a quote
+              Request this plan
             </Link>
           </GlassCard>
         </ScrollReveal>

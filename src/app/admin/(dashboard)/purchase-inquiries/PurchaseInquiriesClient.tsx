@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Copy } from 'lucide-react';
 import { adminFetch, extractAdminErrorMessage } from '@/lib/admin/adminFetch';
 import type { PurchaseInquiry, PurchaseInquiryStatus } from '@/types/admin';
 import { accessibility, buttonVariants, cn, spacing } from '@/design';
@@ -45,7 +44,6 @@ export default function PurchaseInquiriesClient({ initialInquiries }: { initialI
   const [rejectReason, setRejectReason] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const filtered = useMemo(() => (filter === 'all' ? inquiries : inquiries.filter((i) => i.status === filter)), [inquiries, filter]);
 
@@ -83,12 +81,6 @@ export default function PurchaseInquiriesClient({ initialInquiries }: { initialI
     setRejectReason('');
     setIsSaving(false);
     if (updated) setDetail(updated);
-  }
-
-  function copyLink(url: string) {
-    void navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   }
 
   const columns: Column<PurchaseInquiry>[] = [
@@ -229,22 +221,10 @@ export default function PurchaseInquiriesClient({ initialInquiries }: { initialI
               </div>
             )}
 
-            {detail.stripeCheckoutUrl && (detail.status === 'approved' || detail.status === 'converted') && (
-              <div>
-                <p className="text-label-md font-body text-neutral-light-gray">Payment link</p>
-                <div className="mt-1 flex items-center gap-2">
-                  <p className="truncate text-body-sm font-body text-accent-primary">{detail.stripeCheckoutUrl}</p>
-                  <button
-                    type="button"
-                    aria-label="Copy payment link"
-                    onClick={() => copyLink(detail.stripeCheckoutUrl!)}
-                    className={cn('shrink-0 rounded-md p-1.5 text-neutral-silver hover:text-accent-primary', accessibility.focusRing)}
-                  >
-                    <Copy size={14} aria-hidden="true" />
-                  </button>
-                  {copied && <span className="text-caption text-success">Copied</span>}
-                </div>
-              </div>
+            {(detail.status === 'approved' || detail.status === 'converted') && (
+              <p className="text-body-sm font-body text-neutral-light-gray">
+                Ask the customer to request a plan at /pay. Payment is arranged manually by PayPal invoice or Zelle.
+              </p>
             )}
           </div>
         )}
@@ -253,7 +233,7 @@ export default function PurchaseInquiriesClient({ initialInquiries }: { initialI
       <ConfirmDialog
         isOpen={approveTarget !== null}
         title="Approve purchase inquiry"
-        message={`Approve ${approveTarget?.id} and issue a Stripe payment link to ${approveTarget?.email}? This action is only reversible by the customer not completing payment.`}
+        message={`Approve ${approveTarget?.id} and ask ${approveTarget?.email} to request a plan for manual payment?`}
         confirmLabel={isSaving ? 'Approving…' : 'Approve'}
         onConfirm={handleApprove}
         onCancel={() => setApproveTarget(null)}

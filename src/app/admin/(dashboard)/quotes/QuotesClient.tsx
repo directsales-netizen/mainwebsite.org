@@ -92,7 +92,7 @@ export default function QuotesClient({ initialQuotes }: { initialQuotes: Approve
       </form>
 
       {quotes.length === 0 ? (
-        <EmptyState title="No quotes yet" description="Issue a reference, then send it to the customer with the billing email. They pay at /pay." />
+        <EmptyState title="No quotes yet" description="Issue a reference, then send it to the customer with the billing email. They request a plan at /pay." />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-body-sm font-body">

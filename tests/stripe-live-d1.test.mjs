@@ -3,11 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
-  classifyStripeSecret,
-  isLiveStripeCheckoutEnabled,
-  stripeCheckoutGate,
-} from '../src/lib/stripe/mode.ts';
-import {
   ensureStripeCheckoutSchema,
   d1StashPendingCheckout,
   d1GetPendingCheckout,
@@ -23,48 +18,13 @@ import {
   d1ListOrders,
 } from '../src/lib/checkout/d1CheckoutStore.ts';
 
-// ---- live checkout gating ---------------------------------------------------
-
-test('live checkout gate: test keys always pass; live keys pass only with STRIPE_LIVE_CHECKOUT_ENABLED="1"', () => {
-  assert.equal(stripeCheckoutGate('sk_test_abc', undefined), 'ok');
-  assert.equal(stripeCheckoutGate('rk_test_abc', '0'), 'ok');
-  assert.equal(stripeCheckoutGate('sk_live_abc', undefined), 'live_blocked');
-  assert.equal(stripeCheckoutGate('sk_live_abc', '0'), 'live_blocked');
-  assert.equal(stripeCheckoutGate('sk_live_abc', 'true'), 'live_blocked');
-  assert.equal(stripeCheckoutGate('rk_live_abc', '1'), 'ok');
-  assert.equal(stripeCheckoutGate('sk_live_abc', '1'), 'ok');
-  assert.equal(stripeCheckoutGate('sk_live_abc', ' 1 '), 'ok');
-});
-
-test('live checkout gate fails closed when STRIPE_SECRET_KEY is missing, even with the live flag on', () => {
-  assert.equal(stripeCheckoutGate(undefined, '1'), 'missing');
-  assert.equal(stripeCheckoutGate('', '1'), 'missing');
-  assert.equal(stripeCheckoutGate('   ', '1'), 'missing');
-  assert.equal(classifyStripeSecret('sk_live_abc'), 'live');
-  assert.equal(isLiveStripeCheckoutEnabled(undefined), false);
-  assert.equal(isLiveStripeCheckoutEnabled('1'), true);
-});
-
-test('stripe guard and checkout route use the gated live flag and keep origin/rate-limit checks', () => {
-  const guard = readFileSync(new URL('../src/lib/stripe/guard.ts', import.meta.url), 'utf8');
-  assert.match(guard, /stripeCheckoutGate\(\)/);
-  assert.match(guard, /isSameOriginRequest\(request\)/);
-  assert.match(guard, /isRateLimited\(ip\)/);
-  const route = readFileSync(new URL('../src/app/api/stripe/checkout/route.ts', import.meta.url), 'utf8');
-  assert.match(route, /stripeKeyGate\(\)/);
-  assert.match(route, /validateCartItems/);
-  assert.match(route, /settings\.inquiryOnlyMode && !isLiveStripeCheckoutEnabled\(\)/);
-  const webhook = readFileSync(new URL('../src/lib/stripe/handleWebhook.ts', import.meta.url), 'utf8');
-  assert.match(webhook, /constructEventAsync\(rawBody, signature, webhookSecret\)/);
-});
-
-test('wrangler.jsonc enables checkout flags and holds no Stripe secret values', () => {
+test('wrangler.jsonc holds no Stripe checkout flags or secret values', () => {
   const cfg = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
   assert.match(cfg, /"STOREFRONT_PUBLIC_BROWSE_ONLY": "0"/);
   assert.match(cfg, /"STOREFRONT_PREVIEW_ORDERS_PAUSED": "0"/);
   assert.match(cfg, /"STOREFRONT_SHOW_PRICES": "1"/);
-  assert.match(cfg, /"STRIPE_LIVE_CHECKOUT_ENABLED": "1"/);
-  assert.equal(/(sk|rk)_live_[A-Za-z0-9]|whsec_[A-Za-z0-9]|"STRIPE_(SECRET_KEY|WEBHOOK_SECRET)"/.test(cfg), false);
+  assert.equal(cfg.includes('STRIPE_'), false);
+  assert.equal(/(sk|rk)_live_[A-Za-z0-9]|whsec_[A-Za-z0-9]/.test(cfg), false);
   assert.equal(/"(routes|workers_dev|preview_urls)"/.test(cfg), false);
 });
 

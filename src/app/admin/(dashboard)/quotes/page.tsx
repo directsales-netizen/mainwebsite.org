@@ -11,7 +11,7 @@ export default async function AdminQuotesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Approved quotes"
-        description="Custom and business invoices. The total you enter here is what the customer pays at /pay. Shop catalog prices are not changed, and issuing a quote does not charge a card."
+        description="Custom and business invoices. The total you enter here is the quote on file. Customers request a plan at /pay, and payment is arranged manually."
       />
       <QuotesClient initialQuotes={quotes} />
     </div>

@@ -162,11 +162,17 @@ async function readStoredOrders(): Promise<OrderRecord[]> {
   return items.filter((order): order is OrderRecord => order !== null);
 }
 
-/** Seeds stay visible for the demo lookup. Redis (or the dev memory list) overlays them. */
+const SEED_ORDER_IDS = new Set(SEED_ORDERS.map((order) => order.id));
+
+/** Seeds stay visible for local demo lookup. Durable stores list real orders only. */
 async function allOrders(): Promise<OrderRecord[]> {
+  const stored = await readStoredOrders();
+  if (isRedisConfigured() || (await getCheckoutD1())) {
+    return stored.filter((order) => !SEED_ORDER_IDS.has(order.id) || Boolean(order.providerReference));
+  }
   const byId = new Map<string, OrderRecord>();
   for (const order of seedOrders()) byId.set(order.id, order);
-  for (const order of await readStoredOrders()) byId.set(order.id, order);
+  for (const order of stored) byId.set(order.id, order);
   return [...byId.values()];
 }
 

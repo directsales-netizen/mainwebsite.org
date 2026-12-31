@@ -25,12 +25,6 @@ function maskLast4(value: string | undefined): string | undefined {
 function getIntegrationStatuses(): IntegrationStatus[] {
   return [
     {
-      id: 'stripe',
-      name: 'Stripe',
-      configured: Boolean(process.env.STRIPE_SECRET_KEY && process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY),
-      maskedValue: maskLast4(process.env.STRIPE_SECRET_KEY),
-    },
-    {
       id: 'paypal',
       name: 'PayPal',
       configured: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET),

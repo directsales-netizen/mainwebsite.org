@@ -7,6 +7,7 @@ import { addCustomerRecord } from '@/lib/admin/customers';
 import { findOrCreateLoyaltyMember } from '@/lib/admin/rewards';
 import { DurableStoreUnavailable } from '@/lib/durable/errors';
 import { safeInternalPath } from '@/lib/security/safeRedirect';
+import { sendInboxNotification } from '@/lib/email/inboxNotify';
 
 export const runtime = 'nodejs';
 
@@ -48,6 +49,24 @@ export async function GET(request: NextRequest) {
       addCustomerRecord({ name: account.name, email: account.email }),
       findOrCreateLoyaltyMember(account.email, account.name),
     ]);
+    try {
+      const notified = await sendInboxNotification({
+        kind: 'signup',
+        name: account.name,
+        origin,
+        adminPath: '/admin/customers',
+        fields: [
+          { label: 'Name', value: account.name },
+          { label: 'Email', value: account.email },
+          { label: 'Sign-up method', value: 'Google' },
+        ],
+      });
+      if (!notified.sent) {
+        console.warn(`[oauth] owner notification was not sent (${notified.reason}). The account remains saved.`);
+      }
+    } catch (error) {
+      console.error('[oauth] owner notification failed', error instanceof Error ? error.name : 'unknown');
+    }
   }
 
   const token = await signCustomerSession(account.email);

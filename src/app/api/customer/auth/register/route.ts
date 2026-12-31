@@ -8,6 +8,7 @@ import { findOrCreateLoyaltyMember } from '@/lib/admin/rewards';
 import { createRateLimiter } from '@/lib/security/rateLimit';
 import { DurableStoreUnavailable } from '@/lib/durable/errors';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
+import { sendInboxNotification } from '@/lib/email/inboxNotify';
 
 const registerLimiter = createRateLimiter(5, 10 * 60 * 1000);
 
@@ -52,6 +53,25 @@ export async function POST(request: NextRequest) {
     addCustomerRecord({ name, email }),
     findOrCreateLoyaltyMember(email, name),
   ]);
+
+  try {
+    const notified = await sendInboxNotification({
+      kind: 'signup',
+      name,
+      origin: new URL(request.url).origin,
+      adminPath: '/admin/customers',
+      fields: [
+        { label: 'Name', value: name },
+        { label: 'Email', value: email },
+        { label: 'Sign-up method', value: 'Email and password' },
+      ],
+    });
+    if (!notified.sent) {
+      console.warn(`[register] owner notification was not sent (${notified.reason}). The account remains saved.`);
+    }
+  } catch (error) {
+    console.error('[register] owner notification failed', error instanceof Error ? error.name : 'unknown');
+  }
 
   // Verification is informational only, so a token-storage or email failure
   // must never fail a registration whose account was already created.

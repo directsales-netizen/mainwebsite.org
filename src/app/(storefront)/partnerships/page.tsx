@@ -61,7 +61,7 @@ export default async function PartnershipsPage() {
             Email {settings.supportEmail}
           </a>
           <Link href="/pay" className={cn(buttonVariants.secondary, spacing.buttonPadding, 'inline-flex items-center justify-center text-body-md')}>
-            Pay an approved quote
+            Request this plan
           </Link>
         </div>
       </div>

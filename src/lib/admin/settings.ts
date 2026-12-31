@@ -8,7 +8,7 @@ const SETTINGS_KEY = 'settings:business';
 const DEFAULT_SETTINGS: BusinessSettings = {
   businessName: 'Premium TechNoir',
   supportEmail: 'directsales@premiumtechnoir.org',
-  supportPhone: '(786) 984-2420',
+  supportPhone: '(954) 356-7968',
   businessHours: 'Mon–Fri 9am–7pm ET, Sat 10am–4pm ET',
   address: '400 Congress Ave, Austin, TX 78701',
   currency: 'USD',

@@ -4,8 +4,8 @@ export const COMPANY_LEGAL_NAME = 'Premium TechNoir LLC';
 export const COMPANY_ENTITY = 'Florida limited liability company';
 export const COMPANY_CITY = 'Hialeah, FL 33012';
 export const COMPANY_EMAIL = 'directsales@premiumtechnoir.org';
-export const COMPANY_PHONE_DISPLAY = '(786) 984-2420';
-export const COMPANY_PHONE_TEL = '+17869842420';
+export const COMPANY_PHONE_DISPLAY = '(954) 356-7968';
+export const COMPANY_PHONE_TEL = '+19543567968';
 export const COMPANY_DOCUMENTS = 'W-9 and Capability Statement available on request';
 
 /** Owner-verified credentials only. Do not add pending registrations here. */

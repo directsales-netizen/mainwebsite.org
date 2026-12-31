@@ -3,14 +3,22 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { dollarsToCents } from '../src/lib/money.ts';
-import { isPlanOption, isPreferredPaymentMethod, paymentInstructionsNote } from '../src/lib/purchases/plans.ts';
+import {
+  PAYMENT_INSTRUCTION,
+  formatPurchaseReference,
+  isPlanOption,
+  isPreferredPaymentMethod,
+  paymentInstructionsNote,
+} from '../src/lib/purchases/plans.ts';
 import { expectedAmountMinor } from '../src/lib/checkout/paidAmount.ts';
 import {
   createManualPurchase,
   d1GetManualPurchase,
   d1ListManualPurchases,
   d1SaveManualPurchase,
+  ensureManualPurchaseSchema,
   listManualPurchases,
+  markManualPurchaseInvoiceSent,
   updateManualPurchaseStatus,
 } from '../src/lib/purchases/store.ts';
 
@@ -83,9 +91,12 @@ test('Stripe checkout code paths and env vars are gone from the storefront', () 
   assert.match(planLabels, /PayPal invoice/);
   assert.match(planLabels, /Zelle/);
   assert.equal(/stripe/i.test(payPage + payForm + buyNow), false);
-  assert.match(thanks, /Thanks! We(?:'|\&apos;)ll send you a payment request \(PayPal invoice or Zelle\) within 1 business day/);
-  assert.match(thanks, /once payment is received/);
-  assert.equal(/zelle\.com|paypal\.me|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(thanks), false);
+  assert.match(thanks, /PAYMENT_INSTRUCTION/);
+  assert.match(planLabels, /You'll receive a formal PayPal invoice from Premium TechNoir LLC for this request/);
+  assert.match(planLabels, /Please pay only through that invoice \(or Zelle if we confirm it with you\), quoting your reference number/);
+  assert.match(planLabels, /Work starts after payment/);
+  assert.equal(PAYMENT_INSTRUCTION.includes('http'), false);
+  assert.equal(/zelle\.com|paypal\.me|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(thanks + planLabels), false);
   const envExample = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
   assert.equal(envExample.includes('STRIPE_'), false);
   assert.match(envExample, /PAYMENT_INSTRUCTIONS_NOTE=/);
@@ -126,22 +137,85 @@ test('manual purchases persist in D1 as pending payment and list newest first', 
   assert.equal((await d1GetManualPurchase(db, 'PUR-NEW0001'))?.email, 'newer@example.test');
 });
 
-test('admin can mark a pending purchase paid and the timestamp is stored', async () => {
-  const created = await createManualPurchase({
+test('plan requests get a yearly PTN reference and store the package amount', async () => {
+  assert.equal(formatPurchaseReference(2027, 1), 'PTN-2027-0001');
+  const first = await createManualPurchase({
     name: 'Unit Buyer',
     businessName: 'Unit Co',
     email: 'unit-buyer@example.test',
     phone: '305-555-0199',
     plan: 'Invoice and net terms',
+    amountCents: 125000,
     paymentMethod: 'paypal_invoice',
   });
-  assert.equal(created.status, 'pending payment');
+  const second = await createManualPurchase({
+    name: 'Second Buyer',
+    businessName: 'Second Co',
+    email: 'second-buyer@example.test',
+    phone: '305-555-0188',
+    plan: 'Purchase card',
+    amountCents: 480050,
+    paymentMethod: 'zelle',
+  });
+  assert.match(first.id, /^PTN-\d{4}-\d{4}$/);
+  assert.match(second.id, /^PTN-\d{4}-\d{4}$/);
+  assert.notEqual(first.id, second.id);
+  assert.equal(first.plan, 'Invoice and net terms');
+  assert.equal(first.amountCents, 125000);
+  assert.equal(first.status, 'pending payment');
   const listed = await listManualPurchases();
-  assert.equal(listed.some((purchase) => purchase.id === created.id && purchase.status === 'pending payment'), true);
+  assert.equal(listed.some((purchase) => purchase.id === first.id && purchase.amountCents === 125000), true);
+});
+
+test('D1 allocates the next purchase reference for the year', async () => {
+  const db = createSqliteD1();
+  await ensureManualPurchaseSchema(db);
+  const sql = `INSERT INTO purchase_reference_counters (year, next_value) VALUES (?, 1)
+    ON CONFLICT(year) DO UPDATE SET next_value = next_value + 1
+    RETURNING next_value`;
+  const first = await db.prepare(sql).bind(2027).first();
+  const second = await db.prepare(sql).bind(2027).first();
+  assert.equal(first.next_value, 1);
+  assert.equal(second.next_value, 2);
+  assert.equal(formatPurchaseReference(2027, second.next_value), 'PTN-2027-0002');
+});
+
+test('admin marks invoice sent, then paid, and stores the PayPal invoice number and timestamps', async () => {
+  const created = await createManualPurchase({
+    name: 'Invoice Buyer',
+    businessName: 'Invoice Co',
+    email: 'invoice-buyer@example.test',
+    phone: '305-555-0177',
+    plan: 'Invoice and net terms',
+    amountCents: 9900,
+    paymentMethod: 'paypal_invoice',
+  });
+  const tooSoon = await updateManualPurchaseStatus(created.id, 'paid');
+  assert.equal(tooSoon?.status, 'pending payment');
+  const invoiced = await markManualPurchaseInvoiceSent(created.id, 'INV-1001');
+  assert.equal(invoiced?.status, 'invoice sent');
+  assert.equal(invoiced?.paypalInvoiceNumber, 'INV-1001');
+  assert.equal(typeof invoiced?.invoiceSentAt, 'string');
   const paid = await updateManualPurchaseStatus(created.id, 'paid');
   assert.equal(paid?.status, 'paid');
   assert.equal(typeof paid?.paidAt, 'string');
   assert.equal(paid?.updatedAt, paid?.paidAt);
+  assert.equal(paid?.paypalInvoiceNumber, 'INV-1001');
+});
+
+test('admin can cancel a pending purchase and the timestamp is stored', async () => {
+  const created = await createManualPurchase({
+    name: 'Cancel Buyer',
+    businessName: 'Cancel Co',
+    email: 'cancel-buyer@example.test',
+    phone: '305-555-0166',
+    plan: 'Other',
+    amountCents: 2500,
+    paymentMethod: 'zelle',
+  });
+  const cancelled = await updateManualPurchaseStatus(created.id, 'cancelled');
+  assert.equal(cancelled?.status, 'cancelled');
+  assert.equal(typeof cancelled?.cancelledAt, 'string');
 });
 
 test('public storefront pages do not display a personal owner name', () => {

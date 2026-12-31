@@ -3,8 +3,9 @@ import { createRateLimiter } from '@/lib/security/rateLimit';
 import { isSameOriginRequest } from '@/lib/security/sameOrigin';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
 import { DurableStoreUnavailable } from '@/lib/durable/errors';
-import { createManualPurchase } from '@/lib/purchases/store';
-import { isPlanOption, isPreferredPaymentMethod, PAYMENT_METHOD_LABELS } from '@/lib/purchases/plans';
+import { dollarsToCents, formatUsdFromCents } from '@/lib/money';
+import { createManualPurchase, toPublicPurchaseSummary } from '@/lib/purchases/store';
+import { isPlanOption, isPreferredPaymentMethod, PAYMENT_INSTRUCTION, PAYMENT_METHOD_LABELS } from '@/lib/purchases/plans';
 import { sendInboxNotification } from '@/lib/email/inboxNotify';
 
 export const runtime = 'nodejs';
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
     phone?: unknown;
     plan?: unknown;
     paymentMethod?: unknown;
+    amount?: unknown;
   };
   try {
     body = await request.json();
@@ -41,6 +43,7 @@ export async function POST(request: NextRequest) {
   const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) : '';
   const plan = typeof body.plan === 'string' ? body.plan.trim() : '';
   const paymentMethod = typeof body.paymentMethod === 'string' ? body.paymentMethod.trim() : '';
+  const amountCents = dollarsToCents(typeof body.amount === 'number' ? body.amount : typeof body.amount === 'string' ? body.amount : '');
 
   if (!name || !businessName || !phone) {
     return NextResponse.json({ error: 'Name, business name, and phone are required.' }, { status: 400 });
@@ -54,22 +57,27 @@ export async function POST(request: NextRequest) {
   if (!isPreferredPaymentMethod(paymentMethod)) {
     return NextResponse.json({ error: 'Please choose PayPal invoice or Zelle.' }, { status: 400 });
   }
+  if (amountCents === null) {
+    return NextResponse.json({ error: 'Enter the package amount from $0.50 to $1,000,000.00, with at most two decimal places.' }, { status: 400 });
+  }
 
   try {
-    const purchase = await createManualPurchase({ name, businessName, email, phone, plan, paymentMethod });
+    const purchase = await createManualPurchase({ name, businessName, email, phone, plan, amountCents, paymentMethod });
     try {
       const notified = await sendInboxNotification({
         kind: 'plan',
         name: purchase.name,
         origin: new URL(request.url).origin,
         adminPath: '/admin/purchases',
+        note: PAYMENT_INSTRUCTION,
         fields: [
           { label: 'Reference', value: purchase.id },
+          { label: 'Package', value: purchase.plan },
+          { label: 'Amount', value: typeof purchase.amountCents === 'number' ? formatUsdFromCents(purchase.amountCents) : '' },
           { label: 'Name', value: purchase.name },
           { label: 'Business name', value: purchase.businessName },
           { label: 'Email', value: purchase.email },
           { label: 'Phone', value: purchase.phone },
-          { label: 'Plan', value: purchase.plan },
           { label: 'Preferred payment method', value: PAYMENT_METHOD_LABELS[purchase.paymentMethod] },
           { label: 'Status', value: purchase.status },
         ],
@@ -80,7 +88,7 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       console.error('[purchases] notification email failed', error instanceof Error ? error.name : 'unknown');
     }
-    return NextResponse.json({ ok: true, id: purchase.id, status: purchase.status }, { status: 201 });
+    return NextResponse.json({ ok: true, ...toPublicPurchaseSummary(purchase) }, { status: 201 });
   } catch (error) {
     if (error instanceof DurableStoreUnavailable) {
       return NextResponse.json({ error: 'Purchase storage is not configured.' }, { status: 503 });

@@ -53,6 +53,28 @@ test('contact, sign-up, and plan notifications use the requested subjects', () =
   assert.equal(adminInboxUrl('/admin/purchases', 'https://preview.example.test/'), 'https://preview.example.test/admin/purchases');
 });
 
+test('plan notification includes the reference, package, amount, and payment instruction', () => {
+  const instruction =
+    "You'll receive a formal PayPal invoice from Premium TechNoir LLC for this request. Please pay only through that invoice (or Zelle if we confirm it with you), quoting your reference number. Work starts after payment.";
+  const message = buildInboxNotification({
+    kind: 'plan',
+    name: 'Morgan',
+    adminPath: '/admin/purchases',
+    note: instruction,
+    fields: [
+      { label: 'Reference', value: 'PTN-2027-0001' },
+      { label: 'Package', value: 'Invoice and net terms' },
+      { label: 'Amount', value: '$1,250.00' },
+    ],
+  });
+  assert.match(message.text, /Reference: PTN-2027-0001/);
+  assert.match(message.text, /Package: Invoice and net terms/);
+  assert.match(message.text, /Amount: \$1,250.00/);
+  assert.match(message.text, /You'll receive a formal PayPal invoice from Premium TechNoir LLC/);
+  assert.match(message.html, /PTN-2027-0001/);
+  assert.equal(/paypal\.me|zelle\.com|https?:\/\/paypal/i.test(message.text + message.html), false);
+});
+
 test('a failed Cloudflare send does not throw', async () => {
   const result = await sendInboxNotification(
     {

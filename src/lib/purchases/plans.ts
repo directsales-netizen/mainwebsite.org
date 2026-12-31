@@ -16,6 +16,9 @@ export const PAYMENT_METHOD_LABELS: Record<PreferredPaymentMethod, string> = {
   zelle: 'Zelle',
 };
 
+export const PAYMENT_INSTRUCTION =
+  "You'll receive a formal PayPal invoice from Premium TechNoir LLC for this request. Please pay only through that invoice (or Zelle if we confirm it with you), quoting your reference number. Work starts after payment.";
+
 export function isPlanOption(value: string): value is PlanOption {
   return (PLAN_OPTIONS as readonly string[]).includes(value);
 }
@@ -29,4 +32,8 @@ export function paymentInstructionsNote(
   value: string | undefined | null = process.env.PAYMENT_INSTRUCTIONS_NOTE
 ): string {
   return value?.trim() ?? '';
+}
+
+export function formatPurchaseReference(year: number, sequence: number): string {
+  return `PTN-${year}-${String(sequence).padStart(4, '0')}`;
 }

@@ -5,6 +5,7 @@ import { listQuoteRequests } from '@/lib/quote/store';
 import { getAllCustomers } from '@/lib/admin/customers';
 import { listManualPurchases } from '@/lib/purchases/store';
 import { PAYMENT_METHOD_LABELS } from '@/lib/purchases/plans';
+import { formatUsdFromCents } from '@/lib/money';
 import PageHeader from '@/components/admin/PageHeader';
 import StatCard from '@/components/admin/StatCard';
 import { accessibility, cn } from '@/design';
@@ -70,7 +71,7 @@ export default async function AdminInboxPage() {
         items={purchases.slice(0, 8).map((purchase) => ({
           id: purchase.id,
           title: `${purchase.id} · ${purchase.plan} · ${purchase.email}`,
-          detail: `${purchase.status} · ${PAYMENT_METHOD_LABELS[purchase.paymentMethod]} · ${new Date(purchase.createdAt).toLocaleString()}`,
+          detail: `${purchase.status}${typeof purchase.amountCents === 'number' ? ` · ${formatUsdFromCents(purchase.amountCents)}` : ''} · ${PAYMENT_METHOD_LABELS[purchase.paymentMethod]} · ${new Date(purchase.createdAt).toLocaleString()}`,
         }))}
       />
     </div>

@@ -16,6 +16,7 @@ export interface InboxNotifyMessage {
   fields: InboxNotifyField[];
   adminPath: string;
   origin?: string;
+  note?: string;
 }
 
 export interface EmailBinding {
@@ -64,15 +65,18 @@ export function buildInboxNotification(message: InboxNotifyMessage): { subject: 
     .map((field) => `<tr><td><strong>${escapeHtml(field.label)}</strong></td><td>${escapeHtml(field.value!.trim())}</td></tr>`)
     .join('');
   const textRows = rows.map((field) => `${field.label}: ${field.value!.trim()}`).join('\n');
+  const note = message.note?.trim() ?? '';
+  const htmlNote = note ? `\n<p>${escapeHtml(note)}</p>` : '';
+  const textNote = note ? `\n\n${note}` : '';
 
   return {
     to: notifyRecipient(),
     subject,
     html: `<p>${escapeHtml(subject)}</p>
-<table border="1" cellpadding="6" style="border-collapse:collapse">${htmlRows}</table>
+<table border="1" cellpadding="6" style="border-collapse:collapse">${htmlRows}</table>${htmlNote}
 <p><a href="${escapeHtml(link)}">Open this item in the admin inbox</a></p>
 <p>${escapeHtml(link)}</p>`,
-    text: `${subject}\n\n${textRows}\n\nOpen this item in the admin inbox:\n${link}`,
+    text: `${subject}\n\n${textRows}${textNote}\n\nOpen this item in the admin inbox:\n${link}`,
   };
 }
 

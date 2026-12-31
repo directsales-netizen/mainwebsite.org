@@ -13,6 +13,7 @@ export default function RequestPlanForm({ initialPlan }: { initialPlan: PlanOpti
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [plan, setPlan] = useState<PlanOption>(initialPlan);
+  const [amount, setAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'paypal_invoice' | 'zelle'>('paypal_invoice');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +26,7 @@ export default function RequestPlanForm({ initialPlan }: { initialPlan: PlanOpti
       const response = await fetch('/api/purchases/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, businessName, email, phone, plan, paymentMethod }),
+        body: JSON.stringify({ name, businessName, email, phone, plan, amount, paymentMethod }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -33,7 +34,7 @@ export default function RequestPlanForm({ initialPlan }: { initialPlan: PlanOpti
         setPending(false);
         return;
       }
-      router.push('/pay/thanks');
+      router.push(`/pay/thanks?ref=${encodeURIComponent(body.id)}`);
     } catch {
       setError('Unable to reach the server. Please try again.');
       setPending(false);
@@ -76,7 +77,7 @@ export default function RequestPlanForm({ initialPlan }: { initialPlan: PlanOpti
       </div>
       <div>
         <label htmlFor="plan-selected" className="mb-1.5 block text-label-md font-body text-neutral-light-gray">
-          Plan selected
+          Package
         </label>
         <select
           id="plan-selected"
@@ -95,6 +96,20 @@ export default function RequestPlanForm({ initialPlan }: { initialPlan: PlanOpti
             </option>
           ))}
         </select>
+      </div>
+      <div>
+        <label htmlFor="plan-amount" className="mb-1.5 block text-label-md font-body text-neutral-light-gray">
+          Amount from the written quote (USD)
+        </label>
+        <input
+          id="plan-amount"
+          name="amount"
+          inputMode="decimal"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          required
+          className={inputVariants.base}
+        />
       </div>
       <fieldset>
         <legend className="mb-1.5 text-label-md font-body text-neutral-light-gray">Preferred payment method</legend>

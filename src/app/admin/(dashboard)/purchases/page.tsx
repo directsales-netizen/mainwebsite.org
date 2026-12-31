@@ -11,7 +11,7 @@ export default async function AdminPurchasesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Purchases"
-        description="Plan requests, newest first. Mark a request paid after the PayPal invoice or Zelle payment is received, or cancel it."
+        description="Plan requests, newest first. Record the PayPal invoice number, then mark the request paid after payment is received, or cancel it."
       />
       <PurchasesClient initialPurchases={purchases} />
     </div>

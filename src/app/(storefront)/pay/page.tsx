@@ -36,7 +36,7 @@ export default async function RequestPlanPage({
         <p className="text-label-sm font-body font-semibold uppercase text-accent-primary">Purchasing</p>
         <h1 className="mt-3 text-h1 font-heading font-bold text-neutral-white">Request this plan</h1>
         <p className="mt-4 max-w-2xl text-body-lg font-body text-neutral-light-gray">
-          Tell us who you are and which plan you want. We will send a payment request by PayPal invoice or Zelle. Nothing is charged on this page.
+          Tell us who you are, which package you want, and the amount from the written quote. We will send a formal PayPal invoice for that request. Nothing is charged on this page.
         </p>
 
         <GlassCard className="mt-8 p-6 tablet:p-10">

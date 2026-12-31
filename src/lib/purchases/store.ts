@@ -2,9 +2,9 @@ import { globalSingleton } from '@/lib/globalStore';
 import { DurableStoreUnavailable, memoryFallbackAllowed } from '@/lib/durable/errors';
 import type { D1DatabaseLike } from '@/lib/booking/d1Store';
 import { getCheckoutD1 } from '@/lib/checkout/d1CheckoutStore';
-import type { PreferredPaymentMethod } from '@/lib/purchases/plans';
+import { formatPurchaseReference, type PreferredPaymentMethod } from '@/lib/purchases/plans';
 
-export type ManualPurchaseStatus = 'pending payment' | 'paid' | 'cancelled';
+export type ManualPurchaseStatus = 'pending payment' | 'invoice sent' | 'paid' | 'cancelled';
 
 export interface ManualPurchase {
   id: string;
@@ -13,10 +13,13 @@ export interface ManualPurchase {
   email: string;
   phone: string;
   plan: string;
+  amountCents?: number;
   paymentMethod: PreferredPaymentMethod;
   status: ManualPurchaseStatus;
   createdAt: string;
   updatedAt: string;
+  paypalInvoiceNumber?: string;
+  invoiceSentAt?: string;
   paidAt?: string;
   cancelledAt?: string;
 }
@@ -27,10 +30,26 @@ export interface CreateManualPurchaseInput {
   email: string;
   phone: string;
   plan: string;
+  amountCents: number;
   paymentMethod: PreferredPaymentMethod;
 }
 
+export interface PublicPurchaseSummary {
+  id: string;
+  plan: string;
+  amountCents: number;
+  status: ManualPurchaseStatus;
+}
+
 const MEMORY = globalSingleton('manualPurchases', (): ManualPurchase[] => []);
+const MEMORY_COUNTERS = globalSingleton('purchaseReferenceCounters', (): Record<number, number> => ({}));
+
+export const PURCHASE_REFERENCE_SCHEMA_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS purchase_reference_counters (
+    year INTEGER PRIMARY KEY,
+    next_value INTEGER NOT NULL
+  )`,
+];
 
 export const MANUAL_PURCHASE_SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS manual_purchases (
@@ -51,7 +70,7 @@ const initializedDbs = new WeakSet<D1DatabaseLike>();
 
 export async function ensureManualPurchaseSchema(db: D1DatabaseLike): Promise<void> {
   if (initializedDbs.has(db)) return;
-  for (const statement of MANUAL_PURCHASE_SCHEMA_STATEMENTS) {
+  for (const statement of [...MANUAL_PURCHASE_SCHEMA_STATEMENTS, ...PURCHASE_REFERENCE_SCHEMA_STATEMENTS]) {
     await db.prepare(statement).run();
   }
   initializedDbs.add(db);
@@ -84,22 +103,42 @@ export async function d1GetManualPurchase(db: D1DatabaseLike, id: string): Promi
   return row ? (JSON.parse(row.record_json) as ManualPurchase) : null;
 }
 
+async function nextPurchaseReference(db: D1DatabaseLike | null, year: number): Promise<string> {
+  if (db) {
+    await ensureManualPurchaseSchema(db);
+    const row = await db
+      .prepare(
+        `INSERT INTO purchase_reference_counters (year, next_value) VALUES (?, 1)
+         ON CONFLICT(year) DO UPDATE SET next_value = next_value + 1
+         RETURNING next_value`
+      )
+      .bind(year)
+      .first<{ next_value: number }>();
+    if (!row?.next_value) throw new Error('Unable to allocate a purchase reference.');
+    return formatPurchaseReference(year, row.next_value);
+  }
+  const next = (MEMORY_COUNTERS[year] ?? 0) + 1;
+  MEMORY_COUNTERS[year] = next;
+  return formatPurchaseReference(year, next);
+}
+
 export async function createManualPurchase(input: CreateManualPurchaseInput): Promise<ManualPurchase> {
-  const now = new Date().toISOString();
+  const now = new Date();
+  const db = await getCheckoutD1();
   const purchase: ManualPurchase = {
-    id: `PUR-${crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`,
+    id: await nextPurchaseReference(db, now.getUTCFullYear()),
     name: input.name,
     businessName: input.businessName,
     email: input.email.trim().toLowerCase(),
     phone: input.phone,
     plan: input.plan,
+    amountCents: input.amountCents,
     paymentMethod: input.paymentMethod,
     status: 'pending payment',
-    createdAt: now,
-    updatedAt: now,
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
   };
 
-  const db = await getCheckoutD1();
   if (db) {
     await d1SaveManualPurchase(db, purchase);
     return purchase;
@@ -123,13 +162,52 @@ export async function getManualPurchase(id: string): Promise<ManualPurchase | nu
   return MEMORY.find((purchase) => purchase.id === id) ?? null;
 }
 
-export async function updateManualPurchaseStatus(
-  id: string,
-  status: Exclude<ManualPurchaseStatus, 'pending payment'>
-): Promise<ManualPurchase | null> {
+async function persistPurchase(updated: ManualPurchase): Promise<ManualPurchase> {
+  const db = await getCheckoutD1();
+  if (db) {
+    await d1SaveManualPurchase(db, updated);
+    return updated;
+  }
+  if (!memoryFallbackAllowed()) {
+    throw new DurableStoreUnavailable('Purchases');
+  }
+  const index = MEMORY.findIndex((purchase) => purchase.id === updated.id);
+  if (index >= 0) MEMORY[index] = updated;
+  return updated;
+}
+
+export function toPublicPurchaseSummary(purchase: ManualPurchase): PublicPurchaseSummary {
+  return {
+    id: purchase.id,
+    plan: purchase.plan,
+    amountCents: purchase.amountCents ?? 0,
+    status: purchase.status,
+  };
+}
+
+export async function markManualPurchaseInvoiceSent(id: string, paypalInvoiceNumber: string): Promise<ManualPurchase | null> {
   const existing = await getManualPurchase(id);
   if (!existing) return null;
   if (existing.status !== 'pending payment') return existing;
+
+  const now = new Date().toISOString();
+  return persistPurchase({
+    ...existing,
+    status: 'invoice sent',
+    paypalInvoiceNumber,
+    invoiceSentAt: now,
+    updatedAt: now,
+  });
+}
+
+export async function updateManualPurchaseStatus(
+  id: string,
+  status: 'paid' | 'cancelled'
+): Promise<ManualPurchase | null> {
+  const existing = await getManualPurchase(id);
+  if (!existing) return null;
+  if (existing.status === 'paid' || existing.status === 'cancelled') return existing;
+  if (status === 'paid' && existing.status !== 'invoice sent') return existing;
 
   const now = new Date().toISOString();
   const updated: ManualPurchase = {
@@ -140,15 +218,5 @@ export async function updateManualPurchaseStatus(
     cancelledAt: status === 'cancelled' ? now : existing.cancelledAt,
   };
 
-  const db = await getCheckoutD1();
-  if (db) {
-    await d1SaveManualPurchase(db, updated);
-    return updated;
-  }
-  if (!memoryFallbackAllowed()) {
-    throw new DurableStoreUnavailable('Purchases');
-  }
-  const index = MEMORY.findIndex((purchase) => purchase.id === id);
-  if (index >= 0) MEMORY[index] = updated;
-  return updated;
+  return persistPurchase(updated);
 }

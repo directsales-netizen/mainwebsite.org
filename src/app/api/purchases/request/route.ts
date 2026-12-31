@@ -4,7 +4,8 @@ import { isSameOriginRequest } from '@/lib/security/sameOrigin';
 import { getRequestIp } from '@/lib/admin/visitorIntel';
 import { DurableStoreUnavailable } from '@/lib/durable/errors';
 import { createManualPurchase } from '@/lib/purchases/store';
-import { isPlanOption, isPreferredPaymentMethod } from '@/lib/purchases/plans';
+import { isPlanOption, isPreferredPaymentMethod, PAYMENT_METHOD_LABELS } from '@/lib/purchases/plans';
+import { sendInboxNotification } from '@/lib/email/inboxNotify';
 
 export const runtime = 'nodejs';
 
@@ -56,6 +57,29 @@ export async function POST(request: NextRequest) {
 
   try {
     const purchase = await createManualPurchase({ name, businessName, email, phone, plan, paymentMethod });
+    try {
+      const notified = await sendInboxNotification({
+        kind: 'plan',
+        name: purchase.name,
+        origin: new URL(request.url).origin,
+        adminPath: '/admin/purchases',
+        fields: [
+          { label: 'Reference', value: purchase.id },
+          { label: 'Name', value: purchase.name },
+          { label: 'Business name', value: purchase.businessName },
+          { label: 'Email', value: purchase.email },
+          { label: 'Phone', value: purchase.phone },
+          { label: 'Plan', value: purchase.plan },
+          { label: 'Preferred payment method', value: PAYMENT_METHOD_LABELS[purchase.paymentMethod] },
+          { label: 'Status', value: purchase.status },
+        ],
+      });
+      if (!notified.sent) {
+        console.warn(`[purchases] notification email was not sent (${notified.reason}). The request remains stored.`);
+      }
+    } catch (error) {
+      console.error('[purchases] notification email failed', error instanceof Error ? error.name : 'unknown');
+    }
     return NextResponse.json({ ok: true, id: purchase.id, status: purchase.status }, { status: 201 });
   } catch (error) {
     if (error instanceof DurableStoreUnavailable) {

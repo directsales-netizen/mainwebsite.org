@@ -1,5 +1,4 @@
-import { sendEmail } from '@/lib/email/resend';
-import { COMPANY_EMAIL } from '@/lib/procurement/company';
+import { sendInboxNotification } from '@/lib/email/inboxNotify';
 import type { QuoteInput, QuoteLine } from '@/lib/quote/quote';
 import { formatQuoteLines } from '@/lib/quote/quote';
 
@@ -41,18 +40,34 @@ ${notes}`;
 
 /**
  * Notify the procurement inbox after a quote is already stored.
- * Never throws. Missing RESEND_API_KEY is a no-op so local submissions still succeed.
+ * Never throws. A missing Cloudflare EMAIL binding is a no-op so the stored request stays saved.
  */
 export async function notifyQuoteRequest(input: {
   reference: string;
   quote: QuoteInput;
   lines: QuoteLine[];
+  origin?: string;
 }): Promise<void> {
   try {
-    const result = await sendEmail({
-      to: COMPANY_EMAIL,
-      subject: `Quote request ${input.reference} — ${input.quote.name}`,
-      html: buildQuoteNotificationHtml(input),
+    const result = await sendInboxNotification({
+      kind: 'quote',
+      name: input.quote.name,
+      origin: input.origin,
+      adminPath: '/admin/quote-requests',
+      fields: [
+        { label: 'Reference', value: input.reference },
+        { label: 'Name', value: input.quote.name },
+        { label: 'Organization', value: input.quote.organization },
+        { label: 'Email', value: input.quote.email },
+        { label: 'Phone', value: input.quote.phone },
+        { label: 'Order frequency', value: input.quote.orderFrequency },
+        { label: 'Delivery location', value: input.quote.deliveryLocation },
+        { label: 'Needed by', value: input.quote.neededBy },
+        { label: 'Solicitation', value: input.quote.solicitationNumber },
+        { label: 'Items', value: input.lines.length ? formatQuoteLines(input.lines) : 'No catalog line items.' },
+        { label: 'Supply list', value: input.quote.supplyList },
+        { label: 'Notes', value: input.quote.notes },
+      ],
     });
     if (!result.sent) {
       console.warn(`[quote] notification email was not sent (${result.reason}). The request remains stored.`);

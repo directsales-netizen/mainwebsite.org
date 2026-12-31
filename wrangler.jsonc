@@ -35,8 +35,13 @@
     "PAYMENT_INSTRUCTIONS_NOTE": "",
     // Non-secret allowlist for Google admin sign-in. Password login stays
     // available only when ADMIN_PASSWORD_HASH is configured as a Worker secret.
-    "ADMIN_EMAILS": "directsales@premiumtechnoir.org,cludicate.dannie@gmail.com"
+    "ADMIN_EMAILS": "directsales@premiumtechnoir.org,cludicate.dannie@gmail.com",
+    // Owner inbox notifications. Sending uses the EMAIL binding and the
+    // notify.premiumtechnoir.org subdomain so apex Google MX/SPF stay unchanged.
+    "NOTIFY_EMAIL": "directsales@premiumtechnoir.org",
+    "NOTIFY_FROM_EMAIL": "notifications@notify.premiumtechnoir.org"
   },
+  "send_email": [{ "name": "EMAIL" }],
   // Preview deployments (`npx wrangler preview`) do not inherit top-level bindings.
   // BOOKING_DB points at a separate D1 database so preview writes never touch the live store.
   "previews": {
@@ -46,8 +51,11 @@
       "STOREFRONT_SHOW_PRICES": "1",
       "CLOUDFLARE_STATIC_IMAGES": "1",
       "PAYMENT_INSTRUCTIONS_NOTE": "",
-      "ADMIN_EMAILS": "directsales@premiumtechnoir.org,cludicate.dannie@gmail.com"
+      "ADMIN_EMAILS": "directsales@premiumtechnoir.org,cludicate.dannie@gmail.com",
+      "NOTIFY_EMAIL": "directsales@premiumtechnoir.org",
+      "NOTIFY_FROM_EMAIL": "notifications@notify.premiumtechnoir.org"
     },
+    "send_email": [{ "name": "EMAIL" }],
     "d1_databases": [
       {
         "binding": "BOOKING_DB",

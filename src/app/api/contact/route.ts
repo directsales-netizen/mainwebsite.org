@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     throw error;
   }
 
-  await dispatchRequestNotification(visitorRequest);
+  await dispatchRequestNotification(visitorRequest, new URL(request.url).origin);
 
   return NextResponse.json({ ok: true, id: visitorRequest.id });
 }

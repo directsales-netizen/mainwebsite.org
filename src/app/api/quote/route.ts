@@ -86,6 +86,7 @@ export async function POST(request: NextRequest) {
         reference: result.reference,
         quote: parsed.value,
         lines,
+        origin: new URL(request.url).origin,
       });
     }
 

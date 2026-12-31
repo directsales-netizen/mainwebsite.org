@@ -1,36 +1,8 @@
 import type { VisitorRequest, NotificationDelivery, DeliveryStatus } from '@/types/admin';
-import { sendEmail } from '@/lib/email/resend';
+import { sendInboxNotification } from '@/lib/email/inboxNotify';
 import { sendSms } from '@/lib/sms/vonage';
-import { getChatbotSettings } from '@/lib/admin/chatbotSettings';
-import { COMPANY_EMAIL } from '@/lib/procurement/company';
 import { REQUEST_KIND_LABELS } from './requestLabels';
 import { recordDelivery } from './requests';
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
-}
-
-function buildEmailHtml(request: VisitorRequest): string {
-  const rows: [string, string | undefined][] = [
-    ['Type', REQUEST_KIND_LABELS[request.kind]],
-    ['Client name', request.clientName],
-    ['Company', request.companyName],
-    ['Email', request.email],
-    ['Phone', request.phone],
-    ['Source', request.source],
-    ['Priority', request.priority],
-    ['Received', request.createdAt],
-  ];
-  const rowsHtml = rows
-    .filter(([, value]) => Boolean(value))
-    .map(([label, value]) => `<tr><td><strong>${label}</strong></td><td>${escapeHtml(String(value))}</td></tr>`)
-    .join('');
-
-  return `<table border="1" cellpadding="6" style="border-collapse:collapse">${rowsHtml}</table>
-<p><strong>Message:</strong></p>
-<pre>${escapeHtml(request.message)}</pre>
-<p>Reference: ${request.id}</p>`;
-}
 
 function summarizeForSms(request: VisitorRequest): string {
   const who = request.clientName ?? request.email ?? request.phone ?? 'A visitor';
@@ -61,21 +33,30 @@ async function withRetry(send: () => Promise<SendOutcome>): Promise<{ status: De
  * in the admin Requests inbox. Never throws — callers fire this without
  * awaiting if they don't want to block a customer-facing response.
  */
-export async function dispatchRequestNotification(request: VisitorRequest): Promise<void> {
-  const settings = await getChatbotSettings();
+export async function dispatchRequestNotification(request: VisitorRequest, origin?: string): Promise<void> {
   const adminPhone = process.env.ADMIN_PHONE_NUMBER;
   const now = new Date().toISOString();
-  // Contact and other visitor requests notify the procurement inbox.
-  const notifyTo = COMPANY_EMAIL || settings.escalationEmail;
 
   const [emailResult, smsResult] = await Promise.allSettled([
-    withRetry(() =>
-      sendEmail({
-        to: notifyTo,
-        subject: `New ${REQUEST_KIND_LABELS[request.kind]} — ${request.id}`,
-        html: buildEmailHtml(request),
-      })
-    ),
+    withRetry(async () => {
+      const result = await sendInboxNotification({
+        kind: 'contact',
+        name: request.clientName ?? request.email ?? request.id,
+        origin,
+        adminPath: '/admin/requests',
+        fields: [
+          { label: 'Reference', value: request.id },
+          { label: 'Type', value: REQUEST_KIND_LABELS[request.kind] },
+          { label: 'Client name', value: request.clientName },
+          { label: 'Company', value: request.companyName },
+          { label: 'Email', value: request.email },
+          { label: 'Phone', value: request.phone },
+          { label: 'Source', value: request.source },
+          { label: 'Message', value: request.message },
+        ],
+      });
+      return result.sent ? { sent: true } : { sent: false, reason: result.reason };
+    }),
     adminPhone ? withRetry(() => sendSms(adminPhone, summarizeForSms(request))) : Promise.resolve({ status: 'not_configured' as const, attempts: 0 }),
   ]);
 

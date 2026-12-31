@@ -9,6 +9,7 @@ import {
   isPlanOption,
   isPreferredPaymentMethod,
   paymentInstructionsNote,
+  planPriceUsd,
 } from '../src/lib/purchases/plans.ts';
 import { expectedAmountMinor } from '../src/lib/checkout/paidAmount.ts';
 import {
@@ -65,7 +66,12 @@ test('quote cents reject client-looking amounts that are not a clean currency va
 
 test('plan request accepts only known plans and PayPal invoice or Zelle', () => {
   assert.equal(isPlanOption('Purchase card'), true);
+  assert.equal(isPlanOption('Intro'), true);
+  assert.equal(isPlanOption('Full Bundle'), true);
   assert.equal(isPlanOption('Stripe checkout'), false);
+  assert.equal(planPriceUsd('Intro'), 199);
+  assert.equal(planPriceUsd('Starter Bundle'), 498);
+  assert.equal(planPriceUsd('Purchase card'), null);
   assert.equal(isPreferredPaymentMethod('paypal_invoice'), true);
   assert.equal(isPreferredPaymentMethod('zelle'), true);
   assert.equal(isPreferredPaymentMethod('card'), false);
@@ -115,6 +121,7 @@ test('manual purchases persist in D1 as pending payment and list newest first', 
     email: 'older@example.test',
     phone: '305-555-0101',
     plan: 'Other',
+    amountCents: 2500,
     paymentMethod: 'zelle',
     status: 'pending payment',
     createdAt: '2026-12-01T00:00:00.000Z',
@@ -224,6 +231,7 @@ test('public storefront pages do not display a personal owner name', () => {
     '../src/app/(storefront)/contact/page.tsx',
     '../src/app/(storefront)/pay/page.tsx',
     '../src/app/(storefront)/pay/thanks/page.tsx',
+    '../src/lib/aiWebsites/content.ts',
     '../src/components/Footer.tsx',
     '../src/app/layout.tsx',
     '../src/lib/procurement/company.ts',

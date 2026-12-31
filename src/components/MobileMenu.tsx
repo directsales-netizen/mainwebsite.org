@@ -18,6 +18,7 @@ const MOBILE_NAV_ICON_MAP: Record<string, typeof Home> = {
   Capabilities: ClipboardList,
   Catalog: LayoutGrid,
   'How to Buy': FileText,
+  'AI Setup & Websites': FileText,
   About: Home,
   Contact: Wrench,
 };

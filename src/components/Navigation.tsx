@@ -18,6 +18,7 @@ const NAV_ICON_MAP: Record<string, typeof Home> = {
   Capabilities: ClipboardList,
   Catalog: LayoutGrid,
   'How to Buy': FileText,
+  'AI Setup & Websites': FileText,
   About: Home,
   Contact: Wrench,
 };
@@ -94,7 +95,10 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
 
         <ul className="hidden items-center gap-1 rounded-md border border-neutral-titanium/10 bg-bg-secondary/60 p-1 tablet:flex">
           {NAV_LINKS.map((link) => {
-            const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+            const isActive =
+              pathname === link.href ||
+              pathname.startsWith(`${link.href}/`) ||
+              (link.href === '/services/ai-websites' && pathname.startsWith('/es/services/ai-websites'));
             const Icon = getNavIcon(link);
             return (
               <li key={link.href}>

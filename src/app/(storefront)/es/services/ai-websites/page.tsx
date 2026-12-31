@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import AiWebsitesPage from '@/components/ai-websites/AiWebsitesPage';
 import { AI_WEBSITES_ES } from '@/lib/aiWebsites/content';
+import { publicMembershipConfig } from '@/lib/memberships/plans';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: AI_WEBSITES_ES.metadataTitle,
@@ -22,5 +25,5 @@ export const metadata: Metadata = {
 };
 
 export default function AiWebsitesSpanishPage() {
-  return <AiWebsitesPage copy={AI_WEBSITES_ES} />;
+  return <AiWebsitesPage copy={AI_WEBSITES_ES} membership={publicMembershipConfig()} />;
 }

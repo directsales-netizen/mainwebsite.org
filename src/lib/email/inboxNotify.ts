@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/site';
 export const DEFAULT_NOTIFY_EMAIL = 'directsales@premiumtechnoir.org';
 export const DEFAULT_NOTIFY_FROM_EMAIL = 'notifications@notify.premiumtechnoir.org';
 
-export type InboxNotifyKind = 'quote' | 'contact' | 'signup' | 'plan';
+export type InboxNotifyKind = 'quote' | 'contact' | 'signup' | 'plan' | 'membership';
 
 export interface InboxNotifyField {
   label: string;
@@ -34,6 +34,7 @@ const SUBJECT_PREFIX: Record<InboxNotifyKind, string> = {
   contact: 'New contact message',
   signup: 'New customer sign-up',
   plan: 'New plan request',
+  membership: 'New monthly membership',
 };
 
 export function notifyRecipient(value: string | undefined | null = process.env.NOTIFY_EMAIL): string {

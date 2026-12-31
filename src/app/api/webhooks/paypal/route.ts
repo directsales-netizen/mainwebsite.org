@@ -7,6 +7,7 @@ import { recordRefund, findOrderByProviderReference } from '@/lib/chat/orders';
 import { recordDispute } from '@/lib/fraud/disputes';
 import { logActivity } from '@/lib/admin/activityLog';
 import { paidAmountMatches, paypalValueToMinor } from '@/lib/checkout/paidAmount';
+import { updateMembershipStatus } from '@/lib/memberships/store';
 
 export const runtime = 'nodejs';
 
@@ -18,6 +19,7 @@ interface PayPalWebhookEvent {
     status?: string;
     amount?: { currency_code?: string; value?: string };
     supplementary_data?: { related_ids?: { order_id?: string } };
+    billing_agreement_id?: string;
     links?: { rel: string; href: string }[];
     // CUSTOMER.DISPUTE.* events
     dispute_id?: string;
@@ -123,6 +125,21 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       console.error('[paypal webhook] Failed to reconcile a REFUNDED event:', error);
     }
+  }
+
+  const subscriptionId = event.resource?.id;
+  if (subscriptionId && event.event_type === 'BILLING.SUBSCRIPTION.ACTIVATED') {
+    await updateMembershipStatus(subscriptionId, 'active');
+  }
+  if (subscriptionId && (event.event_type === 'BILLING.SUBSCRIPTION.CANCELLED' || event.event_type === 'BILLING.SUBSCRIPTION.EXPIRED')) {
+    await updateMembershipStatus(subscriptionId, 'cancelled');
+  }
+  if (subscriptionId && event.event_type === 'BILLING.SUBSCRIPTION.PAYMENT.FAILED') {
+    await updateMembershipStatus(subscriptionId, 'payment_failed');
+  }
+  const billingAgreementId = event.resource?.billing_agreement_id;
+  if (billingAgreementId && event.event_type === 'PAYMENT.SALE.COMPLETED') {
+    await updateMembershipStatus(billingAgreementId, 'active');
   }
 
   if (event.event_type === 'CUSTOMER.DISPUTE.CREATED' || event.event_type === 'CUSTOMER.DISPUTE.RESOLVED') {

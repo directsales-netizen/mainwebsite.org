@@ -69,9 +69,13 @@ test('AI website routes, nav, and footer links exist', () => {
 
 test('package request pages reuse the manual plan form with no card fields', () => {
   const page = readFileSync(new URL('../src/components/ai-websites/AiWebsitesPage.tsx', import.meta.url), 'utf8');
+  const membership = readFileSync(new URL('../src/components/ai-websites/MembershipPlans.tsx', import.meta.url), 'utf8');
   const form = readFileSync(new URL('../src/app/(storefront)/pay/RequestPlanForm.tsx', import.meta.url), 'utf8');
-  assert.match(page, /planRequestHref/);
-  assert.match(page, /copy\.requestCta/);
+  assert.match(page, /MembershipPlans/);
+  assert.match(membership, /planRequestHref/);
+  assert.match(membership, /copy\.requestCta/);
+  assert.match(membership, /Pay once/);
+  assert.match(membership, /Monthly membership/);
   assert.equal(/stripe|card number|cvc|credit card/i.test(page + form), false);
   assert.match(form, /amount: amountLocked \? String\(selectedPrice\) : amount/);
   assert.match(form, /id="plan-amount"/);

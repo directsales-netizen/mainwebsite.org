@@ -3,9 +3,8 @@ import { Inbox, Receipt, ShoppingBag, Users } from 'lucide-react';
 import { getAllVisitorRequests } from '@/lib/admin/requests';
 import { listQuoteRequests } from '@/lib/quote/store';
 import { getAllCustomers } from '@/lib/admin/customers';
-import { getAllOrders } from '@/lib/chat/orders';
-import { listApprovedQuotes } from '@/lib/checkout/approvedQuotes';
-import { syncStripeCheckoutPurchases } from '@/lib/stripe/syncPurchases';
+import { listManualPurchases } from '@/lib/purchases/store';
+import { PAYMENT_METHOD_LABELS } from '@/lib/purchases/plans';
 import PageHeader from '@/components/admin/PageHeader';
 import StatCard from '@/components/admin/StatCard';
 import { accessibility, cn } from '@/design';
@@ -13,34 +12,12 @@ import { accessibility, cn } from '@/design';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminInboxPage() {
-  await syncStripeCheckoutPurchases().catch((error) => {
-    console.warn('[admin] Stripe purchase sync skipped:', error instanceof Error ? error.message : 'unknown error');
-  });
-
-  const [visitorRequests, quoteRequests, customers, orders, approvedQuotes] = await Promise.all([
+  const [visitorRequests, quoteRequests, customers, purchases] = await Promise.all([
     getAllVisitorRequests(),
     listQuoteRequests(100),
     getAllCustomers(),
-    getAllOrders(),
-    listApprovedQuotes(),
+    listManualPurchases(),
   ]);
-
-  const purchases = [
-    ...orders.map((order) => ({
-      id: order.id,
-      when: order.placedDate,
-      label: `${order.id} · ${order.email}`,
-      href: `/admin/orders/${order.id}`,
-    })),
-    ...approvedQuotes
-      .filter((quote) => quote.status === 'paid')
-      .map((quote) => ({
-        id: quote.reference,
-        when: quote.paidAt ?? quote.createdAt,
-        label: `${quote.reference} · ${quote.email} · paid quote`,
-        href: '/admin/quotes',
-      })),
-  ].sort((a, b) => b.when.localeCompare(a.when));
 
   return (
     <div className="flex flex-col gap-6">
@@ -92,8 +69,8 @@ export default async function AdminInboxPage() {
         empty="No purchases recorded yet."
         items={purchases.slice(0, 8).map((purchase) => ({
           id: purchase.id,
-          title: purchase.label,
-          detail: purchase.when,
+          title: `${purchase.id} · ${purchase.plan} · ${purchase.email}`,
+          detail: `${purchase.status} · ${PAYMENT_METHOD_LABELS[purchase.paymentMethod]} · ${new Date(purchase.createdAt).toLocaleString()}`,
         }))}
       />
     </div>

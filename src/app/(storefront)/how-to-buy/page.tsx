@@ -45,10 +45,10 @@ export default function HowToBuyPage() {
         <GlassCard className="mt-6 p-6 tablet:p-8">
           <h2 className="text-h4 font-heading font-bold text-neutral-white">2. Purchase cards</h2>
           <p className="mt-4 text-body-md font-body text-neutral-light-gray">
-            After a quote is approved, card payment can use the existing Stripe payment page. The buyer enters the approved quote reference; the amount is the quote on file. Purchase-card orders are accepted up to <strong className="text-neutral-white">$15,000</strong>.
+            After a quote is approved, request the plan and we will send a PayPal invoice or Zelle payment request. Purchase-card orders are accepted up to <strong className="text-neutral-white">$15,000</strong>. Nothing is charged on the request page.
           </p>
           <Link href="/pay" className={cn(buttonVariants.secondary, 'mt-6 inline-flex px-5 py-3 text-body-sm')}>
-            Pay an approved quote
+            Request this plan
           </Link>
         </GlassCard>
 

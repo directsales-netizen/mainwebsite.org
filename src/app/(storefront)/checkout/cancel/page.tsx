@@ -19,7 +19,7 @@ export default function CheckoutCancelPage() {
           Return to Checkout
         </Link>
         <Link href="/pay" className={cn(buttonVariants.secondary, spacing.buttonPadding, 'text-body-sm')}>
-          Pay an approved quote
+          Request this plan
         </Link>
         <Link href="/shop" className={cn(buttonVariants.ghost, spacing.buttonPadding, 'text-body-sm')}>
           Continue Shopping

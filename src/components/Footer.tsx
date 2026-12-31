@@ -11,7 +11,7 @@ const FOOTER_COLUMNS = [
       { label: 'Catalog', href: '/catalog' },
       { label: 'How to Buy', href: '/how-to-buy' },
       { label: 'Request a Quote', href: '/quote' },
-      { label: 'Pay a Quote', href: '/pay' },
+      { label: 'Request a Plan', href: '/pay' },
       { label: 'Contact', href: '/contact' },
     ],
   },
@@ -20,7 +20,7 @@ const FOOTER_COLUMNS = [
     links: [
       { label: 'How to Buy', href: '/how-to-buy' },
       { label: 'Request a Quote', href: '/quote' },
-      { label: 'Pay a Quote', href: '/pay' },
+      { label: 'Request a Plan', href: '/pay' },
       { label: 'Delivery', href: '/support/shipping' },
     ],
   },

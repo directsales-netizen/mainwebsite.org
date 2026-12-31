@@ -1,5 +1,4 @@
 import { findOrderByProviderReference } from '@/lib/chat/orders';
-import { requireStripeConfigured } from '@/lib/stripe/client';
 import { paymentViewFromSignals, type PaymentView } from '@/lib/checkout/paymentOutcome';
 
 export interface SuccessSearchParams {
@@ -16,48 +15,16 @@ export async function resolvePaymentView(params: SuccessSearchParams): Promise<P
   const redirectStatus = params.redirect_status;
   const status = params.status;
 
-  if (params.payment_intent) {
-    const { stripe } = requireStripeConfigured();
-    if (!stripe) {
-      return paymentViewFromSignals({ redirectStatus, status, hadPaymentReference: true });
-    }
-    try {
-      const paymentIntent = await stripe.paymentIntents.retrieve(params.payment_intent);
-      const order = await findOrderByProviderReference(paymentIntent.id);
-      return paymentViewFromSignals({
-        providerStatus: paymentIntent.status,
-        orderRecorded: Boolean(order),
-        hadPaymentReference: true,
-        redirectStatus,
-        status,
-      });
-    } catch (error) {
-      console.error('[checkout/success] PaymentIntent lookup failed:', error);
-      return paymentViewFromSignals({ redirectStatus, status, hadPaymentReference: true });
-    }
-  }
-
-  if (params.session_id) {
-    const { stripe } = requireStripeConfigured();
-    if (!stripe) {
-      return paymentViewFromSignals({ status, hadPaymentReference: true });
-    }
-    try {
-      const session = await stripe.checkout.sessions.retrieve(params.session_id);
-      const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
-      const order = paymentIntentId
-        ? await findOrderByProviderReference(paymentIntentId)
-        : await findOrderByProviderReference(session.id);
-      const providerStatus = session.payment_status === 'paid' ? 'succeeded' : session.payment_status === 'unpaid' ? 'failed' : session.status;
-      return paymentViewFromSignals({
-        providerStatus,
-        orderRecorded: Boolean(order),
-        hadPaymentReference: true,
-      });
-    } catch (error) {
-      console.error('[checkout/success] Checkout Session lookup failed:', error);
-      return paymentViewFromSignals({ status, hadPaymentReference: true });
-    }
+  if (params.payment_intent || params.session_id) {
+    const reference = params.payment_intent ?? params.session_id ?? '';
+    const order = reference ? await findOrderByProviderReference(reference) : null;
+    return paymentViewFromSignals({
+      providerStatus: order ? 'succeeded' : undefined,
+      orderRecorded: Boolean(order),
+      hadPaymentReference: true,
+      redirectStatus,
+      status,
+    });
   }
 
   if (params.ref) {

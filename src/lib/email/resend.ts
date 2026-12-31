@@ -134,8 +134,8 @@ export async function sendInquiryApprovedEmail(email: string, inquiryId: string,
     to: email,
     subject: `Your Premium TechNoir purchase request ${inquiryId} has been approved`,
     html: `<p>Good news — your purchase request <strong>${inquiryId}</strong> has been reviewed and approved.</p>
-<p><a href="${checkoutUrl}">Complete your payment here</a> to finish your order.</p>
-<p>This link takes you to a secure Stripe payment page — we never see or store your card details.</p>`,
+<p><a href="${checkoutUrl}">Request this plan</a> and we will send a PayPal invoice or Zelle payment request.</p>
+<p>Your plan starts once payment is received.</p>`,
   });
 }
 

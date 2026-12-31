@@ -47,13 +47,13 @@ export default async function AccountPurchaseInquiriesPage() {
             <p className="mt-1 text-caption font-body text-error">{inquiry.rejectionReason}</p>
           )}
 
-          {inquiry.status === 'approved' && inquiry.stripeCheckoutUrl && (
-            <a
-              href={inquiry.stripeCheckoutUrl}
+          {inquiry.status === 'approved' && (
+            <Link
+              href="/pay"
               className={cn(buttonVariants.primary, spacing.buttonPadding, 'mt-2 self-start text-body-sm')}
             >
-              Complete Payment
-            </a>
+              Request this plan
+            </Link>
           )}
 
           {inquiry.status === 'converted' && (

@@ -10,13 +10,11 @@ import OrderSummaryPanel from './OrderSummaryPanel';
 import CheckoutFooterTrustBar from './CheckoutFooterTrustBar';
 import ShippingSection from './sections/ShippingSection';
 import BillingSection from './sections/BillingSection';
-import PaymentSection, { type BillingDetails } from './sections/PaymentSection';
 import PayPalSection from './sections/PayPalSection';
 import PaysafeSection from './sections/PaysafeSection';
 import ReviewSubmitSection from './sections/ReviewSubmitSection';
 import OrderNotesSection from './sections/OrderNotesSection';
 import { emptyAddress, formatAddress, isAddressComplete, type CheckoutAddress } from './checkoutTypes';
-import { postStripeJson } from '@/lib/stripe/hostedUrl';
 
 interface Props {
   isAuthenticated: boolean;
@@ -26,8 +24,6 @@ interface Props {
   ordersPaused: boolean;
   inquiryOnlyMode: boolean;
   stripeEnabled: boolean;
-  /** Hosted Stripe Checkout can start (secret key usable); does not need the publishable key. */
-  hostedStripeEnabled?: boolean;
   paysafeEnabled: boolean;
   paypalEnabled: boolean;
   supportEmail: string;
@@ -51,7 +47,6 @@ export default function CheckoutClient({
   ordersPaused,
   inquiryOnlyMode,
   stripeEnabled,
-  hostedStripeEnabled = stripeEnabled,
   paysafeEnabled,
   paypalEnabled,
   supportEmail,
@@ -72,14 +67,6 @@ export default function CheckoutClient({
   const [billingAddress, setBillingAddress] = useState<CheckoutAddress>(emptyAddress);
   const [notes, setNotes] = useState('');
 
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [isLoadingIntent, setIsLoadingIntent] = useState(false);
-  const [intentError, setIntentError] = useState<string | null>(null);
-
-  const [hostedLoading, setHostedLoading] = useState(false);
-  const [hostedMessage, setHostedMessage] = useState<string | null>(null);
-  const [hostedIsError, setHostedIsError] = useState(false);
-
   const [isSubmittingInquiry, setIsSubmittingInquiry] = useState(false);
   const [inquiryError, setInquiryError] = useState<string | null>(null);
   const [submittedInquiryId, setSubmittedInquiryId] = useState<string | null>(null);
@@ -88,7 +75,7 @@ export default function CheckoutClient({
     return (
       <EmptyState
         title="Purchase request submitted"
-        description={`Reference ${submittedInquiryId}. Our team will review your request and email you a secure payment link once it's approved.`}
+        description={`Reference ${submittedInquiryId}. Our team will review your request and send a payment request once it's approved.`}
         action={<Link href="/account/purchase-inquiries" className={cn(buttonVariants.primary, spacing.buttonPadding, 'text-body-sm')}>View My Requests</Link>}
       />
     );
@@ -136,53 +123,6 @@ export default function CheckoutClient({
   async function handleContinueToPayment() {
     setBillingDone(true);
     setActiveStep('payment');
-
-    if (inquiryOnlyMode || !stripeEnabled || clientSecret) return;
-
-    setIsLoadingIntent(true);
-    setIntentError(null);
-    try {
-      const response = await fetch('/api/checkout/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
-          email,
-          name: isAuthenticated ? undefined : name,
-          shippingAddress: toApiAddress(address),
-          notes,
-          phone,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as { clientSecret?: string; error?: string } | null;
-      if (!response.ok || !data?.clientSecret) {
-        setIntentError(data?.error ?? 'Something went wrong starting checkout.');
-        return;
-      }
-      setClientSecret(data.clientSecret);
-    } finally {
-      setIsLoadingIntent(false);
-    }
-  }
-
-  async function handleHostedCheckout() {
-    setHostedLoading(true);
-    setHostedMessage(null);
-    const result = await postStripeJson('/api/stripe/checkout', {
-      items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
-      email: isAuthenticated ? undefined : email,
-      name: isAuthenticated ? undefined : name,
-      shippingAddress: toApiAddress(address),
-      notes,
-      phone,
-    });
-    if (result.ok && result.url) {
-      window.location.assign(result.url);
-      return;
-    }
-    setHostedIsError(!result.ok);
-    setHostedMessage(result.message);
-    setHostedLoading(false);
   }
 
   async function handleSubmitInquiry() {
@@ -210,19 +150,6 @@ export default function CheckoutClient({
     setSubmittedInquiryId(data.inquiry.id);
     setIsSubmittingInquiry(false);
   }
-
-  const billingDetails: BillingDetails = {
-    name: name || email,
-    email,
-    address: {
-      line1: (billingSameAsShipping ? address : billingAddress).line1,
-      line2: (billingSameAsShipping ? address : billingAddress).line2 || undefined,
-      city: (billingSameAsShipping ? address : billingAddress).city,
-      state: (billingSameAsShipping ? address : billingAddress).state,
-      postal_code: (billingSameAsShipping ? address : billingAddress).zip,
-      country: 'US',
-    },
-  };
 
   return (
     <div className="grid grid-cols-1 gap-8 desktop:grid-cols-[1.6fr_1fr] desktop:items-start">
@@ -283,7 +210,7 @@ export default function CheckoutClient({
             address={billingAddress}
             onChange={setBillingAddress}
             canContinue={billingSameAsShipping || isAddressComplete(billingAddress)}
-            isSubmitting={isLoadingIntent}
+            isSubmitting={false}
             onContinue={handleContinueToPayment}
           />
         </AccordionSection>
@@ -301,7 +228,7 @@ export default function CheckoutClient({
               {inquiryError && <p role="alert" className="mb-4 text-body-sm font-body text-error">{inquiryError}</p>}
               <ReviewSubmitSection onSubmit={handleSubmitInquiry} isSubmitting={isSubmittingInquiry} />
               <p className="mt-4 text-body-sm font-body text-neutral-silver">
-                Paying a custom or organization invoice instead? <Link href="/pay" className="text-accent-primary hover:underline">Pay an approved quote</Link>.
+                Ready to request a plan? <Link href="/pay" className="text-accent-primary hover:underline">Request this plan</Link>.
               </p>
             </>
           ) : (
@@ -315,36 +242,6 @@ export default function CheckoutClient({
                   phone={phone}
                   guestEmail={isAuthenticated ? undefined : guestEmail}
                   guestName={isAuthenticated ? undefined : guestName}
-                  totalLabel={currency(subtotal)}
-                />
-              )}
-              {hostedStripeEnabled && (
-                <div className="rounded-md border border-neutral-titanium/20 p-4">
-                  <p className="text-body-sm font-body text-neutral-light-gray">
-                    Pay the catalog total on a Stripe-hosted page by card, Link, Cash App Pay, or any other method enabled for this store. The amount is calculated here from the shop listing, not from anything typed into the browser.
-                  </p>
-                  {hostedMessage && (
-                    <p role={hostedIsError ? 'alert' : 'status'} className={cn('mt-3 text-body-sm font-body', hostedIsError ? 'text-error' : 'text-neutral-light-gray')}>
-                      {hostedMessage}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleHostedCheckout}
-                    disabled={hostedLoading}
-                    aria-busy={hostedLoading}
-                    className={cn(buttonVariants.primary, spacing.buttonPadding, 'mt-4 text-body-sm')}
-                  >
-                    {hostedLoading ? 'Starting Stripe Checkout…' : 'Continue to Stripe Checkout'}
-                  </button>
-                </div>
-              )}
-              {stripeEnabled && (
-                <PaymentSection
-                  clientSecret={clientSecret}
-                  isLoading={isLoadingIntent}
-                  error={intentError}
-                  billingDetails={billingDetails}
                   totalLabel={currency(subtotal)}
                 />
               )}

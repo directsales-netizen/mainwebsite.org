@@ -18,6 +18,7 @@ const NAV_ICON_MAP: Record<string, typeof Home> = {
   Capabilities: ClipboardList,
   Catalog: LayoutGrid,
   'How to Buy': FileText,
+  'AI Setup & Websites': FileText,
   About: Home,
   Contact: Wrench,
 };
@@ -92,9 +93,12 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
           <AnimatedLogo size={40} />
         </Link>
 
-        <ul className="hidden items-center gap-1 rounded-md border border-neutral-titanium/10 bg-bg-secondary/60 p-1 tablet:flex">
+        <ul className="hidden items-center gap-1 rounded-md border border-neutral-titanium/10 bg-bg-secondary/60 p-1 desktop:flex">
           {NAV_LINKS.map((link) => {
-            const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+            const isActive =
+              pathname === link.href ||
+              pathname.startsWith(`${link.href}/`) ||
+              (link.href === '/services/ai-websites' && pathname.startsWith('/es/services/ai-websites'));
             const Icon = getNavIcon(link);
             return (
               <li key={link.href}>
@@ -102,12 +106,12 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
                   href={link.href}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'relative inline-flex h-10 items-center gap-2 rounded-md px-3 text-body-sm font-body font-medium transition-colors duration-300 hover:bg-bg-primary hover:text-accent-primary desktop:px-4',
+                    'relative inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-body-sm font-body font-medium transition-colors duration-300 hover:bg-bg-primary hover:text-accent-primary desktop:px-3',
                     isActive ? 'bg-accent-primary text-bg-primary' : 'text-neutral-light-gray',
                     accessibility.focusRing,
                   )}
                 >
-                  <Icon size={16} aria-hidden="true" />
+                  <Icon size={16} aria-hidden="true" className="hidden wide:block" />
                   {link.label}
                   {isActive && !reducedMotion && (
                     <motion.span
@@ -127,13 +131,13 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
             href="/quote"
             className={cn(
               buttonQuote,
-              'hidden h-10 items-center rounded-md px-3 text-body-sm font-body font-semibold tablet:inline-flex',
+              'hidden h-10 items-center rounded-md px-3 text-body-sm font-body font-semibold desktop:inline-flex',
               accessibility.focusRing
             )}
           >
             Request a Quote
           </Link>
-          <div className="relative hidden tablet:block" ref={accountRef}>
+          <div className="relative hidden desktop:block" ref={accountRef}>
             <button
               type="button"
               aria-label="Account"
@@ -199,7 +203,7 @@ export default function Navigation({ isAuthenticated = false }: { isAuthenticate
             aria-label="Open menu"
             aria-expanded={isMenuOpen}
             onClick={() => setIsMenuOpen(true)}
-            className={cn('flex h-10 w-10 items-center justify-center rounded-md text-neutral-light-gray transition-colors duration-300 hover:bg-bg-secondary hover:text-accent-primary tablet:hidden', accessibility.focusRing)}
+            className={cn('flex h-10 w-10 items-center justify-center rounded-md text-neutral-light-gray transition-colors duration-300 hover:bg-bg-secondary hover:text-accent-primary desktop:hidden', accessibility.focusRing)}
           >
             <Menu size={20} aria-hidden="true" />
           </button>

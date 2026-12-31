@@ -18,6 +18,7 @@ const MOBILE_NAV_ICON_MAP: Record<string, typeof Home> = {
   Capabilities: ClipboardList,
   Catalog: LayoutGrid,
   'How to Buy': FileText,
+  'AI Setup & Websites': FileText,
   About: Home,
   Contact: Wrench,
 };
@@ -51,7 +52,7 @@ export default function MobileMenu({ links, activeHref, isOpen, onClose }: Mobil
   }
 
   return (
-    <div ref={dialogRef} className="fixed inset-0 z-modal tablet:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+    <div ref={dialogRef} className="fixed inset-0 z-modal desktop:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
       <button
         type="button"
         aria-label="Close menu"

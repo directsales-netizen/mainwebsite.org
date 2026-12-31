@@ -31,6 +31,8 @@ const FOOTER_COLUMNS = [
       { label: 'Help Center', href: '/support' },
       { label: 'FAQ', href: '/faq' },
       { label: 'Book a Consultation', href: '/book' },
+      { label: 'AI Setup & Websites', href: '/services/ai-websites' },
+      { label: 'IA y Sitios Web', href: '/es/services/ai-websites' },
       { label: 'Sustainability', href: '/sustainability' },
       { label: 'Blog', href: '/blog' },
     ],

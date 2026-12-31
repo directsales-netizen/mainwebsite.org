@@ -5,7 +5,13 @@ import { getRequestIp } from '@/lib/admin/visitorIntel';
 import { DurableStoreUnavailable } from '@/lib/durable/errors';
 import { dollarsToCents, formatUsdFromCents } from '@/lib/money';
 import { createManualPurchase, toPublicPurchaseSummary } from '@/lib/purchases/store';
-import { isPlanOption, isPreferredPaymentMethod, PAYMENT_INSTRUCTION, PAYMENT_METHOD_LABELS } from '@/lib/purchases/plans';
+import {
+  isPlanOption,
+  isPreferredPaymentMethod,
+  PAYMENT_INSTRUCTION,
+  PAYMENT_METHOD_LABELS,
+  planPriceUsd,
+} from '@/lib/purchases/plans';
 import { sendInboxNotification } from '@/lib/email/inboxNotify';
 
 export const runtime = 'nodejs';
@@ -43,7 +49,11 @@ export async function POST(request: NextRequest) {
   const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) : '';
   const plan = typeof body.plan === 'string' ? body.plan.trim() : '';
   const paymentMethod = typeof body.paymentMethod === 'string' ? body.paymentMethod.trim() : '';
-  const amountCents = dollarsToCents(typeof body.amount === 'number' ? body.amount : typeof body.amount === 'string' ? body.amount : '');
+  const catalogPriceUsd = isPlanOption(plan) ? planPriceUsd(plan) : null;
+  const submittedAmountCents = dollarsToCents(
+    typeof body.amount === 'number' ? body.amount : typeof body.amount === 'string' ? body.amount : ''
+  );
+  const amountCents = catalogPriceUsd !== null ? catalogPriceUsd * 100 : submittedAmountCents;
 
   if (!name || !businessName || !phone) {
     return NextResponse.json({ error: 'Name, business name, and phone are required.' }, { status: 400 });
@@ -56,6 +66,9 @@ export async function POST(request: NextRequest) {
   }
   if (!isPreferredPaymentMethod(paymentMethod)) {
     return NextResponse.json({ error: 'Please choose PayPal invoice or Zelle.' }, { status: 400 });
+  }
+  if (catalogPriceUsd !== null && submittedAmountCents !== null && submittedAmountCents !== catalogPriceUsd * 100) {
+    return NextResponse.json({ error: 'The package price does not match the catalog.' }, { status: 400 });
   }
   if (amountCents === null) {
     return NextResponse.json({ error: 'Enter the package amount from $0.50 to $1,000,000.00, with at most two decimal places.' }, { status: 400 });

@@ -81,7 +81,7 @@ export const AI_WEBSITES_EN: AiWebsitesCopy = {
   bundlesIntro: 'Website + AI assistant. The bundle price equals the two package prices added together.',
   orderHeading: 'How to order',
   orderSteps: [
-    'Request a package here, call 786-984-2420, or email directsales@premiumtechnoir.org.',
+    'Request a package here, call 954-356-7968, or email directsales@premiumtechnoir.org.',
     'We confirm the scope and check that your existing tools are compatible before sending payment details.',
     'Pay the full amount by PayPal invoice from Premium TechNoir LLC (or Zelle), then send your business information.',
   ],
@@ -233,7 +233,7 @@ export const AI_WEBSITES_ES: AiWebsitesCopy = {
   bundlesIntro: 'Sitio web + asistente de IA. El precio del paquete combinado es la suma de los dos paquetes.',
   orderHeading: 'Cómo ordenar',
   orderSteps: [
-    'Solicite un paquete aquí, llame al 786-984-2420 o escriba a directsales@premiumtechnoir.org.',
+    'Solicite un paquete aquí, llame al 954-356-7968 o escriba a directsales@premiumtechnoir.org.',
     'Confirmamos el alcance y verificamos que sus herramientas actuales sean compatibles antes de enviar los datos de pago.',
     'Pague el monto completo mediante factura de PayPal de Premium TechNoir LLC (o Zelle) y luego envíe la información de su negocio.',
   ],

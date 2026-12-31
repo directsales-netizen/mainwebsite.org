@@ -49,7 +49,7 @@ test('English and Spanish pages keep the source offer and omit invented claims',
   assert.equal(/testimonial|Daniela|Miranda/i.test(combined), false);
   assert.match(combined, /No guarantee of sales/);
   assert.match(combined, /Premium TechNoir LLC/);
-  assert.match(combined, /786-984-2420/);
+  assert.match(combined, /954-356-7968/);
   assert.match(combined, /directsales@premiumtechnoir\.org/);
 });
 

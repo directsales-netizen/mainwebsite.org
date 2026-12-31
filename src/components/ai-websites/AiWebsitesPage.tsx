@@ -102,7 +102,7 @@ export default function AiWebsitesPage({ copy }: { copy: AiWebsitesCopy }) {
           <p className="mt-4 text-body-sm font-body text-neutral-silver">
             {COMPANY_LEGAL_NAME} · {COMPANY_CITY} ·{' '}
             <a href={`tel:${COMPANY_PHONE_TEL}`} className={cn(accessibility.focusRing, 'rounded-sm text-accent-primary hover:underline')}>
-              786-984-2420
+              954-356-7968
             </a>
             {' · '}
             <a href={`mailto:${COMPANY_EMAIL}`} className={cn(accessibility.focusRing, 'rounded-sm text-accent-primary hover:underline')}>
@@ -198,7 +198,7 @@ export default function AiWebsitesPage({ copy }: { copy: AiWebsitesCopy }) {
           ))}
         </ul>
         <p className="mt-8 text-body-sm font-body text-neutral-silver">
-          {copy.contactHeading} · {COMPANY_CITY} · 786-984-2420 · {COMPANY_EMAIL}
+          {copy.contactHeading} · {COMPANY_CITY} · 954-356-7968 · {COMPANY_EMAIL}
         </p>
       </section>
     </>

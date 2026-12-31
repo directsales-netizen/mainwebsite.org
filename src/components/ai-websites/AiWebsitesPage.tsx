@@ -19,6 +19,8 @@ import Fade from '@/components/animations/Fade';
 import GlassCard from '@/components/animations/GlassCard';
 import JsonLd, { breadcrumbJsonLd } from '@/components/seo/JsonLd';
 import DocumentLang from '@/components/ai-websites/DocumentLang';
+import MembershipPlans from '@/components/ai-websites/MembershipPlans';
+import type { PublicMembershipConfig } from '@/lib/memberships/plans';
 
 function PackageCard({
   item,
@@ -63,7 +65,13 @@ function PackageCard({
   );
 }
 
-export default function AiWebsitesPage({ copy }: { copy: AiWebsitesCopy }) {
+export default function AiWebsitesPage({
+  copy,
+  membership,
+}: {
+  copy: AiWebsitesCopy;
+  membership: PublicMembershipConfig;
+}) {
   const aiPackages = packagesByGroup(copy, 'ai');
   const websitePackages = packagesByGroup(copy, 'website');
   const bundles = packagesByGroup(copy, 'bundle');
@@ -116,15 +124,7 @@ export default function AiWebsitesPage({ copy }: { copy: AiWebsitesCopy }) {
         <h2 id="ai-setup-heading" className="text-h2 font-heading font-bold text-neutral-white">
           {copy.aiHeading}
         </h2>
-        <ul className="mt-8 grid grid-cols-1 gap-4 desktop:grid-cols-3">
-          {aiPackages.map((item, index) => (
-            <li key={item.id}>
-              <Fade variant="up" transition={{ delay: index * 0.06 }} className="h-full">
-                <PackageCard item={item} copy={copy} />
-              </Fade>
-            </li>
-          ))}
-        </ul>
+        <MembershipPlans items={aiPackages} copy={copy} membership={membership} />
       </section>
 
       <section aria-labelledby="starter-websites-heading" className={cn(spacing.containerPadding, 'mx-auto mt-16 max-w-[1440px]')}>
